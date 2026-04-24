@@ -1,9 +1,35 @@
 import 'package:flutter/material.dart';
 
-class SignupScreen extends StatelessWidget {
+class SignupScreen extends StatefulWidget {
   static const routeName = '/signup';
 
   const SignupScreen({super.key});
+
+  @override
+  State<SignupScreen> createState() => _SignupScreenState();
+}
+
+class _SignupScreenState extends State<SignupScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _fullNameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
+  bool _showPassword = false;
+  bool _showConfirmPassword = false;
+
+  bool _isValidEmail(String email) {
+    return RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email);
+  }
+
+  @override
+  void dispose() {
+    _fullNameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -75,77 +101,144 @@ class SignupScreen extends StatelessWidget {
                     ),
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          const Text(
-                            'Sign up',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 32,
-                              fontFamily: 'Lobster',
-                              fontWeight: FontWeight.w400,
-                              color: Color.fromARGB(255, 91, 125, 168),
-                            ),
-                          ),
-                          const SizedBox(height: 28),
-                          _buildInputField('User Name', 'Enter your User Name'),
-                          const SizedBox(height: 16),
-                          _buildInputField('Email', 'Enter your Email'),
-                          const SizedBox(height: 16),
-                          _buildInputField(
-                            'Password',
-                            'Enter your Password',
-                            obscureText: true,
-                          ),
-                          const SizedBox(height: 16),
-                          _buildInputField(
-                            'Confirm Password',
-                            'Confirm your Password',
-                            obscureText: true,
-                          ),
-                          const SizedBox(height: 28),
-                          SizedBox(
-                            width: 150,
-                            child: ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF5C82B5),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(18),
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 16,
-                                ),
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            const Text(
+                              'Sign up',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 32,
+                                fontFamily: 'Lobster',
+                                fontWeight: FontWeight.w400,
+                                color: Color.fromARGB(255, 91, 125, 168),
                               ),
-                              onPressed: () {
-                                // Add signup logic here later
+                            ),
+                            const SizedBox(height: 28),
+                            _buildInputField(
+                              'Full Name',
+                              'Enter your Full Name',
+                              controller: _fullNameController,
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Full Name is required';
+                                }
+                                return null;
                               },
-                              child: const Text(
-                                'Sign up',
-                                style: TextStyle(
-                                  fontSize: 25,
-                                  fontFamily: 'Lobster',
-                                  color: Color.fromARGB(255, 200, 217, 230),
+                            ),
+                            const SizedBox(height: 16),
+                            _buildInputField(
+                              'Email',
+                              'Enter your Email',
+                              controller: _emailController,
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Email is required';
+                                }
+                                if (!_isValidEmail(value)) {
+                                  return 'Please enter a valid email address';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 16),
+                            _buildInputField(
+                              'Password',
+                              'Enter your Password',
+                              controller: _passwordController,
+                              obscureText: !_showPassword,
+                              showToggle: true,
+                              isTextVisible: _showPassword,
+                              onToggle: () {
+                                setState(() {
+                                  _showPassword = !_showPassword;
+                                });
+                              },
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Password is required';
+                                }
+                                if (value.length < 6) {
+                                  return 'Password must be at least 6 characters';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 16),
+                            _buildInputField(
+                              'Confirm Password',
+                              'Confirm your Password',
+                              controller: _confirmPasswordController,
+                              obscureText: !_showConfirmPassword,
+                              showToggle: true,
+                              isTextVisible: _showConfirmPassword,
+                              onToggle: () {
+                                setState(() {
+                                  _showConfirmPassword = !_showConfirmPassword;
+                                });
+                              },
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Please confirm your password';
+                                }
+                                if (value != _passwordController.text) {
+                                  return 'Passwords do not match';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 28),
+                            SizedBox(
+                              width: 150,
+                              child: ElevatedButton(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFF5C82B5),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(18),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 16,
+                                  ),
+                                ),
+                                onPressed: () {
+                                  if (_formKey.currentState!.validate()) {
+                                    // Add signup logic here later
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text('Signup successful!'),
+                                      ),
+                                    );
+                                  }
+                                },
+                                child: const Text(
+                                  'Sign up',
+                                  style: TextStyle(
+                                    fontSize: 25,
+                                    fontFamily: 'Lobster',
+                                    color: Color.fromARGB(255, 200, 217, 230),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 16),
-                          Center(
-                            child: TextButton(
-                              onPressed: () {
-                                Navigator.pushNamed(context, '/login');
-                              },
-                              style: TextButton.styleFrom(
-                                foregroundColor: const Color(0xFF4B6C92),
-                              ),
-                              child: const Text(
-                                'Already have an account? Login',
-                                style: TextStyle(fontSize: 14),
+                            const SizedBox(height: 16),
+                            Center(
+                              child: TextButton(
+                                onPressed: () {
+                                  Navigator.pushNamed(context, '/login');
+                                },
+                                style: TextButton.styleFrom(
+                                  foregroundColor: const Color(0xFF4B6C92),
+                                ),
+                                child: const Text(
+                                  'Already have an account? Login',
+                                  style: TextStyle(fontSize: 14),
+                                ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -162,9 +255,16 @@ class SignupScreen extends StatelessWidget {
     String label,
     String hint, {
     bool obscureText = false,
+    bool showToggle = false,
+    bool isTextVisible = false,
+    VoidCallback? onToggle,
+    TextEditingController? controller,
+    String? Function(String?)? validator,
   }) {
-    return TextField(
+    return TextFormField(
+      controller: controller,
       obscureText: obscureText,
+      validator: validator,
       decoration: InputDecoration(
         labelText: label,
         labelStyle: const TextStyle(color: Color(0xFF6E7D95)),
@@ -183,6 +283,22 @@ class SignupScreen extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           borderSide: const BorderSide(color: Color(0xFF5C82B5)),
         ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: Colors.red),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: Colors.red),
+        ),
+        suffixIcon: showToggle
+            ? IconButton(
+                icon: Icon(
+                  isTextVisible ? Icons.visibility_off : Icons.visibility,
+                ),
+                onPressed: onToggle,
+              )
+            : null,
       ),
     );
   }
