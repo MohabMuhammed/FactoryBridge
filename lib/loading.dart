@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'selectusr.dart';
 
 class LoadingScreen extends StatefulWidget {
   static const routeName = '/loading';
@@ -24,7 +25,7 @@ class _LoadingScreenState extends State<LoadingScreen>
 
     Future.delayed(const Duration(seconds: 4), () {
       if (mounted) {
-        Navigator.pushReplacementNamed(context, '/signup');
+        Navigator.pushReplacementNamed(context, SelectUserScreen.routeName);
       }
     });
   }

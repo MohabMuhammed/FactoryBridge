@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'loading.dart';
 import 'login.dart';
 import 'signup.dart';
+import 'selectusr.dart';
 
 void main() {
   runApp(const MyApp());
@@ -18,7 +19,11 @@ class MyApp extends StatelessWidget {
       initialRoute: LoadingScreen.routeName,
       routes: {
         LoadingScreen.routeName: (_) => const LoadingScreen(),
-        SignupScreen.routeName: (_) => const SignupScreen(),
+        SelectUserScreen.routeName: (_) => const SelectUserScreen(),
+        SignupScreen.routeName: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments as String?;
+          return SignupScreen(selectedUserType: args);
+        },
         LoginScreen.routeName: (_) => const LoginScreen(),
       },
     );

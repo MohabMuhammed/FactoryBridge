@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 class SignupScreen extends StatefulWidget {
   static const routeName = '/signup';
 
-  const SignupScreen({super.key});
+  final String? selectedUserType;
+
+  const SignupScreen({super.key, this.selectedUserType});
 
   @override
   State<SignupScreen> createState() => _SignupScreenState();
@@ -33,6 +35,10 @@ class _SignupScreenState extends State<SignupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final userTypeLabel = widget.selectedUserType == 'brand'
+        ? 'Brand'
+        : 'Factory';
+
     return Scaffold(
       body: Stack(
         children: [
@@ -116,7 +122,18 @@ class _SignupScreenState extends State<SignupScreen> {
                                 color: Color.fromARGB(255, 91, 125, 168),
                               ),
                             ),
-                            const SizedBox(height: 28),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Signup as $userTypeLabel to continue',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontFamily: 'Lobster',
+                                fontWeight: FontWeight.w400,
+                                color: Color.fromARGB(255, 91, 125, 168),
+                              ),
+                            ),
+                            const SizedBox(height: 20),
                             _buildInputField(
                               'Full Name',
                               'Enter your Full Name',

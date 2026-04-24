@@ -63,6 +63,10 @@ flutter:
     - Loading Circle.svg
     - SilksBackground.jpg
     - SilksTopBackground.jpg
+    - SilksTopBackground2.jpg
+    - BagBottomBackground.jpg
+    - BrandIcon.png
+    - FactoryIcon.png
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
