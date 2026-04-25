@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'constants/colors.dart';
+import 'user_profile_form.dart';
 
 class SignupScreen extends StatefulWidget {
   static const routeName = '/signup';
@@ -73,7 +75,7 @@ class _SignupScreenState extends State<SignupScreen> {
                       const Text(
                         'FactoryBridge',
                         style: TextStyle(
-                          color: Color.fromARGB(255, 200, 217, 230),
+                          color: AppColors.lightBlue,
                           fontSize: 32,
                           fontFamily: 'Lobster',
                           fontWeight: FontWeight.w400,
@@ -83,7 +85,7 @@ class _SignupScreenState extends State<SignupScreen> {
                       const Text(
                         'Bridging Factories to Fashion',
                         style: TextStyle(
-                          color: Color.fromARGB(153, 245, 239, 235),
+                          color: AppColors.softCream,
                           fontSize: 16,
                           fontFamily: 'Lobster',
                           fontWeight: FontWeight.w400,
@@ -99,7 +101,7 @@ class _SignupScreenState extends State<SignupScreen> {
                   bottom: 0,
                   child: Container(
                     decoration: const BoxDecoration(
-                      color: Color(0xFFF0F6FB),
+                      color: AppColors.lightBackground,
                       borderRadius: BorderRadius.only(
                         topLeft: Radius.circular(32),
                         topRight: Radius.circular(32),
@@ -119,7 +121,7 @@ class _SignupScreenState extends State<SignupScreen> {
                                 fontSize: 32,
                                 fontFamily: 'Lobster',
                                 fontWeight: FontWeight.w400,
-                                color: Color.fromARGB(255, 91, 125, 168),
+                                color: AppColors.primaryBlue,
                               ),
                             ),
                             const SizedBox(height: 8),
@@ -130,7 +132,7 @@ class _SignupScreenState extends State<SignupScreen> {
                                 fontSize: 16,
                                 fontFamily: 'Lobster',
                                 fontWeight: FontWeight.w400,
-                                color: Color.fromARGB(255, 91, 125, 168),
+                                color: AppColors.primaryBlue,
                               ),
                             ),
                             const SizedBox(height: 20),
@@ -211,7 +213,7 @@ class _SignupScreenState extends State<SignupScreen> {
                               width: 150,
                               child: ElevatedButton(
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFF5C82B5),
+                                  backgroundColor: AppColors.buttonBlue,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(18),
                                   ),
@@ -227,6 +229,19 @@ class _SignupScreenState extends State<SignupScreen> {
                                         content: Text('Signup successful!'),
                                       ),
                                     );
+                                    // Navigate to user profile form after successful signup
+                                    Future.delayed(
+                                      const Duration(milliseconds: 1500),
+                                      () {
+                                        if (mounted) {
+                                          Navigator.pushReplacementNamed(
+                                            context, // ignore: use_build_context_synchronously
+                                            UserProfileForm.routeName,
+                                            arguments: widget.selectedUserType,
+                                          );
+                                        }
+                                      },
+                                    );
                                   }
                                 },
                                 child: const Text(
@@ -234,7 +249,7 @@ class _SignupScreenState extends State<SignupScreen> {
                                   style: TextStyle(
                                     fontSize: 25,
                                     fontFamily: 'Lobster',
-                                    color: Color.fromARGB(255, 200, 217, 230),
+                                    color: AppColors.lightBlue,
                                   ),
                                 ),
                               ),
@@ -246,7 +261,7 @@ class _SignupScreenState extends State<SignupScreen> {
                                   Navigator.pushNamed(context, '/login');
                                 },
                                 style: TextButton.styleFrom(
-                                  foregroundColor: const Color(0xFF4B6C92),
+                                  foregroundColor: AppColors.linkBlue,
                                 ),
                                 child: const Text(
                                   'Already have an account? Login',
@@ -284,7 +299,7 @@ class _SignupScreenState extends State<SignupScreen> {
       validator: validator,
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: const TextStyle(color: Color(0xFF6E7D95)),
+        labelStyle: const TextStyle(color: AppColors.labelGray),
         hintText: hint,
         filled: true,
         fillColor: Colors.white,
@@ -294,11 +309,11 @@ class _SignupScreenState extends State<SignupScreen> {
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.grey.shade300),
+          borderSide: BorderSide(color: AppColors.borderGray),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Color(0xFF5C82B5)),
+          borderSide: const BorderSide(color: AppColors.buttonBlue),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),

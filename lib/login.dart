@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'constants/colors.dart';
 
 class LoginScreen extends StatefulWidget {
   static const routeName = '/login';
@@ -62,7 +63,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       const Text(
                         'FactoryBridge',
                         style: TextStyle(
-                          color: Color.fromARGB(255, 200, 217, 230),
+                          color: AppColors.lightBlue,
                           fontSize: 32,
                           fontFamily: 'Lobster',
                           fontWeight: FontWeight.w400,
@@ -72,7 +73,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       const Text(
                         'Bridging Factories to Fashion',
                         style: TextStyle(
-                          color: Color.fromARGB(153, 245, 239, 235),
+                          color: AppColors.softCream,
                           fontSize: 16,
                           fontFamily: 'Lobster',
                           fontWeight: FontWeight.w400,
@@ -88,7 +89,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   bottom: 0,
                   child: Container(
                     decoration: const BoxDecoration(
-                      color: Color(0xFFF0F6FB),
+                      color: AppColors.lightBackground,
                       borderRadius: BorderRadius.only(
                         topLeft: Radius.circular(32),
                         topRight: Radius.circular(32),
@@ -108,7 +109,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 fontSize: 32,
                                 fontFamily: 'Lobster',
                                 fontWeight: FontWeight.w400,
-                                color: Color.fromARGB(255, 91, 125, 168),
+                                color: AppColors.primaryBlue,
                               ),
                             ),
                             const SizedBox(height: 28),
@@ -153,7 +154,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   Navigator.pushNamed(context, '');
                                 },
                                 style: TextButton.styleFrom(
-                                  foregroundColor: const Color(0xFF4B6C92),
+                                  foregroundColor: AppColors.linkBlue,
                                 ),
                                 child: const Text(
                                   'Forgot password? Click here',
@@ -166,7 +167,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               width: 150,
                               child: ElevatedButton(
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFF5C82B5),
+                                  backgroundColor: AppColors.buttonBlue,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(18),
                                   ),
@@ -189,7 +190,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   style: TextStyle(
                                     fontSize: 25,
                                     fontFamily: 'Lobster',
-                                    color: Color.fromARGB(255, 200, 217, 230),
+                                    color: AppColors.lightBlue,
                                   ),
                                 ),
                               ),
@@ -224,7 +225,7 @@ class _LoginScreenState extends State<LoginScreen> {
       validator: validator,
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: const TextStyle(color: Color(0xFF6E7D95)),
+        labelStyle: const TextStyle(color: AppColors.labelGray),
         hintText: hint,
         filled: true,
         fillColor: Colors.white,
@@ -234,11 +235,11 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.grey.shade300),
+          borderSide: BorderSide(color: AppColors.borderGray),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Color(0xFF5C82B5)),
+          borderSide: const BorderSide(color: AppColors.buttonBlue),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),

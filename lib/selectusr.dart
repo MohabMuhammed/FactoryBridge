@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'signup.dart';
+import 'constants/colors.dart';
 
 class SelectUserScreen extends StatelessWidget {
   static const routeName = '/selectusr';
 
   const SelectUserScreen({super.key});
 
-  static const Color topBoxColor = Color.fromARGB(255, 200, 217, 230);
-  static const Color bottomBoxColor = Color.fromARGB(255, 91, 125, 168);
+  static const Color topBoxColor = AppColors.lightBlue;
+  static const Color bottomBoxColor = AppColors.primaryBlue;
 
   void _navigateToSignup(BuildContext context, String userType) {
     Navigator.pushNamed(context, SignupScreen.routeName, arguments: userType);
@@ -49,7 +50,7 @@ class SelectUserScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(30),
                   boxShadow: const [
                     BoxShadow(
-                      color: Color.fromARGB(41, 0, 0, 0),
+                      color: AppColors.cardShadow,
                       blurRadius: 18,
                       offset: Offset(0, 10),
                     ),
@@ -86,7 +87,7 @@ class SelectUserScreen extends StatelessWidget {
                               fontSize: 26,
                               fontFamily: 'Lobster',
                               fontWeight: FontWeight.w400,
-                              color: Color.fromARGB(255, 91, 125, 168),
+                              color: AppColors.primaryBlue,
                             ),
                           ),
                           const SizedBox(height: 20),

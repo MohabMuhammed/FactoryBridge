@@ -1,0 +1,534 @@
+import 'package:flutter/material.dart';
+import 'constants/colors.dart';
+import 'dart:io';
+
+class UserProfileForm extends StatefulWidget {
+  static const routeName = '/user-profile-form';
+  final String userType; // 'brand' or 'factory'
+
+  const UserProfileForm({super.key, required this.userType});
+
+  @override
+  State<UserProfileForm> createState() => _UserProfileFormState();
+}
+
+class _UserProfileFormState extends State<UserProfileForm> {
+  late final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+
+  // Shared Fields
+  final _nameController = TextEditingController();
+  final _descriptionController = TextEditingController();
+  final _locationController = TextEditingController();
+  final _productCategoriesController = TextEditingController();
+
+  // Brand-specific Fields
+  final _industryController = TextEditingController();
+  final _contactInfoController = TextEditingController();
+  File? _logoFile;
+
+  // Factory-specific Fields
+  final _productionCapacityController = TextEditingController();
+  final _certificationsController = TextEditingController();
+  final _machineryController = TextEditingController();
+  final List<File> _mediaFiles = [];
+
+  bool _isBrand = false;
+  bool _isFactory = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _isBrand = widget.userType == 'brand';
+    _isFactory = widget.userType == 'factory';
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _descriptionController.dispose();
+    _locationController.dispose();
+    _productCategoriesController.dispose();
+    _industryController.dispose();
+    _contactInfoController.dispose();
+    _productionCapacityController.dispose();
+    _certificationsController.dispose();
+    _machineryController.dispose();
+    super.dispose();
+  }
+
+  void _submitForm() {
+    if (_formKey.currentState!.validate()) {
+      // TODO: Process and save the form data
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${_isBrand ? 'Brand' : 'Factory'} profile submitted!'),
+          backgroundColor: AppColors.buttonBlue,
+        ),
+      );
+      // Navigate to next screen or save profile
+    }
+  }
+
+  void _showSkipDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text(
+          'Skip Profile Setup?',
+          style: TextStyle(
+            color: AppColors.primaryBlue,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        content: const Text(
+          'You can complete your profile anytime to access all features and connect with more opportunities. Skipping now will limit some functionality.',
+          style: TextStyle(color: AppColors.labelGray, height: 1.5),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text(
+              'Continue Setup',
+              style: TextStyle(color: AppColors.buttonBlue),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              // TODO: Navigate to home page
+              Navigator.pushNamedAndRemoveUntil(
+                context,
+                '/home', // Replace with actual home route when created
+                (route) => false,
+              );
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.grey[400]),
+            child: const Text('Skip', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSharedFields() {
+    return Column(
+      children: [
+        // Name Field
+        _buildTextFormField(
+          controller: _nameController,
+          label: _isBrand ? 'Brand Name' : 'Factory Name',
+          hint: _isBrand ? 'Enter your brand name' : 'Enter your factory name',
+          validator: (value) {
+            if (value == null || value.isEmpty) {
+              return 'Name is required';
+            }
+            if (value.length < 2) {
+              return 'Name must be at least 2 characters';
+            }
+            return null;
+          },
+        ),
+        const SizedBox(height: 20),
+
+        // Description Field
+        _buildTextFormField(
+          controller: _descriptionController,
+          label: 'Description',
+          hint: 'Describe your ${_isBrand ? 'brand' : 'factory'}',
+          maxLines: 4,
+          validator: (value) {
+            if (value == null || value.isEmpty) {
+              return 'Description is required';
+            }
+            if (value.length < 10) {
+              return 'Description must be at least 10 characters';
+            }
+            return null;
+          },
+        ),
+        const SizedBox(height: 20),
+
+        // Location Field
+        _buildTextFormField(
+          controller: _locationController,
+          label: 'Location',
+          hint: 'Enter your location',
+          validator: (value) {
+            if (value == null || value.isEmpty) {
+              return 'Location is required';
+            }
+            return null;
+          },
+        ),
+        const SizedBox(height: 20),
+
+        // Product Categories Field
+        _buildTextFormField(
+          controller: _productCategoriesController,
+          label: 'Product Categories',
+          hint: 'E.g., Textiles, Electronics, etc.',
+          validator: (value) {
+            if (value == null || value.isEmpty) {
+              return 'Product categories are required';
+            }
+            return null;
+          },
+        ),
+        const SizedBox(height: 20),
+      ],
+    );
+  }
+
+  Widget _buildBrandSpecificFields() {
+    return Column(
+      children: [
+        // Industry Field
+        _buildTextFormField(
+          controller: _industryController,
+          label: 'Industry',
+          hint: 'E.g., Fashion, Technology, etc.',
+          validator: (value) {
+            if (value == null || value.isEmpty) {
+              return 'Industry is required';
+            }
+            return null;
+          },
+        ),
+        const SizedBox(height: 20),
+
+        // Contact Information Field
+        _buildTextFormField(
+          controller: _contactInfoController,
+          label: 'Contact Information',
+          hint: 'Phone, Email, Website, etc.',
+          maxLines: 3,
+          validator: (value) {
+            if (value == null || value.isEmpty) {
+              return 'Contact information is required';
+            }
+            return null;
+          },
+        ),
+        const SizedBox(height: 20),
+
+        // Logo Upload
+        _buildUploadSection(
+          title: 'Upload Logo',
+          subtitle: 'Choose your brand logo',
+          onTap: () {
+            // TODO: Implement file picker
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Image picker to be implemented')),
+            );
+          },
+          fileName: _logoFile?.path.split('/').last ?? 'No file selected',
+        ),
+        const SizedBox(height: 20),
+      ],
+    );
+  }
+
+  Widget _buildFactorySpecificFields() {
+    return Column(
+      children: [
+        // Production Capacity Field
+        _buildTextFormField(
+          controller: _productionCapacityController,
+          label: 'Production Capacity',
+          hint: 'E.g., 1000 units/month',
+          validator: (value) {
+            if (value == null || value.isEmpty) {
+              return 'Production capacity is required';
+            }
+            return null;
+          },
+        ),
+        const SizedBox(height: 20),
+
+        // Certifications Field
+        _buildTextFormField(
+          controller: _certificationsController,
+          label: 'Certifications',
+          hint: 'E.g., ISO 9001, ISO 14001, etc.',
+          maxLines: 3,
+          validator: (value) {
+            if (value == null || value.isEmpty) {
+              return 'Please list any certifications';
+            }
+            return null;
+          },
+        ),
+        const SizedBox(height: 20),
+
+        // Machinery Field
+        _buildTextFormField(
+          controller: _machineryController,
+          label: 'Machinery',
+          hint: 'Describe your machinery and equipment',
+          maxLines: 4,
+          validator: (value) {
+            if (value == null || value.isEmpty) {
+              return 'Please describe your machinery';
+            }
+            return null;
+          },
+        ),
+        const SizedBox(height: 20),
+
+        // Photos/Videos Upload
+        _buildUploadSection(
+          title: 'Upload Photos/Videos',
+          subtitle: 'Add factory images and videos',
+          onTap: () {
+            // TODO: Implement multi-file picker
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Media picker to be implemented')),
+            );
+          },
+          fileName: _mediaFiles.isEmpty
+              ? 'No files selected'
+              : '${_mediaFiles.length} file(s) selected',
+        ),
+        const SizedBox(height: 20),
+      ],
+    );
+  }
+
+  Widget _buildTextFormField({
+    required TextEditingController controller,
+    required String label,
+    required String hint,
+    int maxLines = 1,
+    required String? Function(String?)? validator,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            color: AppColors.labelGray,
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 8),
+        TextFormField(
+          controller: controller,
+          maxLines: maxLines,
+          minLines: maxLines == 1 ? 1 : maxLines,
+          validator: validator,
+          decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: const TextStyle(color: Color(0xFFB0B0B0), fontSize: 14),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(
+                color: AppColors.borderGray,
+                width: 1.5,
+              ),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(
+                color: AppColors.buttonBlue,
+                width: 2,
+              ),
+            ),
+            errorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Colors.red, width: 1.5),
+            ),
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: const EdgeInsets.all(16),
+          ),
+          style: const TextStyle(color: Colors.black87, fontSize: 14),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildUploadSection({
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+    required String fileName,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            color: AppColors.labelGray,
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 8),
+        GestureDetector(
+          onTap: onTap,
+          child: Container(
+            decoration: BoxDecoration(
+              border: Border.all(color: AppColors.borderGray, width: 2),
+              borderRadius: BorderRadius.circular(12),
+              color: AppColors.lightBackground,
+            ),
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              children: [
+                Icon(
+                  _isBrand ? Icons.image : Icons.videocam,
+                  color: AppColors.buttonBlue,
+                  size: 40,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    color: AppColors.buttonBlue,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Tap to upload',
+                  style: const TextStyle(
+                    color: AppColors.labelGray,
+                    fontSize: 12,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  fileName,
+                  style: const TextStyle(
+                    color: Colors.green,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: AppColors.primaryBlue,
+        elevation: 0,
+        title: Text(
+          '${_isBrand ? 'Brand' : 'Factory'} Profile',
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: _showSkipDialog,
+            child: const Text(
+              'Skip',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: Container(
+        color: AppColors.lightBackground,
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Header
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.lightBlue, width: 2),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _isBrand
+                              ? '🏷️ Brand Information'
+                              : '🏭 Factory Information',
+                          style: const TextStyle(
+                            color: AppColors.primaryBlue,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          _isBrand
+                              ? 'Fill in your brand details'
+                              : 'Fill in your factory details',
+                          style: const TextStyle(
+                            color: AppColors.labelGray,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+
+                  // Shared Fields
+                  _buildSharedFields(),
+
+                  // Brand or Factory Specific Fields
+                  if (_isBrand) _buildBrandSpecificFields(),
+                  if (_isFactory) _buildFactorySpecificFields(),
+
+                  // Submit Button
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: ElevatedButton(
+                      onPressed: _submitForm,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.buttonBlue,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        elevation: 4,
+                      ),
+                      child: const Text(
+                        'Complete Profile',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
