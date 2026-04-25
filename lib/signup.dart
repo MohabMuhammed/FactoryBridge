@@ -13,7 +13,7 @@ class SignupScreen extends StatefulWidget {
 
 class _SignupScreenState extends State<SignupScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _fullNameController = TextEditingController();
+  final _usernameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
@@ -26,7 +26,7 @@ class _SignupScreenState extends State<SignupScreen> {
 
   @override
   void dispose() {
-    _fullNameController.dispose();
+    _usernameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
@@ -135,12 +135,12 @@ class _SignupScreenState extends State<SignupScreen> {
                             ),
                             const SizedBox(height: 20),
                             _buildInputField(
-                              'Full Name',
-                              'Enter your Full Name',
-                              controller: _fullNameController,
+                              'Username',
+                              'Enter your Username',
+                              controller: _usernameController,
                               validator: (value) {
                                 if (value == null || value.isEmpty) {
-                                  return 'Full Name is required';
+                                  return 'Username is required';
                                 }
                                 return null;
                               },
