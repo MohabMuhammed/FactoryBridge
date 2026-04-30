@@ -12,7 +12,7 @@ class AppColors {
 
   static const Color labelGray = Color(0xFF6E7D95);
   static const Color borderGray = Color(0xFFCCCCCC);
-  static const Color softCream = Color.fromARGB(153, 245, 239, 235);
+  static const Color softCream = Color.fromARGB(178, 245, 239, 235);
   static const Color lightBackground = Color(0xFFF0F6FB);
 
   static const Color darkOverlay = Color.fromARGB(22, 0, 0, 0);

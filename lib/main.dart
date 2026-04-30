@@ -4,6 +4,11 @@ import 'login.dart';
 import 'signup.dart';
 import 'selectusr.dart';
 import 'user_profile_form.dart';
+import 'brand_home.dart';
+import 'factory_home.dart';
+import 'profile_screen.dart';
+import 'forgot_password.dart';
+import 'reset_password.dart';
 
 void main() {
   runApp(const MyApp());
@@ -25,11 +30,19 @@ class MyApp extends StatelessWidget {
           final args = ModalRoute.of(context)?.settings.arguments as String?;
           return SignupScreen(selectedUserType: args);
         },
-        LoginScreen.routeName: (_) => const LoginScreen(),
+        LoginScreen.routeName: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments as String?;
+          return LoginScreen(userType: args);
+        },
         UserProfileForm.routeName: (context) {
           final args = ModalRoute.of(context)?.settings.arguments as String?;
           return UserProfileForm(userType: args ?? 'brand');
         },
+        BrandHomeScreen.routeName: (_) => const BrandHomeScreen(),
+        FactoryHomeScreen.routeName: (_) => const FactoryHomeScreen(),
+        ProfileScreen.routeName: (_) => const ProfileScreen(),
+        ForgotPasswordScreen.routeName: (_) => const ForgotPasswordScreen(),
+        ResetPasswordScreen.routeName: (_) => const ResetPasswordScreen(),
       },
     );
   }

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'constants/colors.dart';
 import 'dart:io';
+import 'brand_home.dart';
+import 'factory_home.dart';
 
 class UserProfileForm extends StatefulWidget {
   static const routeName = '/user-profile-form';
@@ -56,6 +58,10 @@ class _UserProfileFormState extends State<UserProfileForm> {
     super.dispose();
   }
 
+  String get _homeRoute {
+    return _isBrand ? BrandHomeScreen.routeName : FactoryHomeScreen.routeName;
+  }
+
   void _submitForm() {
     if (_formKey.currentState!.validate()) {
       // TODO: Process and save the form data
@@ -65,7 +71,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
           backgroundColor: AppColors.buttonBlue,
         ),
       );
-      // Navigate to next screen or save profile
+      Navigator.pushNamedAndRemoveUntil(context, _homeRoute, (route) => false);
     }
   }
 
@@ -95,10 +101,9 @@ class _UserProfileFormState extends State<UserProfileForm> {
           ElevatedButton(
             onPressed: () {
               Navigator.pop(context);
-              // TODO: Navigate to home page
               Navigator.pushNamedAndRemoveUntil(
                 context,
-                '/home', // Replace with actual home route when created
+                _homeRoute,
                 (route) => false,
               );
             },

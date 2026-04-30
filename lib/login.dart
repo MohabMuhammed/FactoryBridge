@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 import 'constants/colors.dart';
+import 'selectusr.dart';
+import 'brand_home.dart';
+import 'factory_home.dart';
+import 'widgets/focused_input_field.dart';
 
 class LoginScreen extends StatefulWidget {
   static const routeName = '/login';
+  final String? userType;
 
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.userType});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -29,6 +34,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final String backgroundImage = widget.userType == 'factory'
+        ? 'SilksTopBackground.jpg'
+        : 'BagTopBackground.jpg';
+
     return Scaffold(
       body: Stack(
         children: [
@@ -41,7 +50,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   right: 0,
                   height: 220,
                   child: Image.asset(
-                    'SilksTopBackground.jpg',
+                    backgroundImage,
                     fit: BoxFit.fitWidth,
                     alignment: Alignment.topCenter,
                   ),
@@ -148,17 +157,37 @@ class _LoginScreenState extends State<LoginScreen> {
                               },
                             ),
                             const SizedBox(height: 16),
-                            Center(
-                              child: TextButton(
-                                onPressed: () {
-                                  Navigator.pushNamed(context, '');
-                                },
-                                style: TextButton.styleFrom(
-                                  foregroundColor: AppColors.linkBlue,
-                                ),
-                                child: const Text(
-                                  'Forgot password? Click here',
-                                  style: TextStyle(fontSize: 14),
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: Padding(
+                                padding: const EdgeInsets.only(left: 12.0),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Text(
+                                      'Forgot password? ',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        color: Colors.black,
+                                      ),
+                                    ),
+                                    TextButton(
+                                      onPressed: () {
+                                        Navigator.pushNamed(context, '/forgot-password');
+                                      },
+                                      style: TextButton.styleFrom(
+                                        foregroundColor: AppColors.linkBlue,
+                                        padding: EdgeInsets.zero,
+                                        minimumSize: const Size(0, 0),
+                                        tapTargetSize:
+                                            MaterialTapTargetSize.shrinkWrap,
+                                      ),
+                                      child: const Text(
+                                        'Click here',
+                                        style: TextStyle(fontSize: 14),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),
@@ -183,6 +212,17 @@ class _LoginScreenState extends State<LoginScreen> {
                                         content: Text('Login successful!'),
                                       ),
                                     );
+                                    final targetRoute =
+                                        widget.userType == 'factory'
+                                        ? FactoryHomeScreen.routeName
+                                        : widget.userType == 'brand'
+                                        ? BrandHomeScreen.routeName
+                                        : SelectUserScreen.routeName;
+                                    Navigator.pushNamedAndRemoveUntil(
+                                      context,
+                                      targetRoute,
+                                      (route) => false,
+                                    );
                                   }
                                 },
                                 child: const Text(
@@ -190,9 +230,44 @@ class _LoginScreenState extends State<LoginScreen> {
                                   style: TextStyle(
                                     fontSize: 25,
                                     fontFamily: 'Lobster',
-                                    color: AppColors.lightBlue,
+                                    color: Colors.white,
                                   ),
                                 ),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            Center(
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Text(
+                                    'Don\'t have an account? ',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: Colors.black,
+                                    ),
+                                  ),
+                                  TextButton(
+                                    onPressed: () {
+                                      Navigator.pushNamed(
+                                        context,
+                                        '/signup',
+                                        arguments: widget.userType,
+                                      );
+                                    },
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: AppColors.linkBlue,
+                                      padding: EdgeInsets.zero,
+                                      minimumSize: const Size(0, 0),
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                    child: const Text(
+                                      'Sign up',
+                                      style: TextStyle(fontSize: 14),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
@@ -219,45 +294,15 @@ class _LoginScreenState extends State<LoginScreen> {
     TextEditingController? controller,
     String? Function(String?)? validator,
   }) {
-    return TextFormField(
-      controller: controller,
+    return FocusedInputField(
+      label: label,
+      hint: hint,
       obscureText: obscureText,
+      showToggle: showToggle,
+      isTextVisible: isTextVisible,
+      onToggle: onToggle,
+      controller: controller,
       validator: validator,
-      decoration: InputDecoration(
-        labelText: label,
-        labelStyle: const TextStyle(color: AppColors.labelGray),
-        hintText: hint,
-        filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 18,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: AppColors.borderGray),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.buttonBlue),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Colors.red),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Colors.red),
-        ),
-        suffixIcon: showToggle
-            ? IconButton(
-                icon: Icon(
-                  isTextVisible ? Icons.visibility_off : Icons.visibility,
-                ),
-                onPressed: onToggle,
-              )
-            : null,
-      ),
     );
   }
 }

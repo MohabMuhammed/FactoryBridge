@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'constants/colors.dart';
 import 'user_profile_form.dart';
+import 'widgets/focused_input_field.dart';
 
 class SignupScreen extends StatefulWidget {
   static const routeName = '/signup';
@@ -41,6 +42,10 @@ class _SignupScreenState extends State<SignupScreen> {
         ? 'Brand'
         : 'Factory';
 
+    final String backgroundImage = widget.selectedUserType == 'factory'
+        ? 'SilksTopBackground.jpg'
+        : 'BagTopBackground.jpg';
+
     return Scaffold(
       body: Stack(
         children: [
@@ -53,7 +58,7 @@ class _SignupScreenState extends State<SignupScreen> {
                   right: 0,
                   height: 220,
                   child: Image.asset(
-                    'SilksTopBackground.jpg',
+                    backgroundImage,
                     fit: BoxFit.fitWidth,
                     alignment: Alignment.topCenter,
                   ),
@@ -249,24 +254,44 @@ class _SignupScreenState extends State<SignupScreen> {
                                   style: TextStyle(
                                     fontSize: 25,
                                     fontFamily: 'Lobster',
-                                    color: AppColors.lightBlue,
+                                    color: Colors.white,
                                   ),
                                 ),
                               ),
                             ),
                             const SizedBox(height: 16),
                             Center(
-                              child: TextButton(
-                                onPressed: () {
-                                  Navigator.pushNamed(context, '/login');
-                                },
-                                style: TextButton.styleFrom(
-                                  foregroundColor: AppColors.linkBlue,
-                                ),
-                                child: const Text(
-                                  'Already have an account? Login',
-                                  style: TextStyle(fontSize: 14),
-                                ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Text(
+                                    'Already have an account? ',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: Colors.black,
+                                    ),
+                                  ),
+                                  TextButton(
+                                    onPressed: () {
+                                      Navigator.pushNamed(
+                                        context,
+                                        '/login',
+                                        arguments: widget.selectedUserType,
+                                      );
+                                    },
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: AppColors.linkBlue,
+                                      padding: EdgeInsets.zero,
+                                      minimumSize: const Size(0, 0),
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                    child: const Text(
+                                      'Login',
+                                      style: TextStyle(fontSize: 14),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
@@ -293,45 +318,15 @@ class _SignupScreenState extends State<SignupScreen> {
     TextEditingController? controller,
     String? Function(String?)? validator,
   }) {
-    return TextFormField(
-      controller: controller,
+    return FocusedInputField(
+      label: label,
+      hint: hint,
       obscureText: obscureText,
+      showToggle: showToggle,
+      isTextVisible: isTextVisible,
+      onToggle: onToggle,
+      controller: controller,
       validator: validator,
-      decoration: InputDecoration(
-        labelText: label,
-        labelStyle: const TextStyle(color: AppColors.labelGray),
-        hintText: hint,
-        filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 18,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: AppColors.borderGray),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.buttonBlue),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Colors.red),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Colors.red),
-        ),
-        suffixIcon: showToggle
-            ? IconButton(
-                icon: Icon(
-                  isTextVisible ? Icons.visibility_off : Icons.visibility,
-                ),
-                onPressed: onToggle,
-              )
-            : null,
-      ),
     );
   }
 }
