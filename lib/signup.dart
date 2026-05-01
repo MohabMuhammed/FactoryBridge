@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'constants/colors.dart';
 import 'user_profile_form.dart';
 import 'widgets/focused_input_field.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 
 class SignupScreen extends StatefulWidget {
   static const routeName = '/signup';
-
   final String? selectedUserType;
 
   const SignupScreen({super.key, this.selectedUserType});
@@ -27,6 +28,68 @@ class _SignupScreenState extends State<SignupScreen> {
     return RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email);
   }
 
+  Future<void> signupUser() async {
+    // الـ IP الخاص بك
+    final url = Uri.parse("http://192.168.1.18:3000/api/auth/signup");
+
+    try {
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => const Center(child: CircularProgressIndicator()),
+      );
+
+      final response = await http.post(
+        url,
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: jsonEncode({
+          "UserName": _usernameController.text.trim(),        // حرف U كبير
+          "Email": _emailController.text.trim(),              // حرف E كبير
+          "Password": _passwordController.text.trim(),        // حرف P كبير
+          "ConfirmPassword": _confirmPasswordController.text.trim(), // لازم يتبعت للباك إند
+          "Role": widget.selectedUserType,                    // حرف R كبير
+        }),
+      );
+
+      if (!mounted) return;
+      Navigator.pop(context); // إخفاء الـ Loading
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 201 || response.statusCode == 200) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Signup successful")),
+        );
+
+        Future.delayed(
+          const Duration(milliseconds: 1500),
+          () {
+            if (mounted) {
+              Navigator.pushReplacementNamed(
+                context,
+                UserProfileForm.routeName,
+                arguments: widget.selectedUserType,
+              );
+            }
+          },
+        );
+      } else {
+        // هنا هيظهرلك السبب لو لسه في مشكلة (زي "Invalid role")
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(data["message"] ?? "Signup failed")),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Error: Server connection failed")),
+      );
+    }
+  }
+
   @override
   void dispose() {
     _usernameController.dispose();
@@ -38,10 +101,7 @@ class _SignupScreenState extends State<SignupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final userTypeLabel = widget.selectedUserType == 'brand'
-        ? 'Brand'
-        : 'Factory';
-
+    final userTypeLabel = widget.selectedUserType == 'brand' ? 'Brand' : 'Factory';
     final String backgroundImage = widget.selectedUserType == 'factory'
         ? 'SilksTopBackground.jpg'
         : 'BagTopBackground.jpg';
@@ -74,10 +134,10 @@ class _SignupScreenState extends State<SignupScreen> {
                   top: 20,
                   left: 24,
                   right: 24,
-                  child: Column(
+                  child: const Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'FactoryBridge',
                         style: TextStyle(
                           color: AppColors.lightBlue,
@@ -86,8 +146,8 @@ class _SignupScreenState extends State<SignupScreen> {
                           fontWeight: FontWeight.w400,
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      const Text(
+                      SizedBox(height: 8),
+                      Text(
                         'Bridging Factories to Fashion',
                         style: TextStyle(
                           color: AppColors.softCream,
@@ -146,9 +206,7 @@ class _SignupScreenState extends State<SignupScreen> {
                               'Enter your Username',
                               controller: _usernameController,
                               validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'Username is required';
-                                }
+                                if (value == null || value.isEmpty) return 'Username is required';
                                 return null;
                               },
                             ),
@@ -158,12 +216,8 @@ class _SignupScreenState extends State<SignupScreen> {
                               'Enter your Email',
                               controller: _emailController,
                               validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'Email is required';
-                                }
-                                if (!_isValidEmail(value)) {
-                                  return 'Please enter a valid email address';
-                                }
+                                if (value == null || value.isEmpty) return 'Email is required';
+                                if (!_isValidEmail(value)) return 'Please enter a valid email';
                                 return null;
                               },
                             ),
@@ -175,18 +229,10 @@ class _SignupScreenState extends State<SignupScreen> {
                               obscureText: !_showPassword,
                               showToggle: true,
                               isTextVisible: _showPassword,
-                              onToggle: () {
-                                setState(() {
-                                  _showPassword = !_showPassword;
-                                });
-                              },
+                              onToggle: () => setState(() => _showPassword = !_showPassword),
                               validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'Password is required';
-                                }
-                                if (value.length < 6) {
-                                  return 'Password must be at least 6 characters';
-                                }
+                                if (value == null || value.isEmpty) return 'Password is required';
+                                if (value.length < 6) return 'At least 6 characters';
                                 return null;
                               },
                             ),
@@ -198,18 +244,10 @@ class _SignupScreenState extends State<SignupScreen> {
                               obscureText: !_showConfirmPassword,
                               showToggle: true,
                               isTextVisible: _showConfirmPassword,
-                              onToggle: () {
-                                setState(() {
-                                  _showConfirmPassword = !_showConfirmPassword;
-                                });
-                              },
+                              onToggle: () => setState(() => _showConfirmPassword = !_showConfirmPassword),
                               validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'Please confirm your password';
-                                }
-                                if (value != _passwordController.text) {
-                                  return 'Passwords do not match';
-                                }
+                                if (value == null || value.isEmpty) return 'Confirm your password';
+                                if (value != _passwordController.text) return 'Passwords do not match';
                                 return null;
                               },
                             ),
@@ -222,31 +260,11 @@ class _SignupScreenState extends State<SignupScreen> {
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(18),
                                   ),
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 16,
-                                  ),
+                                  padding: const EdgeInsets.symmetric(vertical: 16),
                                 ),
                                 onPressed: () {
                                   if (_formKey.currentState!.validate()) {
-                                    // Add signup logic here later
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text('Signup successful!'),
-                                      ),
-                                    );
-                                    // Navigate to user profile form after successful signup
-                                    Future.delayed(
-                                      const Duration(milliseconds: 1500),
-                                      () {
-                                        if (mounted) {
-                                          Navigator.pushReplacementNamed(
-                                            context, // ignore: use_build_context_synchronously
-                                            UserProfileForm.routeName,
-                                            arguments: widget.selectedUserType,
-                                          );
-                                        }
-                                      },
-                                    );
+                                    signupUser(); // نداء الفنكشن المعدلة
                                   }
                                 },
                                 child: const Text(
@@ -264,32 +282,18 @@ class _SignupScreenState extends State<SignupScreen> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Text(
-                                    'Already have an account? ',
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      color: Colors.black,
-                                    ),
-                                  ),
+                                  const Text('Already have an account? ', style: TextStyle(fontSize: 14)),
                                   TextButton(
                                     onPressed: () {
-                                      Navigator.pushNamed(
-                                        context,
-                                        '/login',
-                                        arguments: widget.selectedUserType,
-                                      );
+                                      Navigator.pushNamed(context, '/login', arguments: widget.selectedUserType);
                                     },
                                     style: TextButton.styleFrom(
                                       foregroundColor: AppColors.linkBlue,
                                       padding: EdgeInsets.zero,
                                       minimumSize: const Size(0, 0),
-                                      tapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap,
+                                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                     ),
-                                    child: const Text(
-                                      'Login',
-                                      style: TextStyle(fontSize: 14),
-                                    ),
+                                    child: const Text('Login', style: TextStyle(fontSize: 14)),
                                   ),
                                 ],
                               ),
@@ -308,16 +312,7 @@ class _SignupScreenState extends State<SignupScreen> {
     );
   }
 
-  Widget _buildInputField(
-    String label,
-    String hint, {
-    bool obscureText = false,
-    bool showToggle = false,
-    bool isTextVisible = false,
-    VoidCallback? onToggle,
-    TextEditingController? controller,
-    String? Function(String?)? validator,
-  }) {
+  Widget _buildInputField(String label, String hint, {bool obscureText = false, bool showToggle = false, bool isTextVisible = false, VoidCallback? onToggle, TextEditingController? controller, String? Function(String?)? validator}) {
     return FocusedInputField(
       label: label,
       hint: hint,

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 import 'constants/colors.dart';
 import 'widgets/focused_input_field.dart';
 import 'login.dart';
@@ -27,40 +29,53 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     super.dispose();
   }
 
-  void _resetPassword() {
+  Future<void> _resetPassword(String email, String otp) async {
     if (_formKey.currentState!.validate()) {
-      setState(() {
-        _isLoading = true;
-      });
+      setState(() => _isLoading = true);
 
-      // Simulate API call to reset password
-      Future.delayed(const Duration(seconds: 2), () {
-        if (!mounted) return;
-
-        setState(() {
-          _isLoading = false;
-        });
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Password reset successfully!'),
-            backgroundColor: Colors.green,
-          ),
+      try {
+        final url = Uri.parse("http://192.168.1.18:3000/api/auth/reset-password");
+        final response = await http.post(
+          url,
+          headers: {"Content-Type": "application/json"},
+          body: jsonEncode({
+            "Email": email,
+            "OTP": otp,
+            "NewPassword": _newPasswordController.text,
+            "ConfirmPassword": _confirmPasswordController.text,
+          }),
         );
 
-        // Navigate back to login
-        Navigator.pushNamedAndRemoveUntil(
-          context,
-          LoginScreen.routeName,
-          (route) => false,
-        );
-      });
+        final data = jsonDecode(response.body);
+        setState(() => _isLoading = false);
+
+        if (response.statusCode == 200) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Password reset successfully!'), backgroundColor: Colors.green),
+          );
+          Navigator.pushNamedAndRemoveUntil(context, LoginScreen.routeName, (route) => false);
+        } else {
+          _showErrorSnackBar(data["message"] ?? "Reset failed");
+        }
+      } catch (e) {
+        setState(() => _isLoading = false);
+        _showErrorSnackBar("Connection error");
+      }
     }
+  }
+
+  void _showErrorSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: Colors.red),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final String? email = ModalRoute.of(context)?.settings.arguments as String?;
+    // استقبال البيانات المرسلة من شاشة ForgotPassword
+    final Map<String, dynamic> args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>;
+    final String email = args['email'] ?? "";
+    final String otp = args['otp'] ?? "";
 
     return Scaffold(
       appBar: AppBar(
@@ -69,135 +84,72 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
           'Reset Password',
           style: TextStyle(fontFamily: 'Lobster', color: Colors.white),
         ),
-        automaticallyImplyLeading: false, // Remove back button
+        automaticallyImplyLeading: false,
       ),
-      body: Stack(
-        children: [
-          Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [AppColors.lightBackground, Colors.white],
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            children: [
+              const SizedBox(height: 40),
+              const Icon(Icons.lock_outline, size: 80, color: AppColors.primaryBlue),
+              const SizedBox(height: 24),
+              const Text(
+                'Create New Password',
+                style: TextStyle(fontSize: 28, fontFamily: 'Lobster', color: AppColors.primaryBlue),
               ),
-            ),
-          ),
-          SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    const SizedBox(height: 40),
-                    const Icon(
-                      Icons.lock_outline,
-                      size: 80,
-                      color: AppColors.primaryBlue,
-                    ),
-                    const SizedBox(height: 24),
-                    const Text(
-                      'Create New Password',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 28,
-                        fontFamily: 'Lobster',
-                        fontWeight: FontWeight.w400,
-                        color: AppColors.primaryBlue,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Enter a new password for ${email ?? 'your account'}',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 16, color: Colors.black87),
-                    ),
-                    const SizedBox(height: 40),
-                    FocusedInputField(
-                      label: 'New Password',
-                      hint: 'Enter new password',
-                      controller: _newPasswordController,
-                      obscureText: !_showNewPassword,
-                      showToggle: true,
-                      isTextVisible: _showNewPassword,
-                      onToggle: () {
-                        setState(() {
-                          _showNewPassword = !_showNewPassword;
-                        });
-                      },
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'New password is required';
-                        }
-                        if (value.length < 6) {
-                          return 'Password must be at least 6 characters';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                    FocusedInputField(
-                      label: 'Confirm New Password',
-                      hint: 'Confirm new password',
-                      controller: _confirmPasswordController,
-                      obscureText: !_showConfirmPassword,
-                      showToggle: true,
-                      isTextVisible: _showConfirmPassword,
-                      onToggle: () {
-                        setState(() {
-                          _showConfirmPassword = !_showConfirmPassword;
-                        });
-                      },
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Please confirm your new password';
-                        }
-                        if (value != _newPasswordController.text) {
-                          return 'Passwords do not match';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 32),
-                    SizedBox(
-                      width: 200,
-                      child: ElevatedButton(
-                        onPressed: _isLoading ? null : _resetPassword,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.buttonBlue,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                          padding: const EdgeInsets.symmetric(vertical: 16),
+              const SizedBox(height: 10),
+              Text('Resetting for: $email', style: const TextStyle(color: Colors.grey)),
+              const SizedBox(height: 40),
+              
+              // التعديل هنا: إضافة الـ hint الناقص
+              FocusedInputField(
+                label: 'New Password',
+                hint: 'Enter your new password', // الباراميتر الذي سبب الخطأ
+                controller: _newPasswordController,
+                obscureText: !_showNewPassword,
+                showToggle: true,
+                isTextVisible: _showNewPassword,
+                onToggle: () => setState(() => _showNewPassword = !_showNewPassword),
+                validator: (value) => (value == null || value.length < 6) ? 'Password must be at least 6 characters' : null,
+              ),
+              
+              const SizedBox(height: 16),
+              
+              // التعديل هنا: إضافة الـ hint الناقص
+              FocusedInputField(
+                label: 'Confirm New Password',
+                hint: 'Re-type your password', // الباراميتر الذي سبب الخطأ
+                controller: _confirmPasswordController,
+                obscureText: !_showConfirmPassword,
+                showToggle: true,
+                isTextVisible: _showConfirmPassword,
+                onToggle: () => setState(() => _showConfirmPassword = !_showConfirmPassword),
+                validator: (value) => (value != _newPasswordController.text) ? 'Passwords do not match' : null,
+              ),
+              
+              const SizedBox(height: 32),
+              SizedBox(
+                width: 200,
+                child: ElevatedButton(
+                  onPressed: _isLoading ? null : () => _resetPassword(email, otp),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.buttonBlue,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                  ),
+                  child: _isLoading
+                      ? const CircularProgressIndicator(color: Colors.white)
+                      : const Text(
+                          'Reset Password',
+                          style: TextStyle(fontSize: 18, fontFamily: 'Lobster', color: Colors.white),
                         ),
-                        child: _isLoading
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    Colors.white,
-                                  ),
-                                ),
-                              )
-                            : const Text(
-                                'Reset Password',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontFamily: 'Lobster',
-                                  color: Colors.white,
-                                ),
-                              ),
-                      ),
-                    ),
-                  ],
                 ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

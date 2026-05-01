@@ -4,6 +4,8 @@ import 'selectusr.dart';
 import 'brand_home.dart';
 import 'factory_home.dart';
 import 'widgets/focused_input_field.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 
 class LoginScreen extends StatefulWidget {
   static const routeName = '/login';
@@ -20,6 +22,64 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _showPassword = false;
+
+  // فنكشن الربط مع الباك إند
+  Future<void> loginUser() async {
+    // تأكدي أن الـ IP صحيح ويقبل الاتصال من المحاكي أو الموبايل
+    final url = Uri.parse("http://192.168.1.18:3000/api/auth/login");
+
+    try {
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => const Center(child: CircularProgressIndicator()),
+      );
+
+      final response = await http.post(
+        url,
+        headers: {"Content-Type": "application/json"},
+        body: jsonEncode({
+          "Email": _emailController.text.trim(),
+          "Password": _passwordController.text.trim(),
+        }),
+      );
+
+      if (!mounted) return;
+      Navigator.pop(context); // إغلاق الـ Loading
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        String userRole = data['role']; // factory أو brand
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Login successful!')),
+        );
+
+        final targetRoute = userRole == 'factory'
+            ? FactoryHomeScreen.routeName
+            : userRole == 'brand'
+                ? BrandHomeScreen.routeName
+                : SelectUserScreen.routeName;
+
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          targetRoute,
+          (route) => false,
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(data["message"] ?? "Login failed")),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Error: Connection failed")),
+      );
+    }
+  }
 
   bool _isValidEmail(String email) {
     return RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email);
@@ -66,10 +126,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   top: 20,
                   left: 24,
                   right: 24,
-                  child: Column(
+                  child: const Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'FactoryBridge',
                         style: TextStyle(
                           color: AppColors.lightBlue,
@@ -78,8 +138,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           fontWeight: FontWeight.w400,
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      const Text(
+                      SizedBox(height: 8),
+                      Text(
                         'Bridging Factories to Fashion',
                         style: TextStyle(
                           color: AppColors.softCream,
@@ -179,8 +239,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                         foregroundColor: AppColors.linkBlue,
                                         padding: EdgeInsets.zero,
                                         minimumSize: const Size(0, 0),
-                                        tapTargetSize:
-                                            MaterialTapTargetSize.shrinkWrap,
+                                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                       ),
                                       child: const Text(
                                         'Click here',
@@ -206,23 +265,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                                 onPressed: () {
                                   if (_formKey.currentState!.validate()) {
-                                    // Add login logic here later
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text('Login successful!'),
-                                      ),
-                                    );
-                                    final targetRoute =
-                                        widget.userType == 'factory'
-                                        ? FactoryHomeScreen.routeName
-                                        : widget.userType == 'brand'
-                                        ? BrandHomeScreen.routeName
-                                        : SelectUserScreen.routeName;
-                                    Navigator.pushNamedAndRemoveUntil(
-                                      context,
-                                      targetRoute,
-                                      (route) => false,
-                                    );
+                                    loginUser();
                                   }
                                 },
                                 child: const Text(
@@ -259,8 +302,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                       foregroundColor: AppColors.linkBlue,
                                       padding: EdgeInsets.zero,
                                       minimumSize: const Size(0, 0),
-                                      tapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap,
+                                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                     ),
                                     child: const Text(
                                       'Sign up',

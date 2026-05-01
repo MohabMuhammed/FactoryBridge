@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 import 'constants/colors.dart';
 import 'widgets/focused_input_field.dart';
 import 'reset_password.dart';
@@ -23,111 +25,60 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     return RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email);
   }
 
-  void _sendOtp() {
+  // الربط مع الباك إند لإرسال الـ OTP
+  Future<void> _sendOtp() async {
     if (_formKey.currentState!.validate()) {
-      setState(() {
-        _isLoading = true;
-      });
+      setState(() => _isLoading = true);
 
-      // Simulate API call to send OTP
-      Future.delayed(const Duration(seconds: 2), () {
-        setState(() {
-          _isLoading = false;
-          _generatedOtp = '123456'; // In real app, this would come from backend
-        });
-
-        _showOtpDialog();
-      });
-    }
-  }
-
-  void _showOtpDialog() {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text(
-            'Enter OTP',
-            style: TextStyle(
-              fontFamily: 'Lobster',
-              color: AppColors.primaryBlue,
-            ),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(
-                'We\'ve sent a 6-digit OTP to your email. Please enter it below.',
-                style: TextStyle(fontSize: 14),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _otpController,
-                keyboardType: TextInputType.number,
-                maxLength: 6,
-                decoration: InputDecoration(
-                  labelText: 'OTP',
-                  hintText: 'Enter 6-digit OTP',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(
-                      color: AppColors.primaryBlue,
-                      width: 2,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-                setState(() {
-                  _otpController.clear();
-                });
-              },
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: _verifyOtp,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.buttonBlue,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18),
-                ),
-              ),
-              child: const Text(
-                'Verify',
-                style: TextStyle(color: Colors.white),
-              ),
-            ),
-          ],
+      try {
+        final url = Uri.parse("http://192.168.1.18:3000/api/auth/forgot-password");
+        final response = await http.post(
+          url,
+          headers: {"Content-Type": "application/json"},
+          body: jsonEncode({"Email": _emailController.text.trim()}),
         );
-      },
-    );
+
+        final data = jsonDecode(response.body);
+
+        setState(() => _isLoading = false);
+
+        if (response.statusCode == 200) {
+          setState(() {
+            _generatedOtp = data['otp'].toString();
+          });
+          _showOtpDialog();
+        } else {
+          _showSnackBar(data["message"] ?? "Error", Colors.red);
+        }
+      } catch (e) {
+        setState(() => _isLoading = false);
+        _showSnackBar("Connection error to server", Colors.red);
+      }
+    }
   }
 
   void _verifyOtp() {
     if (_otpController.text == _generatedOtp) {
-      Navigator.of(context).pop(); // Close dialog
+      Navigator.of(context).pop(); // إغلاق الديالوج
+      
+      // تمرير الإيميل والـ OTP للشاشة التالية
       Navigator.pushNamed(
         context,
         ResetPasswordScreen.routeName,
-        arguments: _emailController.text,
+        arguments: {
+          'email': _emailController.text.trim(),
+          'otp': _otpController.text.trim(),
+        },
       );
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Invalid OTP. Please try again.'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      _showSnackBar('Invalid OTP. Please try again.', Colors.red);
     }
+  }
+
+  void _showSnackBar(String message, Color color) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: color),
+    );
   }
 
   @override
@@ -137,116 +88,84 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     super.dispose();
   }
 
+  void _showOtpDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Enter OTP', style: TextStyle(fontFamily: 'Lobster', color: AppColors.primaryBlue)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('We\'ve sent a 6-digit OTP to your email.', style: TextStyle(fontSize: 14)),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _otpController,
+                keyboardType: TextInputType.number,
+                maxLength: 6,
+                decoration: InputDecoration(
+                  labelText: 'OTP',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: _verifyOtp,
+              style: ElevatedButton.styleFrom(backgroundColor: AppColors.buttonBlue),
+              child: const Text('Verify', style: TextStyle(color: Colors.white)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: AppColors.primaryBlue,
-        title: const Text(
-          'Reset Password',
-          style: TextStyle(fontFamily: 'Lobster', color: Colors.white),
-        ),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
+        iconTheme: const IconThemeData(color: Colors.white),
+        title: const Text('Reset Password', style: TextStyle(fontFamily: 'Lobster', color: Colors.white)),
       ),
-      body: Stack(
-        children: [
-          Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [AppColors.lightBackground, Colors.white],
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            children: [
+              const SizedBox(height: 40),
+              const Icon(Icons.lock_reset, size: 80, color: AppColors.primaryBlue),
+              const SizedBox(height: 24),
+              const Text('Forgot Password?', style: TextStyle(fontSize: 28, fontFamily: 'Lobster', color: AppColors.primaryBlue)),
+              const SizedBox(height: 40),
+              FocusedInputField(
+                label: 'Email',
+                hint: 'Enter your email address',
+                controller: _emailController,
+                validator: (value) => (value == null || !_isValidEmail(value)) ? 'Enter a valid email' : null,
               ),
-            ),
-          ),
-          SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    const SizedBox(height: 40),
-                    const Icon(
-                      Icons.lock_reset,
-                      size: 80,
-                      color: AppColors.primaryBlue,
-                    ),
-                    const SizedBox(height: 24),
-                    const Text(
-                      'Forgot Password?',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 28,
-                        fontFamily: 'Lobster',
-                        fontWeight: FontWeight.w400,
-                        color: AppColors.primaryBlue,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'Enter your email address and we\'ll send you a 6-digit OTP to reset your password.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 16, color: Colors.black87),
-                    ),
-                    const SizedBox(height: 40),
-                    FocusedInputField(
-                      label: 'Email',
-                      hint: 'Enter your email address',
-                      controller: _emailController,
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Email is required';
-                        }
-                        if (!_isValidEmail(value)) {
-                          return 'Please enter a valid email address';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 32),
-                    SizedBox(
-                      width: 200,
-                      child: ElevatedButton(
-                        onPressed: _isLoading ? null : _sendOtp,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.buttonBlue,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                        ),
-                        child: _isLoading
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    Colors.white,
-                                  ),
-                                ),
-                              )
-                            : const Text(
-                                'Send OTP',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontFamily: 'Lobster',
-                                  color: Colors.white,
-                                ),
-                              ),
-                      ),
-                    ),
-                  ],
+              const SizedBox(height: 32),
+              SizedBox(
+                width: 200,
+                child: ElevatedButton(
+                  onPressed: _isLoading ? null : _sendOtp,
+                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.buttonBlue, padding: const EdgeInsets.symmetric(vertical: 16)),
+                  child: _isLoading 
+                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)) 
+                    : const Text('Send OTP', style: TextStyle(fontSize: 18, color: Colors.white, fontFamily: 'Lobster')),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
