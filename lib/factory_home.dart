@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'constants/colors.dart';
+import 'settings_screen.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // DATA MODELS  (replace with real API models when backend is ready)
@@ -146,7 +147,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
   // WIDGETS
   // ─────────────────────────────────────────────────────────────────────────
 
-  /// Top app bar: FB logo + notification bell
+  /// Top app bar: FB logo + settings icon
   Widget _buildAppBar(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -169,12 +170,12 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
             ],
           ),
           const Spacer(),
-          // Notification bell
+          // Settings icon
           IconButton(
-            icon: const Icon(Icons.notifications_none, size: 26),
+            icon: const Icon(Icons.settings, size: 26),
             color: Colors.black87,
             onPressed: () {
-              // TODO: navigate to notifications screen
+              Navigator.pushNamed(context, SettingsScreen.routeName);
             },
           ),
         ],

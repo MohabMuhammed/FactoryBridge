@@ -23,14 +23,14 @@ class SelectUserScreen extends StatelessWidget {
             children: [
               Expanded(
                 child: Image.asset(
-                  'SilksTopBackground2.jpg',
+                  'assets/SilksTopBackground2.jpg',
                   fit: BoxFit.cover,
                   width: double.infinity,
                 ),
               ),
               Expanded(
                 child: Image.asset(
-                  'BagBottomBackground.jpg',
+                  'assets/BagBottomBackground.jpg',
                   fit: BoxFit.cover,
                   width: double.infinity,
                 ),
@@ -75,7 +75,7 @@ class SelectUserScreen extends StatelessWidget {
                       child: Column(
                         children: [
                           Image.asset(
-                            'FactoryIcon.png',
+                            'assets/FactoryIcon.png',
                             height: 80,
                             fit: BoxFit.contain,
                           ),
@@ -133,7 +133,7 @@ class SelectUserScreen extends StatelessWidget {
                       child: Column(
                         children: [
                           Image.asset(
-                            'BrandIcon.png',
+                            'assets/BrandIcon.png',
                             height: 80,
                             fit: BoxFit.contain,
                           ),

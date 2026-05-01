@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'constants/colors.dart';
-import 'profile_screen.dart';
+import 'settings_screen.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // DATA MODELS  (replace with real API models when backend is ready)
@@ -135,7 +135,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
   // WIDGETS
   // ─────────────────────────────────────────────────────────────────────────
 
-  /// Top bar: logo + profile avatar
+  /// Top bar: logo + settings avatar
   Widget _buildTopBar(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
@@ -166,10 +166,10 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
             ],
           ),
           const Spacer(),
-          // Profile avatar button
+          // Settings avatar button
           GestureDetector(
             onTap: () {
-              Navigator.pushNamed(context, ProfileScreen.routeName);
+              Navigator.pushNamed(context, SettingsScreen.routeName);
             },
             child: Container(
               width: 48,
@@ -186,7 +186,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                 ],
               ),
               child: const Icon(
-                Icons.person,
+                Icons.settings,
                 color: AppColors.labelGray,
                 size: 28,
               ),

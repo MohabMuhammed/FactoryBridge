@@ -43,7 +43,7 @@ class _LoadingScreenState extends State<LoadingScreen>
       body: Stack(
         children: [
           Positioned.fill(
-            child: Image.asset('SilksBackground.jpg', fit: BoxFit.cover),
+            child: Image.asset('assets/SilksBackground.jpg', fit: BoxFit.cover),
           ),
           Positioned.fill(
             child: Align(
@@ -113,7 +113,7 @@ class _LoadingScreenState extends State<LoadingScreen>
                           width: 80,
                           height: 80,
                           child: SvgPicture.asset(
-                            'Loading Circle.svg',
+                            'assets/Loading Circle.svg',
                             fit: BoxFit.contain,
                             placeholderBuilder: (BuildContext context) =>
                                 Container(

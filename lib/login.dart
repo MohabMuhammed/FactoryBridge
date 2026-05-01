@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'constants/colors.dart';
+import 'profile_data_store.dart';
 import 'selectusr.dart';
 import 'brand_home.dart';
 import 'factory_home.dart';
@@ -51,6 +52,19 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (response.statusCode == 200) {
         String userRole = data['role']; // factory أو brand
+        final username =
+            data['UserName'] ??
+            data['userName'] ??
+            data['username'] ??
+            _emailController.text.trim();
+        final email =
+            data['Email'] ?? data['email'] ?? _emailController.text.trim();
+
+        UserProfileStore.instance.initialize(
+          userType: userRole,
+          username: username,
+          email: email,
+        );
 
         ScaffoldMessenger.of(
           context,
@@ -95,8 +109,8 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final String backgroundImage = widget.userType == 'factory'
-        ? 'SilksTopBackground.jpg'
-        : 'BagTopBackground.jpg';
+        ? 'assets/SilksTopBackground.jpg'
+        : 'assets/BagTopBackground.jpg';
 
     return Scaffold(
       body: Stack(

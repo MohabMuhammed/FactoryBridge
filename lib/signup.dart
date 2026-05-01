@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'constants/colors.dart';
+import 'profile_data_store.dart';
 import 'user_profile_form.dart';
 import 'widgets/focused_input_field.dart';
 import 'dart:convert';
@@ -58,6 +59,12 @@ class _SignupScreenState extends State<SignupScreen> {
       final data = jsonDecode(response.body);
 
       if (response.statusCode == 201 || response.statusCode == 200) {
+        UserProfileStore.instance.initialize(
+          userType: widget.selectedUserType ?? 'brand',
+          username: _usernameController.text.trim(),
+          email: _emailController.text.trim(),
+        );
+
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(const SnackBar(content: Text("Signup successful")));
@@ -101,8 +108,8 @@ class _SignupScreenState extends State<SignupScreen> {
         ? 'Brand'
         : 'Factory';
     final String backgroundImage = widget.selectedUserType == 'factory'
-        ? 'SilksTopBackground.jpg'
-        : 'BagTopBackground.jpg';
+        ? 'assets/SilksTopBackground.jpg'
+        : 'assets/BagTopBackground.jpg';
 
     return Scaffold(
       body: Stack(

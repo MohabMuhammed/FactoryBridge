@@ -60,14 +60,21 @@ flutter:
 
   # To add assets to your application, add an assets section, like this:
   assets:
-    - Loading Circle.svg
-    - SilksBackground.jpg
-    - SilksTopBackground.jpg
-    - SilksTopBackground2.jpg
-    - BagBottomBackground.jpg
-    - BagTopBackground.jpg
-    - BrandIcon.png
-    - FactoryIcon.png
+    - assets/Loading Circle.svg
+    - assets/SilksBackground.jpg
+    - assets/SilksTopBackground.jpg
+    - assets/SilksTopBackground2.jpg
+    - assets/BagBottomBackground.jpg
+    - assets/BagTopBackground.jpg
+    - assets/BrandIcon.png
+    - assets/FactoryIcon.png
+    - assets/ProfileIcon.png
+    - assets/NotificationIcon.png
+    - assets/SecurityIcon.png
+    - assets/FavoriteIcon.png
+    - assets/AboutIcon.png
+    - assets/HelpIcon.png
+    - assets/LogoutIcon.png
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

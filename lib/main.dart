@@ -6,7 +6,8 @@ import 'selectusr.dart';
 import 'user_profile_form.dart';
 import 'brand_home.dart';
 import 'factory_home.dart';
-import 'profile_screen.dart';
+import 'settings_screen.dart';
+import 'profile_details.dart';
 import 'forgot_password.dart';
 import 'reset_password.dart';
 
@@ -40,7 +41,8 @@ class MyApp extends StatelessWidget {
         },
         BrandHomeScreen.routeName: (_) => const BrandHomeScreen(),
         FactoryHomeScreen.routeName: (_) => const FactoryHomeScreen(),
-        ProfileScreen.routeName: (_) => const ProfileScreen(),
+        SettingsScreen.routeName: (_) => const SettingsScreen(),
+        ProfileDetails.routeName: (_) => const ProfileDetails(),
         ForgotPasswordScreen.routeName: (_) => const ForgotPasswordScreen(),
         ResetPasswordScreen.routeName: (_) => const ResetPasswordScreen(),
       },

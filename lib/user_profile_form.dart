@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'constants/colors.dart';
+import 'profile_data_store.dart';
 import 'dart:io';
 import 'brand_home.dart';
 import 'factory_home.dart';
@@ -18,7 +19,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
   late final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   // Shared Fields
-  final _nameController = TextEditingController();
+  final _businessNameController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _locationController = TextEditingController();
   final _productCategoriesController = TextEditingController();
@@ -42,11 +43,27 @@ class _UserProfileFormState extends State<UserProfileForm> {
     super.initState();
     _isBrand = widget.userType == 'brand';
     _isFactory = widget.userType == 'factory';
+
+    final profile = UserProfileStore.instance.current;
+    if (profile != null) {
+      _businessNameController.text =
+          profile.businessName?.trim().isNotEmpty == true
+          ? profile.businessName!
+          : profile.username;
+      _descriptionController.text = profile.description ?? '';
+      _locationController.text = profile.location ?? '';
+      _productCategoriesController.text = profile.productCategories ?? '';
+      _industryController.text = profile.industry ?? '';
+      _contactInfoController.text = profile.contactInfo ?? '';
+      _productionCapacityController.text = profile.productionCapacity ?? '';
+      _certificationsController.text = profile.certifications ?? '';
+      _machineryController.text = profile.machinery ?? '';
+    }
   }
 
   @override
   void dispose() {
-    _nameController.dispose();
+    _businessNameController.dispose();
     _descriptionController.dispose();
     _locationController.dispose();
     _productCategoriesController.dispose();
@@ -62,9 +79,43 @@ class _UserProfileFormState extends State<UserProfileForm> {
     return _isBrand ? BrandHomeScreen.routeName : FactoryHomeScreen.routeName;
   }
 
+  void _ensureProfileExists() {
+    UserProfileStore.instance.current ??= UserProfileData(
+      userType: widget.userType,
+      username: _businessNameController.text.trim().isNotEmpty
+          ? _businessNameController.text.trim()
+          : 'User',
+      email: '',
+    );
+  }
+
+  void _saveProfileData() {
+    _ensureProfileExists();
+
+    UserProfileStore.instance.updateCommonFields(
+      businessName: _businessNameController.text.trim(),
+      location: _locationController.text.trim(),
+      description: _descriptionController.text.trim(),
+      productCategories: _productCategoriesController.text.trim(),
+    );
+
+    if (_isBrand) {
+      UserProfileStore.instance.updateBrandFields(
+        industry: _industryController.text.trim(),
+        contactInfo: _contactInfoController.text.trim(),
+      );
+    } else {
+      UserProfileStore.instance.updateFactoryFields(
+        productionCapacity: _productionCapacityController.text.trim(),
+        certifications: _certificationsController.text.trim(),
+        machinery: _machineryController.text.trim(),
+      );
+    }
+  }
+
   void _submitForm() {
     if (_formKey.currentState!.validate()) {
-      // TODO: Process and save the form data
+      _saveProfileData();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('${_isBrand ? 'Brand' : 'Factory'} profile submitted!'),
@@ -100,6 +151,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
           ),
           ElevatedButton(
             onPressed: () {
+              _saveProfileData();
               Navigator.pop(context);
               Navigator.pushNamedAndRemoveUntil(
                 context,
@@ -118,9 +170,9 @@ class _UserProfileFormState extends State<UserProfileForm> {
   Widget _buildSharedFields() {
     return Column(
       children: [
-        // Name Field
+        // Business Name Field
         _buildTextFormField(
-          controller: _nameController,
+          controller: _businessNameController,
           label: _isBrand ? 'Brand Name' : 'Factory Name',
           hint: _isBrand ? 'Enter your brand name' : 'Enter your factory name',
           validator: (value) {
