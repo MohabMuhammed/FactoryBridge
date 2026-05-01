@@ -34,7 +34,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       setState(() => _isLoading = true);
 
       try {
-        final url = Uri.parse("http://192.168.1.18:3000/api/auth/reset-password");
+        final url = Uri.parse(
+          "http://192.168.1.14:3000/api/auth/reset-password",
+        );
         final response = await http.post(
           url,
           headers: {"Content-Type": "application/json"},
@@ -51,9 +53,16 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
         if (response.statusCode == 200) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Password reset successfully!'), backgroundColor: Colors.green),
+            const SnackBar(
+              content: Text('Password reset successfully!'),
+              backgroundColor: Colors.green,
+            ),
           );
-          Navigator.pushNamedAndRemoveUntil(context, LoginScreen.routeName, (route) => false);
+          Navigator.pushNamedAndRemoveUntil(
+            context,
+            LoginScreen.routeName,
+            (route) => false,
+          );
         } else {
           _showErrorSnackBar(data["message"] ?? "Reset failed");
         }
@@ -73,7 +82,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     // استقبال البيانات المرسلة من شاشة ForgotPassword
-    final Map<String, dynamic> args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>;
+    final Map<String, dynamic> args =
+        ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>;
     final String email = args['email'] ?? "";
     final String otp = args['otp'] ?? "";
 
@@ -93,16 +103,27 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
           child: Column(
             children: [
               const SizedBox(height: 40),
-              const Icon(Icons.lock_outline, size: 80, color: AppColors.primaryBlue),
+              const Icon(
+                Icons.lock_outline,
+                size: 80,
+                color: AppColors.primaryBlue,
+              ),
               const SizedBox(height: 24),
               const Text(
                 'Create New Password',
-                style: TextStyle(fontSize: 28, fontFamily: 'Lobster', color: AppColors.primaryBlue),
+                style: TextStyle(
+                  fontSize: 28,
+                  fontFamily: 'Lobster',
+                  color: AppColors.primaryBlue,
+                ),
               ),
               const SizedBox(height: 10),
-              Text('Resetting for: $email', style: const TextStyle(color: Colors.grey)),
+              Text(
+                'Resetting for: $email',
+                style: const TextStyle(color: Colors.grey),
+              ),
               const SizedBox(height: 40),
-              
+
               // التعديل هنا: إضافة الـ hint الناقص
               FocusedInputField(
                 label: 'New Password',
@@ -111,12 +132,15 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 obscureText: !_showNewPassword,
                 showToggle: true,
                 isTextVisible: _showNewPassword,
-                onToggle: () => setState(() => _showNewPassword = !_showNewPassword),
-                validator: (value) => (value == null || value.length < 6) ? 'Password must be at least 6 characters' : null,
+                onToggle: () =>
+                    setState(() => _showNewPassword = !_showNewPassword),
+                validator: (value) => (value == null || value.length < 6)
+                    ? 'Password must be at least 6 characters'
+                    : null,
               ),
-              
+
               const SizedBox(height: 16),
-              
+
               // التعديل هنا: إضافة الـ hint الناقص
               FocusedInputField(
                 label: 'Confirm New Password',
@@ -125,25 +149,37 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 obscureText: !_showConfirmPassword,
                 showToggle: true,
                 isTextVisible: _showConfirmPassword,
-                onToggle: () => setState(() => _showConfirmPassword = !_showConfirmPassword),
-                validator: (value) => (value != _newPasswordController.text) ? 'Passwords do not match' : null,
+                onToggle: () => setState(
+                  () => _showConfirmPassword = !_showConfirmPassword,
+                ),
+                validator: (value) => (value != _newPasswordController.text)
+                    ? 'Passwords do not match'
+                    : null,
               ),
-              
+
               const SizedBox(height: 32),
               SizedBox(
                 width: 200,
                 child: ElevatedButton(
-                  onPressed: _isLoading ? null : () => _resetPassword(email, otp),
+                  onPressed: _isLoading
+                      ? null
+                      : () => _resetPassword(email, otp),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.buttonBlue,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                    ),
                     padding: const EdgeInsets.symmetric(vertical: 16),
                   ),
                   child: _isLoading
                       ? const CircularProgressIndicator(color: Colors.white)
                       : const Text(
                           'Reset Password',
-                          style: TextStyle(fontSize: 18, fontFamily: 'Lobster', color: Colors.white),
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontFamily: 'Lobster',
+                            color: Colors.white,
+                          ),
                         ),
                 ),
               ),

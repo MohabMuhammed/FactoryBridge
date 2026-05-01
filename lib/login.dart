@@ -26,7 +26,7 @@ class _LoginScreenState extends State<LoginScreen> {
   // فنكشن الربط مع الباك إند
   Future<void> loginUser() async {
     // تأكدي أن الـ IP صحيح ويقبل الاتصال من المحاكي أو الموبايل
-    final url = Uri.parse("http://192.168.1.18:3000/api/auth/login");
+    final url = Uri.parse("http://192.168.1.14:3000/api/auth/login");
 
     try {
       showDialog(
@@ -52,15 +52,15 @@ class _LoginScreenState extends State<LoginScreen> {
       if (response.statusCode == 200) {
         String userRole = data['role']; // factory أو brand
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Login successful!')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Login successful!')));
 
         final targetRoute = userRole == 'factory'
             ? FactoryHomeScreen.routeName
             : userRole == 'brand'
-                ? BrandHomeScreen.routeName
-                : SelectUserScreen.routeName;
+            ? BrandHomeScreen.routeName
+            : SelectUserScreen.routeName;
 
         Navigator.pushNamedAndRemoveUntil(
           context,
@@ -75,9 +75,9 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (e) {
       if (!mounted) return;
       Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Error: Connection failed")),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text("Error: Connection failed")));
     }
   }
 
@@ -233,13 +233,17 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
                                     TextButton(
                                       onPressed: () {
-                                        Navigator.pushNamed(context, '/forgot-password');
+                                        Navigator.pushNamed(
+                                          context,
+                                          '/forgot-password',
+                                        );
                                       },
                                       style: TextButton.styleFrom(
                                         foregroundColor: AppColors.linkBlue,
                                         padding: EdgeInsets.zero,
                                         minimumSize: const Size(0, 0),
-                                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                        tapTargetSize:
+                                            MaterialTapTargetSize.shrinkWrap,
                                       ),
                                       child: const Text(
                                         'Click here',
@@ -302,7 +306,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                       foregroundColor: AppColors.linkBlue,
                                       padding: EdgeInsets.zero,
                                       minimumSize: const Size(0, 0),
-                                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
                                     ),
                                     child: const Text(
                                       'Sign up',

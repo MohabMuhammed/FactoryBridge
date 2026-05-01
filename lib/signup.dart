@@ -30,7 +30,7 @@ class _SignupScreenState extends State<SignupScreen> {
 
   Future<void> signupUser() async {
     // الـ IP الخاص بك
-    final url = Uri.parse("http://192.168.1.18:3000/api/auth/signup");
+    final url = Uri.parse("http://192.168.1.14:3000/api/auth/signup");
 
     try {
       showDialog(
@@ -41,15 +41,14 @@ class _SignupScreenState extends State<SignupScreen> {
 
       final response = await http.post(
         url,
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: {"Content-Type": "application/json"},
         body: jsonEncode({
-          "UserName": _usernameController.text.trim(),        // حرف U كبير
-          "Email": _emailController.text.trim(),              // حرف E كبير
-          "Password": _passwordController.text.trim(),        // حرف P كبير
-          "ConfirmPassword": _confirmPasswordController.text.trim(), // لازم يتبعت للباك إند
-          "Role": widget.selectedUserType,                    // حرف R كبير
+          "UserName": _usernameController.text.trim(), // حرف U كبير
+          "Email": _emailController.text.trim(), // حرف E كبير
+          "Password": _passwordController.text.trim(), // حرف P كبير
+          "ConfirmPassword": _confirmPasswordController.text
+              .trim(), // لازم يتبعت للباك إند
+          "Role": widget.selectedUserType, // حرف R كبير
         }),
       );
 
@@ -59,22 +58,19 @@ class _SignupScreenState extends State<SignupScreen> {
       final data = jsonDecode(response.body);
 
       if (response.statusCode == 201 || response.statusCode == 200) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Signup successful")),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text("Signup successful")));
 
-        Future.delayed(
-          const Duration(milliseconds: 1500),
-          () {
-            if (mounted) {
-              Navigator.pushReplacementNamed(
-                context,
-                UserProfileForm.routeName,
-                arguments: widget.selectedUserType,
-              );
-            }
-          },
-        );
+        Future.delayed(const Duration(milliseconds: 1500), () {
+          if (mounted) {
+            Navigator.pushReplacementNamed(
+              context,
+              UserProfileForm.routeName,
+              arguments: widget.selectedUserType,
+            );
+          }
+        });
       } else {
         // هنا هيظهرلك السبب لو لسه في مشكلة (زي "Invalid role")
         ScaffoldMessenger.of(context).showSnackBar(
@@ -101,7 +97,9 @@ class _SignupScreenState extends State<SignupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final userTypeLabel = widget.selectedUserType == 'brand' ? 'Brand' : 'Factory';
+    final userTypeLabel = widget.selectedUserType == 'brand'
+        ? 'Brand'
+        : 'Factory';
     final String backgroundImage = widget.selectedUserType == 'factory'
         ? 'SilksTopBackground.jpg'
         : 'BagTopBackground.jpg';
@@ -206,7 +204,8 @@ class _SignupScreenState extends State<SignupScreen> {
                               'Enter your Username',
                               controller: _usernameController,
                               validator: (value) {
-                                if (value == null || value.isEmpty) return 'Username is required';
+                                if (value == null || value.isEmpty)
+                                  return 'Username is required';
                                 return null;
                               },
                             ),
@@ -216,8 +215,10 @@ class _SignupScreenState extends State<SignupScreen> {
                               'Enter your Email',
                               controller: _emailController,
                               validator: (value) {
-                                if (value == null || value.isEmpty) return 'Email is required';
-                                if (!_isValidEmail(value)) return 'Please enter a valid email';
+                                if (value == null || value.isEmpty)
+                                  return 'Email is required';
+                                if (!_isValidEmail(value))
+                                  return 'Please enter a valid email';
                                 return null;
                               },
                             ),
@@ -229,10 +230,14 @@ class _SignupScreenState extends State<SignupScreen> {
                               obscureText: !_showPassword,
                               showToggle: true,
                               isTextVisible: _showPassword,
-                              onToggle: () => setState(() => _showPassword = !_showPassword),
+                              onToggle: () => setState(
+                                () => _showPassword = !_showPassword,
+                              ),
                               validator: (value) {
-                                if (value == null || value.isEmpty) return 'Password is required';
-                                if (value.length < 6) return 'At least 6 characters';
+                                if (value == null || value.isEmpty)
+                                  return 'Password is required';
+                                if (value.length < 6)
+                                  return 'At least 6 characters';
                                 return null;
                               },
                             ),
@@ -244,10 +249,15 @@ class _SignupScreenState extends State<SignupScreen> {
                               obscureText: !_showConfirmPassword,
                               showToggle: true,
                               isTextVisible: _showConfirmPassword,
-                              onToggle: () => setState(() => _showConfirmPassword = !_showConfirmPassword),
+                              onToggle: () => setState(
+                                () => _showConfirmPassword =
+                                    !_showConfirmPassword,
+                              ),
                               validator: (value) {
-                                if (value == null || value.isEmpty) return 'Confirm your password';
-                                if (value != _passwordController.text) return 'Passwords do not match';
+                                if (value == null || value.isEmpty)
+                                  return 'Confirm your password';
+                                if (value != _passwordController.text)
+                                  return 'Passwords do not match';
                                 return null;
                               },
                             ),
@@ -260,7 +270,9 @@ class _SignupScreenState extends State<SignupScreen> {
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(18),
                                   ),
-                                  padding: const EdgeInsets.symmetric(vertical: 16),
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 16,
+                                  ),
                                 ),
                                 onPressed: () {
                                   if (_formKey.currentState!.validate()) {
@@ -282,18 +294,29 @@ class _SignupScreenState extends State<SignupScreen> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Text('Already have an account? ', style: TextStyle(fontSize: 14)),
+                                  const Text(
+                                    'Already have an account? ',
+                                    style: TextStyle(fontSize: 14),
+                                  ),
                                   TextButton(
                                     onPressed: () {
-                                      Navigator.pushNamed(context, '/login', arguments: widget.selectedUserType);
+                                      Navigator.pushNamed(
+                                        context,
+                                        '/login',
+                                        arguments: widget.selectedUserType,
+                                      );
                                     },
                                     style: TextButton.styleFrom(
                                       foregroundColor: AppColors.linkBlue,
                                       padding: EdgeInsets.zero,
                                       minimumSize: const Size(0, 0),
-                                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
                                     ),
-                                    child: const Text('Login', style: TextStyle(fontSize: 14)),
+                                    child: const Text(
+                                      'Login',
+                                      style: TextStyle(fontSize: 14),
+                                    ),
                                   ),
                                 ],
                               ),
@@ -312,7 +335,16 @@ class _SignupScreenState extends State<SignupScreen> {
     );
   }
 
-  Widget _buildInputField(String label, String hint, {bool obscureText = false, bool showToggle = false, bool isTextVisible = false, VoidCallback? onToggle, TextEditingController? controller, String? Function(String?)? validator}) {
+  Widget _buildInputField(
+    String label,
+    String hint, {
+    bool obscureText = false,
+    bool showToggle = false,
+    bool isTextVisible = false,
+    VoidCallback? onToggle,
+    TextEditingController? controller,
+    String? Function(String?)? validator,
+  }) {
     return FocusedInputField(
       label: label,
       hint: hint,

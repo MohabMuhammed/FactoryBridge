@@ -31,7 +31,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       setState(() => _isLoading = true);
 
       try {
-        final url = Uri.parse("http://192.168.1.18:3000/api/auth/forgot-password");
+        final url = Uri.parse(
+          "http://192.168.1.14:3000/api/auth/forgot-password",
+        );
         final response = await http.post(
           url,
           headers: {"Content-Type": "application/json"},
@@ -60,7 +62,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   void _verifyOtp() {
     if (_otpController.text == _generatedOtp) {
       Navigator.of(context).pop(); // إغلاق الديالوج
-      
+
       // تمرير الإيميل والـ OTP للشاشة التالية
       Navigator.pushNamed(
         context,
@@ -76,9 +78,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   }
 
   void _showSnackBar(String message, Color color) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: color),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message), backgroundColor: color));
   }
 
   @override
@@ -94,11 +96,20 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       barrierDismissible: false,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: const Text('Enter OTP', style: TextStyle(fontFamily: 'Lobster', color: AppColors.primaryBlue)),
+          title: const Text(
+            'Enter OTP',
+            style: TextStyle(
+              fontFamily: 'Lobster',
+              color: AppColors.primaryBlue,
+            ),
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('We\'ve sent a 6-digit OTP to your email.', style: TextStyle(fontSize: 14)),
+              const Text(
+                'We\'ve sent a 6-digit OTP to your email.',
+                style: TextStyle(fontSize: 14),
+              ),
               const SizedBox(height: 16),
               TextField(
                 controller: _otpController,
@@ -106,7 +117,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 maxLength: 6,
                 decoration: InputDecoration(
                   labelText: 'OTP',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
               ),
             ],
@@ -118,8 +131,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             ),
             ElevatedButton(
               onPressed: _verifyOtp,
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.buttonBlue),
-              child: const Text('Verify', style: TextStyle(color: Colors.white)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.buttonBlue,
+              ),
+              child: const Text(
+                'Verify',
+                style: TextStyle(color: Colors.white),
+              ),
             ),
           ],
         );
@@ -133,7 +151,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.primaryBlue,
         iconTheme: const IconThemeData(color: Colors.white),
-        title: const Text('Reset Password', style: TextStyle(fontFamily: 'Lobster', color: Colors.white)),
+        title: const Text(
+          'Reset Password',
+          style: TextStyle(fontFamily: 'Lobster', color: Colors.white),
+        ),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
@@ -142,25 +163,55 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           child: Column(
             children: [
               const SizedBox(height: 40),
-              const Icon(Icons.lock_reset, size: 80, color: AppColors.primaryBlue),
+              const Icon(
+                Icons.lock_reset,
+                size: 80,
+                color: AppColors.primaryBlue,
+              ),
               const SizedBox(height: 24),
-              const Text('Forgot Password?', style: TextStyle(fontSize: 28, fontFamily: 'Lobster', color: AppColors.primaryBlue)),
+              const Text(
+                'Forgot Password?',
+                style: TextStyle(
+                  fontSize: 28,
+                  fontFamily: 'Lobster',
+                  color: AppColors.primaryBlue,
+                ),
+              ),
               const SizedBox(height: 40),
               FocusedInputField(
                 label: 'Email',
                 hint: 'Enter your email address',
                 controller: _emailController,
-                validator: (value) => (value == null || !_isValidEmail(value)) ? 'Enter a valid email' : null,
+                validator: (value) => (value == null || !_isValidEmail(value))
+                    ? 'Enter a valid email'
+                    : null,
               ),
               const SizedBox(height: 32),
               SizedBox(
                 width: 200,
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _sendOtp,
-                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.buttonBlue, padding: const EdgeInsets.symmetric(vertical: 16)),
-                  child: _isLoading 
-                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)) 
-                    : const Text('Send OTP', style: TextStyle(fontSize: 18, color: Colors.white, fontFamily: 'Lobster')),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.buttonBlue,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                  ),
+                  child: _isLoading
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Text(
+                          'Send OTP',
+                          style: TextStyle(
+                            fontSize: 18,
+                            color: Colors.white,
+                            fontFamily: 'Lobster',
+                          ),
+                        ),
                 ),
               ),
             ],
