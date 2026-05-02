@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'constants/colors.dart';
 import 'profile_data_store.dart';
+import 'api/user_profile_api.dart';
 import 'dart:io';
 import 'brand_home.dart';
 import 'factory_home.dart';
@@ -37,6 +38,8 @@ class _UserProfileFormState extends State<UserProfileForm> {
 
   bool _isBrand = false;
   bool _isFactory = false;
+  bool _isLoading = false;
+  String? _errorMessage;
 
   @override
   void initState() {
@@ -113,16 +116,58 @@ class _UserProfileFormState extends State<UserProfileForm> {
     }
   }
 
-  void _submitForm() {
-    if (_formKey.currentState!.validate()) {
+  Future<void> _submitForm() async {
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final token = UserProfileStore.instance.authToken;
+      if (token == null || token.isEmpty) {
+        throw Exception('Authentication token missing. Please log in again.');
+      }
+
       _saveProfileData();
+      final profile = UserProfileStore.instance.current!;
+      final savedProfile = await UserProfileApi.saveOrUpdateProfile(
+        profile,
+        token,
+      );
+      UserProfileStore.instance.current = savedProfile;
+
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('${_isBrand ? 'Brand' : 'Factory'} profile submitted!'),
+          content: Text(
+            '${_isBrand ? 'Brand' : 'Factory'} profile saved successfully!',
+          ),
           backgroundColor: AppColors.buttonBlue,
         ),
       );
+
+      if (!mounted) return;
       Navigator.pushNamedAndRemoveUntil(context, _homeRoute, (route) => false);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = 'Unable to save profile. Please try again.';
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(_errorMessage!),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    } finally {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+      });
     }
   }
 
@@ -548,6 +593,29 @@ class _UserProfileFormState extends State<UserProfileForm> {
                     ),
                   ),
                   const SizedBox(height: 24),
+                  if (_errorMessage != null) ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.red.withOpacity(0.08),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.redAccent),
+                      ),
+                      child: Text(
+                        _errorMessage!,
+                        style: const TextStyle(
+                          color: Colors.redAccent,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
 
                   // Shared Fields
                   _buildSharedFields(),
@@ -561,7 +629,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
                     width: double.infinity,
                     height: 50,
                     child: ElevatedButton(
-                      onPressed: _submitForm,
+                      onPressed: _isLoading ? null : _submitForm,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.buttonBlue,
                         shape: RoundedRectangleBorder(
@@ -569,14 +637,23 @@ class _UserProfileFormState extends State<UserProfileForm> {
                         ),
                         elevation: 4,
                       ),
-                      child: const Text(
-                        'Complete Profile',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                      child: _isLoading
+                          ? const SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2.5,
+                              ),
+                            )
+                          : const Text(
+                              'Complete Profile',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                     ),
                   ),
                   const SizedBox(height: 20),

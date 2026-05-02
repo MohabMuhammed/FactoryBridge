@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'constants/colors.dart';
 import 'profile_data_store.dart';
+import 'api/user_profile_api.dart';
 import 'selectusr.dart';
 import 'brand_home.dart';
 import 'factory_home.dart';
@@ -51,20 +52,37 @@ class _LoginScreenState extends State<LoginScreen> {
       final data = jsonDecode(response.body);
 
       if (response.statusCode == 200) {
-        String userRole = data['role']; // factory أو brand
+        final token = data['token']?.toString();
+        final userRole = data['role']?.toString() ?? 'brand';
+        final email =
+            data['Email'] ?? data['email'] ?? _emailController.text.trim();
         final username =
             data['UserName'] ??
             data['userName'] ??
             data['username'] ??
             _emailController.text.trim();
-        final email =
-            data['Email'] ?? data['email'] ?? _emailController.text.trim();
 
-        UserProfileStore.instance.initialize(
-          userType: userRole,
-          username: username,
-          email: email,
+        if (token == null || token.isEmpty) {
+          throw Exception('Missing authentication token from backend');
+        }
+
+        UserProfileStore.instance.setAuthToken(token);
+
+        final backendProfile = await UserProfileApi.fetchProfile(
+          userRole,
+          token,
         );
+        if (backendProfile != null) {
+          backendProfile.email = email;
+          backendProfile.username = username;
+          UserProfileStore.instance.current = backendProfile;
+        } else {
+          UserProfileStore.instance.initialize(
+            userType: userRole,
+            username: username,
+            email: email,
+          );
+        }
 
         ScaffoldMessenger.of(
           context,

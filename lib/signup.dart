@@ -59,8 +59,30 @@ class _SignupScreenState extends State<SignupScreen> {
       final data = jsonDecode(response.body);
 
       if (response.statusCode == 201 || response.statusCode == 200) {
+        final loginUrl = Uri.parse("http://192.168.1.14:3000/api/auth/login");
+        final loginResponse = await http.post(
+          loginUrl,
+          headers: {"Content-Type": "application/json"},
+          body: jsonEncode({
+            "Email": _emailController.text.trim(),
+            "Password": _passwordController.text.trim(),
+          }),
+        );
+
+        final loginData = jsonDecode(loginResponse.body);
+        if (loginResponse.statusCode != 200 || loginData['token'] == null) {
+          throw Exception(
+            loginData['message'] ?? 'Signup succeeded, but login failed.',
+          );
+        }
+
+        final token = loginData['token'].toString();
+        final userRole =
+            loginData['role']?.toString() ?? widget.selectedUserType ?? 'brand';
+
+        UserProfileStore.instance.setAuthToken(token);
         UserProfileStore.instance.initialize(
-          userType: widget.selectedUserType ?? 'brand',
+          userType: userRole,
           username: _usernameController.text.trim(),
           email: _emailController.text.trim(),
         );
@@ -74,7 +96,7 @@ class _SignupScreenState extends State<SignupScreen> {
             Navigator.pushReplacementNamed(
               context,
               UserProfileForm.routeName,
-              arguments: widget.selectedUserType,
+              arguments: userRole,
             );
           }
         });

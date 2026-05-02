@@ -29,6 +29,47 @@ class UserProfileData {
     this.machinery,
   });
 
+  factory UserProfileData.fromJson(Map<String, dynamic> json) {
+    return UserProfileData(
+      userType: json['userType']?.toString() ?? '',
+      username: json['username']?.toString() ?? '',
+      email: json['email']?.toString() ?? '',
+      businessName:
+          json['businessName']?.toString() ??
+          json['brandName']?.toString() ??
+          json['factoryName']?.toString(),
+      profileImageUrl: json['profileImageUrl']?.toString(),
+      location: json['location']?.toString(),
+      description: json['description']?.toString(),
+      productCategories: json['productCategories']?.toString(),
+      industry: json['industry']?.toString(),
+      contactInfo:
+          json['contactInfo']?.toString() ??
+          json['contactInformation']?.toString(),
+      productionCapacity: json['productionCapacity']?.toString(),
+      certifications: json['certifications']?.toString(),
+      machinery: json['machinery']?.toString(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'userType': userType,
+      'username': username,
+      'email': email,
+      'businessName': businessName,
+      'profileImageUrl': profileImageUrl,
+      'location': location,
+      'description': description,
+      'productCategories': productCategories,
+      'industry': industry,
+      'contactInfo': contactInfo,
+      'productionCapacity': productionCapacity,
+      'certifications': certifications,
+      'machinery': machinery,
+    };
+  }
+
   String get displayName {
     final business = businessName?.trim();
     return business != null && business.isNotEmpty ? business : username;
@@ -40,6 +81,13 @@ class UserProfileStore {
 
   static final UserProfileStore instance = UserProfileStore._();
   UserProfileData? current;
+  String? authToken;
+
+  bool get isAuthenticated => authToken != null && authToken!.isNotEmpty;
+
+  void setAuthToken(String? token) {
+    authToken = token;
+  }
 
   void initialize({
     required String userType,
