@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'constants/colors.dart';
 import 'widgets/focused_input_field.dart';
+import 'api/api_config.dart';
 import 'reset_password.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
@@ -31,9 +32,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       setState(() => _isLoading = true);
 
       try {
-        final url = Uri.parse(
-          "http://192.168.1.14:3000/api/auth/forgot-password",
-        );
+        final url = apiUri('auth/forgot-password');
         final response = await http.post(
           url,
           headers: {"Content-Type": "application/json"},

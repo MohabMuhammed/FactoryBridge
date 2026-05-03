@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'constants/colors.dart';
 import 'profile_data_store.dart';
+import 'api/api_config.dart';
 import 'api/user_profile_api.dart';
 import 'selectusr.dart';
 import 'brand_home.dart';
@@ -28,7 +29,7 @@ class _LoginScreenState extends State<LoginScreen> {
   // فنكشن الربط مع الباك إند
   Future<void> loginUser() async {
     // تأكدي أن الـ IP صحيح ويقبل الاتصال من المحاكي أو الموبايل
-    final url = Uri.parse("http://192.168.1.14:3000/api/auth/login");
+    final url = apiUri('auth/login');
 
     try {
       showDialog(

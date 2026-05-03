@@ -2,11 +2,10 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'api_config.dart';
 import '../profile_data_store.dart';
 
 class UserProfileApi {
-  static const String _baseUrl = 'http://192.168.1.14:3000/api';
-
   static Map<String, String> _headers(String token) {
     return {
       'Content-Type': 'application/json',
@@ -18,7 +17,7 @@ class UserProfileApi {
     String userType,
     String token,
   ) async {
-    final url = Uri.parse('$_baseUrl/$userType/profile');
+    final url = apiUri('$userType/profile');
     final response = await http.get(url, headers: _headers(token));
 
     if (response.statusCode == 404) {
@@ -67,7 +66,7 @@ class UserProfileApi {
     UserProfileData profile,
     String token,
   ) async {
-    final url = Uri.parse('$_baseUrl/${profile.userType}/profile');
+    final url = apiUri('${profile.userType}/profile');
     final response = await http.post(
       url,
       headers: _headers(token),
@@ -96,7 +95,7 @@ class UserProfileApi {
     UserProfileData profile,
     String token,
   ) async {
-    final url = Uri.parse('$_baseUrl/${profile.userType}/profile');
+    final url = apiUri('${profile.userType}/profile');
     final response = await http.put(
       url,
       headers: _headers(token),

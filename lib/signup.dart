@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'constants/colors.dart';
 import 'profile_data_store.dart';
+import 'api/api_config.dart';
 import 'user_profile_form.dart';
 import 'widgets/focused_input_field.dart';
 import 'dart:convert';
@@ -30,8 +31,7 @@ class _SignupScreenState extends State<SignupScreen> {
   }
 
   Future<void> signupUser() async {
-    // الـ IP الخاص بك
-    final url = Uri.parse("http://192.168.1.14:3000/api/auth/signup");
+    final url = apiUri('auth/signup');
 
     try {
       showDialog(
@@ -59,7 +59,7 @@ class _SignupScreenState extends State<SignupScreen> {
       final data = jsonDecode(response.body);
 
       if (response.statusCode == 201 || response.statusCode == 200) {
-        final loginUrl = Uri.parse("http://192.168.1.14:3000/api/auth/login");
+        final loginUrl = apiUri('auth/login');
         final loginResponse = await http.post(
           loginUrl,
           headers: {"Content-Type": "application/json"},
