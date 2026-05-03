@@ -337,10 +337,10 @@ class SettingsScreen extends StatelessWidget {
             ),
             onPressed: () {
               Navigator.pop(ctx);
-              // TODO: clear auth token/session and navigate to loading/login
+              // TODO: clear auth token/session and navigate to selectusr
               Navigator.pushNamedAndRemoveUntil(
                 context,
-                '/login',
+                '/selectusr',
                 (route) => false,
               );
             },
