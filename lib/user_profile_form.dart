@@ -601,7 +601,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
                         vertical: 12,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.red.withOpacity(0.08),
+                        color: Colors.red.withValues(alpha: .08),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: Colors.redAccent),
                       ),

@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'constants/colors.dart';
 import 'profile_data_store.dart';
-import 'api/api_config.dart';
+import 'api/api_service.dart';  // ← CHANGE: Use api_service instead of api_config
 import 'user_profile_form.dart';
 import 'widgets/focused_input_field.dart';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
 
 class SignupScreen extends StatefulWidget {
   static const routeName = '/signup';
@@ -25,93 +23,91 @@ class _SignupScreenState extends State<SignupScreen> {
   final _confirmPasswordController = TextEditingController();
   bool _showPassword = false;
   bool _showConfirmPassword = false;
+  bool _isLoading = false;  // ← ADD: Loading state
 
   bool _isValidEmail(String email) {
     return RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email);
   }
 
+  // ← REPLACE: Use ApiService instead of direct http calls
   Future<void> signupUser() async {
-    final url = apiUri('auth/signup');
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() {
+      _isLoading = true;
+    });
 
     try {
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (context) => const Center(child: CircularProgressIndicator()),
-      );
-
-      final response = await http.post(
-        url,
-        headers: {"Content-Type": "application/json"},
-        body: jsonEncode({
-          "UserName": _usernameController.text.trim(), // حرف U كبير
-          "Email": _emailController.text.trim(), // حرف E كبير
-          "Password": _passwordController.text.trim(), // حرف P كبير
-          "ConfirmPassword": _confirmPasswordController.text
-              .trim(), // لازم يتبعت للباك إند
-          "Role": widget.selectedUserType, // حرف R كبير
-        }),
-      );
-
+      // Use ApiService.register() instead of separate signup/login calls
+      final response = await ApiService.register({
+        'userType': widget.selectedUserType ?? 'brand',  // 'brand' or 'factory'
+        'name': _usernameController.text.trim(),        // Maps to 'name' in backend
+        'email': _emailController.text.trim(),
+        'password': _passwordController.text,
+        'companyName': _usernameController.text.trim(),  // Use username as company name initially
+        'contactNumber': '',  // Optional - can be updated later in profile
+        'location': {
+          'city': '',
+          'country': '',
+        },
+      });
+      
       if (!mounted) return;
-      Navigator.pop(context); // إخفاء الـ Loading
 
-      final data = jsonDecode(response.body);
+      // Extract user data from response
+      final token = response['token'];
+      final userRole = response['user']['userType'];
+      final email = response['user']['email'];
+      final userName = response['user']['name'];
 
-      if (response.statusCode == 201 || response.statusCode == 200) {
-        final loginUrl = apiUri('auth/login');
-        final loginResponse = await http.post(
-          loginUrl,
-          headers: {"Content-Type": "application/json"},
-          body: jsonEncode({
-            "Email": _emailController.text.trim(),
-            "Password": _passwordController.text.trim(),
-          }),
-        );
+      // Store user profile
+      UserProfileStore.instance.setAuthToken(token);
+      UserProfileStore.instance.initialize(
+        userType: userRole,
+        username: userName,
+        email: email,
+      );
 
-        final loginData = jsonDecode(loginResponse.body);
-        if (loginResponse.statusCode != 200 || loginData['token'] == null) {
-          throw Exception(
-            loginData['message'] ?? 'Signup succeeded, but login failed.',
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Signup successful! Please complete your profile."),
+          backgroundColor: Colors.green,
+        ),
+      );
+
+      // Navigate to profile completion form
+      Future.delayed(const Duration(milliseconds: 500), () {
+        if (mounted) {
+          Navigator.pushReplacementNamed(
+            context,
+            UserProfileForm.routeName,
+            arguments: userRole,
           );
         }
-
-        final token = loginData['token'].toString();
-        final userRole =
-            loginData['role']?.toString() ?? widget.selectedUserType ?? 'brand';
-
-        UserProfileStore.instance.setAuthToken(token);
-        UserProfileStore.instance.initialize(
-          userType: userRole,
-          username: _usernameController.text.trim(),
-          email: _emailController.text.trim(),
-        );
-
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text("Signup successful")));
-
-        Future.delayed(const Duration(milliseconds: 1500), () {
-          if (mounted) {
-            Navigator.pushReplacementNamed(
-              context,
-              UserProfileForm.routeName,
-              arguments: userRole,
-            );
-          }
-        });
-      } else {
-        // هنا هيظهرلك السبب لو لسه في مشكلة (زي "Invalid role")
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(data["message"] ?? "Signup failed")),
-        );
-      }
+      });
+      
     } catch (e) {
       if (!mounted) return;
-      Navigator.pop(context);
+      
+      String errorMessage = e.toString().replaceAll('Exception: ', '');
+      
+      // Clean up common error messages
+      if (errorMessage.contains('E11000') || errorMessage.contains('duplicate')) {
+        errorMessage = 'Email already exists. Please use a different email or login.';
+      }
+      
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Error: Server connection failed")),
+        SnackBar(
+          content: Text(errorMessage),
+          backgroundColor: Colors.red,
+        ),
       );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -229,12 +225,16 @@ class _SignupScreenState extends State<SignupScreen> {
                             ),
                             const SizedBox(height: 20),
                             _buildInputField(
-                              'Username',
-                              'Enter your Username',
+                              'Full Name',
+                              'Enter your full name',
                               controller: _usernameController,
                               validator: (value) {
-                                if (value == null || value.isEmpty)
-                                  return 'Username is required';
+                                if (value == null || value.isEmpty) {
+                                  return 'Full name is required';
+                                }
+                                if (value.length < 2) {
+                                  return 'Name must be at least 2 characters';
+                                }
                                 return null;
                               },
                             ),
@@ -244,10 +244,12 @@ class _SignupScreenState extends State<SignupScreen> {
                               'Enter your Email',
                               controller: _emailController,
                               validator: (value) {
-                                if (value == null || value.isEmpty)
+                                if (value == null || value.isEmpty) {
                                   return 'Email is required';
-                                if (!_isValidEmail(value))
+                                }
+                                if (!_isValidEmail(value)) {
                                   return 'Please enter a valid email';
+                                }
                                 return null;
                               },
                             ),
@@ -263,10 +265,12 @@ class _SignupScreenState extends State<SignupScreen> {
                                 () => _showPassword = !_showPassword,
                               ),
                               validator: (value) {
-                                if (value == null || value.isEmpty)
+                                if (value == null || value.isEmpty) {
                                   return 'Password is required';
-                                if (value.length < 6)
+                                }
+                                if (value.length < 6) {
                                   return 'At least 6 characters';
+                                }
                                 return null;
                               },
                             ),
@@ -283,14 +287,17 @@ class _SignupScreenState extends State<SignupScreen> {
                                     !_showConfirmPassword,
                               ),
                               validator: (value) {
-                                if (value == null || value.isEmpty)
+                                if (value == null || value.isEmpty) {
                                   return 'Confirm your password';
-                                if (value != _passwordController.text)
+                                }
+                                if (value != _passwordController.text) {
                                   return 'Passwords do not match';
+                                }
                                 return null;
                               },
                             ),
                             const SizedBox(height: 28),
+                            // ← UPDATE: Show loading indicator
                             SizedBox(
                               width: 150,
                               child: ElevatedButton(
@@ -303,19 +310,28 @@ class _SignupScreenState extends State<SignupScreen> {
                                     vertical: 16,
                                   ),
                                 ),
-                                onPressed: () {
+                                onPressed: _isLoading ? null : () {
                                   if (_formKey.currentState!.validate()) {
-                                    signupUser(); // نداء الفنكشن المعدلة
+                                    signupUser();
                                   }
                                 },
-                                child: const Text(
-                                  'Sign up',
-                                  style: TextStyle(
-                                    fontSize: 25,
-                                    fontFamily: 'Lobster',
-                                    color: Colors.white,
-                                  ),
-                                ),
+                                child: _isLoading
+                                    ? const SizedBox(
+                                        height: 24,
+                                        width: 24,
+                                        child: CircularProgressIndicator(
+                                          color: Colors.white,
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : const Text(
+                                        'Sign up',
+                                        style: TextStyle(
+                                          fontSize: 25,
+                                          fontFamily: 'Lobster',
+                                          color: Colors.white,
+                                        ),
+                                      ),
                               ),
                             ),
                             const SizedBox(height: 16),

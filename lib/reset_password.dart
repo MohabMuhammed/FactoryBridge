@@ -73,9 +73,11 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   }
 
   void _showErrorSnackBar(String message) {
+     if (mounted) { 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message), backgroundColor: Colors.red),
     );
+     }
   }
 
   @override
