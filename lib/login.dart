@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'constants/colors.dart';
 import 'profile_data_store.dart';
-import 'api/api_service.dart';  // ← CHANGE: Use api_service instead of api_config
+import 'api/api_config.dart';
+import 'api/user_profile_api.dart';
 import 'selectusr.dart';
 import 'brand_home.dart';
 import 'factory_home.dart';
 import 'widgets/focused_input_field.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 
 class LoginScreen extends StatefulWidget {
   static const routeName = '/login';
@@ -22,79 +25,92 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _showPassword = false;
-  bool _isLoading = false;  // ← ADD: Loading state
 
-  // ← REPLACE: Use ApiService instead of direct http call
+  // فنكشن الربط مع الباك إند
   Future<void> loginUser() async {
-    if (!_formKey.currentState!.validate()) return;
-
-    setState(() {
-      _isLoading = true;
-    });
+    // تأكدي أن الـ IP صحيح ويقبل الاتصال من المحاكي أو الموبايل
+    final url = apiUri('auth/login');
 
     try {
-      // Use ApiService.login() instead of direct http.post
-      final response = await ApiService.login(
-        _emailController.text.trim(),
-        _passwordController.text,
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => const Center(child: CircularProgressIndicator()),
       );
-      
+
+      final response = await http.post(
+        url,
+        headers: {"Content-Type": "application/json"},
+        body: jsonEncode({
+          "Email": _emailController.text.trim(),
+          "Password": _passwordController.text.trim(),
+        }),
+      );
+
       if (!mounted) return;
+      Navigator.pop(context); // إغلاق الـ Loading
 
-      // Extract user data from response (adjust keys based on your backend)
-      final token = response['token'];
-      final userRole = response['user']['userType']; // 'factory' or 'brand'
-      final email = response['user']['email'] ?? _emailController.text.trim();
-      final userName = response['user']['name'] ?? '';
-      //final companyName = response['user']['companyName'] ?? '';
+      final data = jsonDecode(response.body);
 
-      // Store user profile
-      UserProfileStore.instance.setAuthToken(token);
-      
-      // Create profile object (adjust based on your UserProfileStore structure)
-      UserProfileStore.instance.initialize(
-        userType: userRole,
-        username: userName,
-        email: email,
-      );
+      if (response.statusCode == 200) {
+        final token = data['token']?.toString();
+        final userRole = data['role']?.toString() ?? 'brand';
+        final email =
+            data['Email'] ?? data['email'] ?? _emailController.text.trim();
+        final username =
+            data['UserName'] ??
+            data['userName'] ??
+            data['username'] ??
+            _emailController.text.trim();
 
-      // Optional: Store additional data
-      // UserProfileStore.instance.current?.companyName = companyName;
+        if (token == null || token.isEmpty) {
+          throw Exception('Missing authentication token from backend');
+        }
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Login successful!'), backgroundColor: Colors.green),
-      );
+        UserProfileStore.instance.setAuthToken(token);
 
-      // Navigate based on user type
-      final targetRoute = userRole == 'factory'
-          ? FactoryHomeScreen.routeName
-          : userRole == 'brand'
-          ? BrandHomeScreen.routeName
-          : SelectUserScreen.routeName;
+        final backendProfile = await UserProfileApi.fetchProfile(
+          userRole,
+          token,
+        );
+        if (backendProfile != null) {
+          backendProfile.email = email;
+          backendProfile.username = username;
+          UserProfileStore.instance.current = backendProfile;
+        } else {
+          UserProfileStore.instance.initialize(
+            userType: userRole,
+            username: username,
+            email: email,
+          );
+        }
 
-      Navigator.pushNamedAndRemoveUntil(
-        context,
-        targetRoute,
-        (route) => false,
-      );
-      
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Login successful!')));
+
+        final targetRoute = userRole == 'factory'
+            ? FactoryHomeScreen.routeName
+            : userRole == 'brand'
+            ? BrandHomeScreen.routeName
+            : SelectUserScreen.routeName;
+
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          targetRoute,
+          (route) => false,
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(data["message"] ?? "Login failed")),
+        );
+      }
     } catch (e) {
       if (!mounted) return;
-      
-      String errorMessage = e.toString().replaceAll('Exception: ', '');
-      
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(errorMessage),
-          backgroundColor: Colors.red,
-        ),
-      );
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
+      Navigator.pop(context);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text("Error: Connection failed")));
     }
   }
 
@@ -272,7 +288,6 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                             ),
                             const SizedBox(height: 28),
-                            // ← UPDATE: Show loading indicator
                             SizedBox(
                               width: 150,
                               child: ElevatedButton(
@@ -285,28 +300,19 @@ class _LoginScreenState extends State<LoginScreen> {
                                     vertical: 16,
                                   ),
                                 ),
-                                onPressed: _isLoading ? null : () {
+                                onPressed: () {
                                   if (_formKey.currentState!.validate()) {
                                     loginUser();
                                   }
                                 },
-                                child: _isLoading
-                                    ? const SizedBox(
-                                        height: 24,
-                                        width: 24,
-                                        child: CircularProgressIndicator(
-                                          color: Colors.white,
-                                          strokeWidth: 2,
-                                        ),
-                                      )
-                                    : const Text(
-                                        'Login',
-                                        style: TextStyle(
-                                          fontSize: 25,
-                                          fontFamily: 'Lobster',
-                                          color: Colors.white,
-                                        ),
-                                      ),
+                                child: const Text(
+                                  'Login',
+                                  style: TextStyle(
+                                    fontSize: 25,
+                                    fontFamily: 'Lobster',
+                                    color: Colors.white,
+                                  ),
+                                ),
                               ),
                             ),
                             const SizedBox(height: 16),
