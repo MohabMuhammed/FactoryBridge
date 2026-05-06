@@ -126,7 +126,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
   // ── TODO: replace with API call — GET /products/recommended ──
   final List<ProductModel> _recommendedProducts = [
     ProductModel(
-      name: 'FactoryName',
+      name: 'product',
       description:
           'Description Description Description Description Description Description Description',
       price: 2110,
@@ -134,14 +134,14 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
       isBestSeller: true,
     ),
     ProductModel(
-      name: 'FactoryName',
+      name: 'product',
       description:
           'Description Description Description Description Description Description Description',
       price: 2110,
       rating: 4.1,
     ),
     ProductModel(
-      name: 'FactoryName',
+      name: 'product',
       description:
           'Description Description Description Description Description Description Description',
       price: 2110,
@@ -152,7 +152,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
   // ── TODO: replace with API call — GET /products/top-deals ──
   final List<ProductModel> _topDeals = [
     ProductModel(
-      name: 'FactoryName',
+      name: 'product',
       description:
           'Description Description Description Description Description Description Description',
       price: 2110,
@@ -160,14 +160,14 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
       isBestSeller: true,
     ),
     ProductModel(
-      name: 'FactoryName',
+      name: 'product',
       description:
           'Description Description Description Description Description Description Description',
       price: 2110,
       rating: 4.1,
     ),
     ProductModel(
-      name: 'FactoryName',
+      name: 'product',
       description:
           'Description Description Description Description Description Description Description',
       price: 2110,
@@ -318,9 +318,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
           ),
           const Spacer(),
           GestureDetector(
-            onTap: () {
-              // TODO: navigate to notifications screen
-            },
+            onTap: () => Navigator.pushNamed(context, SettingsScreen.routeName),
             child: Container(
               width: 48,
               height: 48,
@@ -336,9 +334,9 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                 ],
               ),
               child: const Icon(
-                Icons.notifications_outlined,
+                Icons.settings,
                 color: AppColors.labelGray,
-                size: 26,
+                size: 28,
               ),
             ),
           ),
@@ -520,22 +518,11 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                     width: 72,
                     height: 72,
                     decoration: BoxDecoration(
-                      // TODO: replace with Image.network(cat.imageUrl, fit: BoxFit.cover) from backend
-                      borderRadius: BorderRadius.circular(16),
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [cat.color.withValues(alpha: 0.8), cat.color],
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: cat.color.withValues(alpha: 0.3),
-                          blurRadius: 6,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
+                      // TODO: replace with Image.network(cat.imageUrl) from backend
+                      color: cat.color.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(18),
                     ),
-                    child: Icon(cat.icon, size: 30, color: Colors.white),
+                    child: Icon(cat.icon, size: 32, color: cat.color),
                   ),
                   const SizedBox(height: 6),
                   Text(
@@ -747,41 +734,29 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                   ),
                 ),
                 const SizedBox(height: 6),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.primaryBlue,
-                      side: const BorderSide(
-                        color: AppColors.primaryBlue,
-                        width: 1.2,
+                Row(
+                  children: [
+                    Text(
+                      'EGP${product.price.toStringAsFixed(0)}',
+                      style: const TextStyle(
+                        fontFamily: 'Crimson',
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                        color: Colors.black87,
                       ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                    ),
+                    const Spacer(),
+                    GestureDetector(
+                      onTap: () {
+                        // TODO: POST /cart with product.id
+                      },
+                      child: const Icon(
+                        Icons.add_shopping_cart,
+                        size: 22,
+                        color: Colors.black87,
                       ),
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
-                    onPressed: () {
-                      // TODO: navigate to product items list
-                    },
-                    icon: const SizedBox.shrink(),
-                    label: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: const [
-                        Text(
-                          'View Items',
-                          style: TextStyle(
-                            fontFamily: 'Crimson',
-                            fontWeight: FontWeight.w700,
-                            fontSize: 12,
-                          ),
-                        ),
-                        SizedBox(width: 4),
-                        Icon(Icons.arrow_forward, size: 13),
-                      ],
-                    ),
-                  ),
+                  ],
                 ),
               ],
             ),
@@ -1122,8 +1097,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
     final navItems = [
       _NavItem(icon: Icons.home_rounded, label: 'Home'),
       _NavItem(icon: Icons.search, label: 'Search'),
-      _NavItem(icon: Icons.chat_bubble_outline_rounded, label: 'Messages'),
-      _NavItem(icon: Icons.person_outline_rounded, label: 'Profile'),
+      _NavItem(icon: Icons.list_alt_outlined, label: 'Orders'),
     ];
 
     return Container(
