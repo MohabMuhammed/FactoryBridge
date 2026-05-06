@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-
 import 'constants/colors.dart';
 import 'widgets/focused_input_field.dart';
 import 'api/api_config.dart';
@@ -20,31 +19,24 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _otpController = TextEditingController();
-
   bool _isLoading = false;
+  String? _generatedOtp;
 
   bool _isValidEmail(String email) {
-    return RegExp(
-      r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
-    ).hasMatch(email);
+    return RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email);
   }
 
-  // ================= SEND OTP =================
+  // الربط مع الباك إند لإرسال الـ OTP
   Future<void> _sendOtp() async {
     if (_formKey.currentState!.validate()) {
       setState(() => _isLoading = true);
 
       try {
         final url = apiUri('auth/forgot-password');
-
         final response = await http.post(
           url,
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: jsonEncode({
-            "Email": _emailController.text.trim(),
-          }),
+          headers: {"Content-Type": "application/json"},
+          body: jsonEncode({"Email": _emailController.text.trim()}),
         );
 
         final data = jsonDecode(response.body);
@@ -52,29 +44,25 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         setState(() => _isLoading = false);
 
         if (response.statusCode == 200) {
+          setState(() {
+            _generatedOtp = data['otp'].toString();
+          });
           _showOtpDialog();
         } else {
-          _showSnackBar(
-            data["message"] ?? "Error",
-            Colors.red,
-          );
+          _showSnackBar(data["message"] ?? "Error", Colors.red);
         }
       } catch (e) {
         setState(() => _isLoading = false);
-
-        _showSnackBar(
-          "Connection error to server",
-          Colors.red,
-        );
+        _showSnackBar("Connection error to server", Colors.red);
       }
     }
   }
 
-  // ================= VERIFY OTP =================
   void _verifyOtp() {
-    if (_otpController.text.trim().length == 6) {
-      Navigator.of(context).pop();
+    if (_otpController.text == _generatedOtp) {
+      Navigator.of(context).pop(); // إغلاق الديالوج
 
+      // تمرير الإيميل والـ OTP للشاشة التالية
       Navigator.pushNamed(
         context,
         ResetPasswordScreen.routeName,
@@ -84,24 +72,23 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         },
       );
     } else {
-      _showSnackBar(
-        "Enter valid 6-digit OTP",
-        Colors.red,
-      );
+      _showSnackBar('Invalid OTP. Please try again.', Colors.red);
     }
   }
 
-  // ================= SNACKBAR =================
   void _showSnackBar(String message, Color color) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: color,
-      ),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message), backgroundColor: color));
   }
 
-  // ================= OTP DIALOG =================
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _otpController.dispose();
+    super.dispose();
+  }
+
   void _showOtpDialog() {
     showDialog(
       context: context,
@@ -109,7 +96,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       builder: (BuildContext context) {
         return AlertDialog(
           title: const Text(
-            "Enter OTP",
+            'Enter OTP',
             style: TextStyle(
               fontFamily: 'Lobster',
               color: AppColors.primaryBlue,
@@ -119,7 +106,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               const Text(
-                "We've sent a 6-digit OTP to your email.",
+                'We\'ve sent a 6-digit OTP to your email.',
                 style: TextStyle(fontSize: 14),
               ),
               const SizedBox(height: 16),
@@ -128,7 +115,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 keyboardType: TextInputType.number,
                 maxLength: 6,
                 decoration: InputDecoration(
-                  labelText: "OTP",
+                  labelText: 'OTP',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -139,7 +126,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text("Cancel"),
+              child: const Text('Cancel'),
             ),
             ElevatedButton(
               onPressed: _verifyOtp,
@@ -147,10 +134,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 backgroundColor: AppColors.buttonBlue,
               ),
               child: const Text(
-                "Verify",
-                style: TextStyle(
-                  color: Colors.white,
-                ),
+                'Verify',
+                style: TextStyle(color: Colors.white),
               ),
             ),
           ],
@@ -160,27 +145,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   }
 
   @override
-  void dispose() {
-    _emailController.dispose();
-    _otpController.dispose();
-    super.dispose();
-  }
-
-  // ================= UI =================
-  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: AppColors.primaryBlue,
-        iconTheme: const IconThemeData(
-          color: Colors.white,
-        ),
+        iconTheme: const IconThemeData(color: Colors.white),
         title: const Text(
-          "Reset Password",
-          style: TextStyle(
-            fontFamily: 'Lobster',
-            color: Colors.white,
-          ),
+          'Reset Password',
+          style: TextStyle(fontFamily: 'Lobster', color: Colors.white),
         ),
       ),
       body: SingleChildScrollView(
@@ -190,49 +162,37 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           child: Column(
             children: [
               const SizedBox(height: 40),
-
               const Icon(
                 Icons.lock_reset,
                 size: 80,
                 color: AppColors.primaryBlue,
               ),
-
               const SizedBox(height: 24),
-
               const Text(
-                "Forgot Password?",
+                'Forgot Password?',
                 style: TextStyle(
                   fontSize: 28,
                   fontFamily: 'Lobster',
                   color: AppColors.primaryBlue,
                 ),
               ),
-
               const SizedBox(height: 40),
-
               FocusedInputField(
-                label: "Email",
-                hint: "Enter your email address",
+                label: 'Email',
+                hint: 'Enter your email address',
                 controller: _emailController,
-                validator: (value) {
-                  if (value == null || !_isValidEmail(value)) {
-                    return "Enter a valid email";
-                  }
-                  return null;
-                },
+                validator: (value) => (value == null || !_isValidEmail(value))
+                    ? 'Enter a valid email'
+                    : null,
               ),
-
               const SizedBox(height: 32),
-
               SizedBox(
                 width: 200,
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _sendOtp,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.buttonBlue,
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 16,
-                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
                   ),
                   child: _isLoading
                       ? const SizedBox(
@@ -244,7 +204,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           ),
                         )
                       : const Text(
-                          "Send OTP",
+                          'Send OTP',
                           style: TextStyle(
                             fontSize: 18,
                             color: Colors.white,
