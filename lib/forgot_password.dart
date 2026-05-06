@@ -20,7 +20,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _emailController = TextEditingController();
   final _otpController = TextEditingController();
   bool _isLoading = false;
-  String? _generatedOtp;
 
   bool _isValidEmail(String email) {
     return RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email);
@@ -44,9 +43,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         setState(() => _isLoading = false);
 
         if (response.statusCode == 200) {
-          setState(() {
-            _generatedOtp = data['otp'].toString();
-          });
           _showOtpDialog();
         } else {
           _showSnackBar(data["message"] ?? "Error", Colors.red);
@@ -59,21 +55,23 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   }
 
   void _verifyOtp() {
-    if (_otpController.text == _generatedOtp) {
-      Navigator.of(context).pop(); // إغلاق الديالوج
-
-      // تمرير الإيميل والـ OTP للشاشة التالية
-      Navigator.pushNamed(
-        context,
-        ResetPasswordScreen.routeName,
-        arguments: {
-          'email': _emailController.text.trim(),
-          'otp': _otpController.text.trim(),
-        },
-      );
-    } else {
-      _showSnackBar('Invalid OTP. Please try again.', Colors.red);
+    if (_otpController.text.isEmpty) {
+      _showSnackBar('Please enter the OTP', Colors.red);
+      return;
     }
+
+    Navigator.of(context).pop(); // Close dialog
+
+    // Pass email and OTP to reset password screen
+    // Backend will verify the OTP
+    Navigator.pushNamed(
+      context,
+      ResetPasswordScreen.routeName,
+      arguments: {
+        'email': _emailController.text.trim(),
+        'otp': _otpController.text.trim(),
+      },
+    );
   }
 
   void _showSnackBar(String message, Color color) {
