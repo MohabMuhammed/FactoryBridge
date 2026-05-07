@@ -6,6 +6,7 @@ import 'selectusr.dart';
 import 'user_profile_form.dart';
 import 'brand_home.dart';
 import 'factory_home.dart';
+import 'factory_dashboard.dart';
 import 'settings_screen.dart';
 import 'profile_details.dart';
 import 'category_result.dart';
@@ -42,6 +43,7 @@ class MyApp extends StatelessWidget {
         },
         BrandHomeScreen.routeName: (_) => const BrandHomeScreen(),
         FactoryHomeScreen.routeName: (_) => const FactoryHomeScreen(),
+        FactoryDashboardScreen.routeName: (_) => const FactoryDashboardScreen(),
         SettingsScreen.routeName: (_) => const SettingsScreen(),
         ProfileDetails.routeName: (_) => const ProfileDetails(),
         CategoryResultsScreen.routeName: (context) {
