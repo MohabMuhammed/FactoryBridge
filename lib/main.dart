@@ -6,7 +6,6 @@ import 'selectusr.dart';
 import 'user_profile_form.dart';
 import 'brand_home.dart';
 import 'factory_home.dart';
-import 'factory_dashboard.dart';
 import 'settings_screen.dart';
 import 'profile_details.dart';
 import 'category_result.dart';
@@ -27,8 +26,8 @@ class MyApp extends StatelessWidget {
       theme: ThemeData(useMaterial3: true),
       initialRoute: LoadingScreen.routeName,
       routes: {
-        LoadingScreen.routeName:      (_) => const LoadingScreen(),
-        SelectUserScreen.routeName:   (_) => const SelectUserScreen(),
+        LoadingScreen.routeName: (_) => const LoadingScreen(),
+        SelectUserScreen.routeName: (_) => const SelectUserScreen(),
         SignupScreen.routeName: (context) {
           final args = ModalRoute.of(context)?.settings.arguments as String?;
           return SignupScreen(selectedUserType: args);
@@ -41,17 +40,16 @@ class MyApp extends StatelessWidget {
           final args = ModalRoute.of(context)?.settings.arguments as String?;
           return UserProfileForm(userType: args ?? 'brand');
         },
-        BrandHomeScreen.routeName:        (_) => const BrandHomeScreen(),
-        FactoryHomeScreen.routeName:      (_) => const FactoryHomeScreen(),
-        FactoryDashboardScreen.routeName: (_) => const FactoryDashboardScreen(),
-        SettingsScreen.routeName:         (_) => const SettingsScreen(),
-        ProfileDetails.routeName:         (_) => const ProfileDetails(),
+        BrandHomeScreen.routeName: (_) => const BrandHomeScreen(),
+        FactoryHomeScreen.routeName: (_) => const FactoryHomeScreen(),
+        SettingsScreen.routeName: (_) => const SettingsScreen(),
+        ProfileDetails.routeName: (_) => const ProfileDetails(),
         CategoryResultsScreen.routeName: (context) {
           final args = ModalRoute.of(context)?.settings.arguments as String?;
           return CategoryResultsScreen(categoryName: args ?? 'Category');
         },
-        ForgotPasswordScreen.routeName:   (_) => const ForgotPasswordScreen(),
-        ResetPasswordScreen.routeName:    (_) => const ResetPasswordScreen(),
+        ForgotPasswordScreen.routeName: (_) => const ForgotPasswordScreen(),
+        ResetPasswordScreen.routeName: (_) => const ResetPasswordScreen(),
       },
     );
   }
