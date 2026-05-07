@@ -8,6 +8,7 @@ import 'brand_home.dart';
 import 'factory_home.dart';
 import 'settings_screen.dart';
 import 'profile_details.dart';
+import 'category_result.dart';
 import 'forgot_password.dart';
 import 'reset_password.dart';
 
@@ -43,6 +44,10 @@ class MyApp extends StatelessWidget {
         FactoryHomeScreen.routeName: (_) => const FactoryHomeScreen(),
         SettingsScreen.routeName: (_) => const SettingsScreen(),
         ProfileDetails.routeName: (_) => const ProfileDetails(),
+        CategoryResultsScreen.routeName: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments as String?;
+          return CategoryResultsScreen(categoryName: args ?? 'Category');
+        },
         ForgotPasswordScreen.routeName: (_) => const ForgotPasswordScreen(),
         ResetPasswordScreen.routeName: (_) => const ResetPasswordScreen(),
       },
