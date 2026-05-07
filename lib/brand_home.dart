@@ -6,18 +6,16 @@ import 'settings_screen.dart';
 // DATA MODELS
 // ─────────────────────────────────────────────────────────────────────────────
 
-class ProductModel {
-  final String name;
+class FactoryListingModel {
+  final String factoryName;
   final String description;
-  final double price;
   final double rating;
   final bool isBestSeller;
   bool isFavorite;
 
-  ProductModel({
-    required this.name,
+  FactoryListingModel({
+    required this.factoryName,
     required this.description,
-    required this.price,
     required this.rating,
     this.isBestSeller = false,
     this.isFavorite = false,
@@ -123,54 +121,48 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
     ),
   ];
 
-  // ── TODO: replace with API call — GET /products/recommended ──
-  final List<ProductModel> _recommendedProducts = [
-    ProductModel(
-      name: 'product',
+  // ── TODO: replace with API call — GET /factories/recommended ──
+  final List<FactoryListingModel> _recommendedFactories = [
+    FactoryListingModel(
+      factoryName: 'FactoryName',
       description:
           'Description Description Description Description Description Description Description',
-      price: 2110,
       rating: 4.1,
       isBestSeller: true,
     ),
-    ProductModel(
-      name: 'product',
+    FactoryListingModel(
+      factoryName: 'FactoryName',
       description:
           'Description Description Description Description Description Description Description',
-      price: 2110,
       rating: 4.1,
     ),
-    ProductModel(
-      name: 'product',
+    FactoryListingModel(
+      factoryName: 'FactoryName',
       description:
           'Description Description Description Description Description Description Description',
-      price: 2110,
       rating: 4.1,
     ),
   ];
 
-  // ── TODO: replace with API call — GET /products/top-deals ──
-  final List<ProductModel> _topDeals = [
-    ProductModel(
-      name: 'product',
+  // ── TODO: replace with API call — GET /factories/top-deals ──
+  final List<FactoryListingModel> _topDeals = [
+    FactoryListingModel(
+      factoryName: 'FactoryName',
       description:
           'Description Description Description Description Description Description Description',
-      price: 2110,
       rating: 4.1,
       isBestSeller: true,
     ),
-    ProductModel(
-      name: 'product',
+    FactoryListingModel(
+      factoryName: 'FactoryName',
       description:
           'Description Description Description Description Description Description Description',
-      price: 2110,
       rating: 4.1,
     ),
-    ProductModel(
-      name: 'product',
+    FactoryListingModel(
+      factoryName: 'FactoryName',
       description:
           'Description Description Description Description Description Description Description',
-      price: 2110,
       rating: 4.1,
     ),
   ];
@@ -190,6 +182,58 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
       manufacturerYears: '8+',
       imageCount: 12,
       isBestSeller: true,
+    ),
+    SupplierProductModel(
+      name: 'Linen Blend Fabric',
+      subtitle: 'Soft•Breathable•Summer Wear',
+      rating: 4.6,
+      reviewCount: 135,
+      country: 'Italy',
+      countryFlag: '🇮🇹',
+      isVerified: true,
+      isReadyStock: true,
+      isEcoFriendly: true,
+      manufacturerYears: '8+',
+      imageCount: 12,
+    ),
+    SupplierProductModel(
+      name: 'Linen Blend Fabric',
+      subtitle: 'Soft•Breathable•Summer Wear',
+      rating: 4.6,
+      reviewCount: 135,
+      country: 'Italy',
+      countryFlag: '🇮🇹',
+      isVerified: true,
+      isReadyStock: true,
+      isEcoFriendly: true,
+      manufacturerYears: '8+',
+      imageCount: 12,
+    ),
+    SupplierProductModel(
+      name: 'Linen Blend Fabric',
+      subtitle: 'Soft•Breathable•Summer Wear',
+      rating: 4.6,
+      reviewCount: 135,
+      country: 'Italy',
+      countryFlag: '🇮🇹',
+      isVerified: true,
+      isReadyStock: true,
+      isEcoFriendly: true,
+      manufacturerYears: '8+',
+      imageCount: 12,
+    ),
+    SupplierProductModel(
+      name: 'Linen Blend Fabric',
+      subtitle: 'Soft•Breathable•Summer Wear',
+      rating: 4.6,
+      reviewCount: 135,
+      country: 'Italy',
+      countryFlag: '🇮🇹',
+      isVerified: true,
+      isReadyStock: true,
+      isEcoFriendly: true,
+      manufacturerYears: '8+',
+      imageCount: 12,
     ),
     SupplierProductModel(
       name: 'Linen Blend Fabric',
@@ -265,11 +309,11 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                     const SizedBox(height: 20),
                     _buildSectionHeader('Recommend For You'),
                     const SizedBox(height: 12),
-                    _buildHorizontalProductList(_recommendedProducts),
+                    _buildHorizontalListingList(_recommendedFactories, isTopDeal: false),
                     const SizedBox(height: 20),
                     _buildSectionHeader('Top deals'),
                     const SizedBox(height: 12),
-                    _buildHorizontalProductList(_topDeals),
+                    _buildHorizontalListingList(_topDeals, isTopDeal: true),
                     const SizedBox(height: 20),
                     _buildSupplierGrid(),
                     const SizedBox(height: 8),
@@ -565,23 +609,37 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
   }
 
   // ─────────────────────────────────────────────────────────────────────────
-  // HORIZONTAL PRODUCT CARDS
+  // HORIZONTAL FACTORY LISTING CARDS  (Recommend / Top Deals)
   // ─────────────────────────────────────────────────────────────────────────
 
-  Widget _buildHorizontalProductList(List<ProductModel> products) {
+  Widget _buildHorizontalListingList(
+    List<FactoryListingModel> listings, {
+    required bool isTopDeal,
+  }) {
     return SizedBox(
-      height: 290,
+      height: 310,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 20),
-        itemCount: products.length,
-        itemBuilder: (context, index) => _buildProductCard(products, index),
+        itemCount: listings.length,
+        itemBuilder: (context, index) =>
+            _buildListingCard(listings, index, isTopDeal: isTopDeal),
       ),
     );
   }
 
-  Widget _buildProductCard(List<ProductModel> list, int index) {
-    final product = list[index];
+  Widget _buildListingCard(
+    List<FactoryListingModel> list,
+    int index, {
+    required bool isTopDeal,
+  }) {
+    final item = list[index];
+
+    // Top deals image placeholder has a slightly different tint
+    final imagePlaceholderColor = isTopDeal
+        ? const Color(0xFF7A6050)
+        : const Color(0xFFD4C4B0);
+
     return Container(
       width: 185,
       margin: const EdgeInsets.only(right: 14),
@@ -599,6 +657,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // ── Image area ──
           Stack(
             children: [
               ClipRRect(
@@ -606,10 +665,10 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                   top: Radius.circular(16),
                 ),
                 child: Container(
-                  height: 145,
+                  height: 150,
                   width: double.infinity,
-                  color: const Color(0xFFD4C4B0),
-                  // TODO: replace with Image.network(product.imageUrl, fit: BoxFit.cover)
+                  color: imagePlaceholderColor,
+                  // TODO: replace with Image.network(item.imageUrl, fit: BoxFit.cover)
                   child: const Icon(
                     Icons.image,
                     color: Colors.white54,
@@ -617,7 +676,8 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                   ),
                 ),
               ),
-              if (product.isBestSeller)
+              // Bestseller badge
+              if (item.isBestSeller)
                 Positioned(
                   top: 10,
                   left: 10,
@@ -641,6 +701,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                     ),
                   ),
                 ),
+              // Favorite heart
               Positioned(
                 top: 8,
                 right: 8,
@@ -649,7 +710,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                     setState(
                       () => list[index].isFavorite = !list[index].isFavorite,
                     );
-                    // TODO: POST /favorites with product.id
+                    // TODO: POST /favorites with factory.id
                   },
                   child: Container(
                     width: 30,
@@ -670,6 +731,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                   ),
                 ),
               ),
+              // Rating badge
               Positioned(
                 bottom: 8,
                 left: 8,
@@ -689,7 +751,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        product.rating.toString(),
+                        item.rating.toString(),
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
@@ -708,57 +770,79 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
               ),
             ],
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  product.name,
-                  style: const TextStyle(
-                    fontFamily: 'Crimson',
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
-                    color: Colors.black87,
+
+          // ── Text content ──
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Factory name
+                  Text(
+                    item.factoryName,
+                    style: const TextStyle(
+                      fontFamily: 'Crimson',
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                      color: Colors.black87,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  product.description,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontFamily: 'Crimson',
-                    fontSize: 11,
-                    color: Colors.black54,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    Text(
-                      'EGP${product.price.toStringAsFixed(0)}',
+                  const SizedBox(height: 4),
+                  // Description
+                  Expanded(
+                    child: Text(
+                      item.description,
+                      maxLines: 4,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontFamily: 'Crimson',
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                        color: Colors.black87,
+                        fontSize: 11,
+                        color: Colors.black54,
                       ),
                     ),
-                    const Spacer(),
-                    GestureDetector(
-                      onTap: () {
-                        // TODO: POST /cart with product.id
+                  ),
+                  const SizedBox(height: 8),
+                  // View Items button
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primaryBlue,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        elevation: 0,
+                      ),
+                      onPressed: () {
+                        // TODO: navigate to factory detail / item listing
                       },
-                      child: const Icon(
-                        Icons.add_shopping_cart,
-                        size: 22,
-                        color: Colors.black87,
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'View Items',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontFamily: 'Crimson',
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                            ),
+                          ),
+                          SizedBox(width: 4),
+                          Icon(
+                            Icons.arrow_forward,
+                            size: 14,
+                            color: Colors.white,
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
-              ],
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -1090,7 +1174,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
   }
 
   // ─────────────────────────────────────────────────────────────────────────
-  // BOTTOM NAV — 3 items matching screenshot
+  // BOTTOM NAV
   // ─────────────────────────────────────────────────────────────────────────
 
   Widget _buildBottomNavBar() {
