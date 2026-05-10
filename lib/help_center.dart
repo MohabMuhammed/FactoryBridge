@@ -34,7 +34,10 @@ class HelpCenterScreen extends StatelessWidget {
                   ),
                 ),
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 25),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 25,
+                  ),
                   child: Column(
                     children: [
                       _buildSearchField(),
@@ -47,7 +50,7 @@ class HelpCenterScreen extends StatelessWidget {
                         icon: Icons.menu_book_rounded,
                         articleCount: "10 Articles",
                       ),
-                      
+
                       _buildHelpTopicCard(
                         title: "Account management",
                         subtitle: "Learn how to manage your account",
@@ -76,18 +79,10 @@ class HelpCenterScreen extends StatelessWidget {
                         onTap: () {
                           Navigator.push(
                             context,
-                            MaterialPageRoute(builder: (context) => const ChatScreen()),
+                            MaterialPageRoute(
+                              builder: (context) => const ChatScreen(),
+                            ),
                           );
-                        },
-                      ),
-                      _buildSupportCard(
-                        icon: Icons.phone_outlined,
-                        title: "Phone Support",
-                        subtitle: "+201234567890",
-                        buttonText: "Call us",
-                        onTap: () {
-                          // هنا يمكن إضافة كود الاتصال الهاتفي لاحقاً
-                          print("Calling...");
                         },
                       ),
                       _buildSupportCard(
@@ -128,7 +123,11 @@ class HelpCenterScreen extends StatelessWidget {
                   color: Colors.white.withOpacity(0.4),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.arrow_back_ios_new, size: 18, color: Color(0xFF2D3142)),
+                child: const Icon(
+                  Icons.arrow_back_ios_new,
+                  size: 18,
+                  color: Color(0xFF2D3142),
+                ),
               ),
             ),
           ),
@@ -164,7 +163,12 @@ class HelpCenterScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildHelpTopicCard({required String title, required String subtitle, required IconData icon, required String articleCount}) {
+  Widget _buildHelpTopicCard({
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required String articleCount,
+  }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 20),
       padding: const EdgeInsets.all(18),
@@ -173,7 +177,11 @@ class HelpCenterScreen extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: const Color(0xFFE0E0E0)),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 10, offset: const Offset(0, 4)),
+          BoxShadow(
+            color: Colors.black.withOpacity(0.02),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
         ],
       ),
       child: Column(
@@ -185,24 +193,59 @@ class HelpCenterScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                    color: const Color(0xFFC7D7E4).withOpacity(0.5),
-                    borderRadius: BorderRadius.circular(8)
+                  color: const Color(0xFFC7D7E4).withOpacity(0.5),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(icon, color: const Color(0xFF2D3142)),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(color: const Color(0xFFF2F2F2), borderRadius: BorderRadius.circular(10)),
-                child: Text(articleCount, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.black54)),
-              )
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF2F2F2),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  articleCount,
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black54,
+                  ),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 15),
-          Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, fontFamily: 'Crimson', color: Color(0xFF2D3142))),
+          Text(
+            title,
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 18,
+              fontFamily: 'Crimson',
+              color: Color(0xFF2D3142),
+            ),
+          ),
           const SizedBox(height: 4),
-          Text(subtitle, style: TextStyle(color: Colors.grey.shade600, fontSize: 14, fontFamily: 'Crimson')),
+          Text(
+            subtitle,
+            style: TextStyle(
+              color: Colors.grey.shade600,
+              fontSize: 14,
+              fontFamily: 'Crimson',
+            ),
+          ),
           const SizedBox(height: 12),
-          Text("Browse article >", style: TextStyle(color: AppColors.buttonBlue, fontWeight: FontWeight.bold, fontSize: 15)),
+          Text(
+            "Browse article >",
+            style: TextStyle(
+              color: AppColors.buttonBlue,
+              fontWeight: FontWeight.bold,
+              fontSize: 15,
+            ),
+          ),
         ],
       ),
     );
@@ -210,11 +253,11 @@ class HelpCenterScreen extends StatelessWidget {
 
   // التعديل هنا: إضافة VoidCallback onTap
   Widget _buildSupportCard({
-    required IconData icon, 
-    required String title, 
-    required String subtitle, 
+    required IconData icon,
+    required String title,
+    required String subtitle,
     required String buttonText,
-    required VoidCallback onTap, 
+    required VoidCallback onTap,
   }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 15),
@@ -233,18 +276,41 @@ class HelpCenterScreen extends StatelessWidget {
             child: Icon(icon, color: const Color(0xFF2D3142)),
           ),
           const SizedBox(height: 12),
-          Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, fontFamily: 'Crimson', color: Color(0xFF2D3142))),
-          Text(subtitle, style: const TextStyle(color: Colors.grey, fontSize: 14, fontFamily: 'Crimson')),
+          Text(
+            title,
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 18,
+              fontFamily: 'Crimson',
+              color: Color(0xFF2D3142),
+            ),
+          ),
+          Text(
+            subtitle,
+            style: const TextStyle(
+              color: Colors.grey,
+              fontSize: 14,
+              fontFamily: 'Crimson',
+            ),
+          ),
           const SizedBox(height: 15),
           OutlinedButton(
             onPressed: onTap, // استخدام الـ onTap هنا
             style: OutlinedButton.styleFrom(
               side: BorderSide(color: AppColors.buttonBlue),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
               minimumSize: const Size(130, 40),
             ),
-            child: Text(buttonText, style: TextStyle(color: AppColors.buttonBlue, fontWeight: FontWeight.bold)),
-          )
+            child: Text(
+              buttonText,
+              style: TextStyle(
+                color: AppColors.buttonBlue,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
         ],
       ),
     );

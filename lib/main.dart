@@ -12,6 +12,7 @@ import 'profile_details.dart';
 import 'category_result.dart';
 import 'forgot_password.dart';
 import 'reset_password.dart';
+import 'factory_view.dart';
 
 void main() {
   runApp(const MyApp());
@@ -49,6 +50,12 @@ class MyApp extends StatelessWidget {
         CategoryResultsScreen.routeName: (context) {
           final args = ModalRoute.of(context)?.settings.arguments as String?;
           return CategoryResultsScreen(categoryName: args ?? 'Category');
+        },
+        FactoryViewScreen.routeName: (context) {
+          final args =
+              ModalRoute.of(context)?.settings.arguments
+                  as FactoryListingModel?;
+          return FactoryViewScreen(factory: args!);
         },
         ForgotPasswordScreen.routeName: (_) => const ForgotPasswordScreen(),
         ResetPasswordScreen.routeName: (_) => const ResetPasswordScreen(),

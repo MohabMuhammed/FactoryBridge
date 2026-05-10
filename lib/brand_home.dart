@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'constants/colors.dart';
 import 'category_result.dart';
 import 'settings_screen.dart';
+import 'factory_view.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // MODELS
 // ─────────────────────────────────────────────────────────────────────────────
 
 class FactoryListingModel {
+  final String id;
   final String factoryName;
   final String description;
   final String imageUrl;
@@ -16,6 +18,7 @@ class FactoryListingModel {
   bool isFavorite;
 
   FactoryListingModel({
+    required this.id,
     required this.factoryName,
     required this.description,
     required this.imageUrl,
@@ -26,6 +29,7 @@ class FactoryListingModel {
 
   factory FactoryListingModel.fromJson(Map<String, dynamic> json) {
     return FactoryListingModel(
+      id: json['id'] as String? ?? json['_id'] as String? ?? '',
       factoryName:
           json['name'] as String? ??
           json['factoryName'] as String? ??
@@ -133,6 +137,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
   late final List<FactoryListingModel> _recommendedFactories = [
     for (var i = 0; i < 9; i++)
       FactoryListingModel(
+        id: 'factory_rec_${i + 1}',
         factoryName: 'FactoryName',
         description:
             'Quality production, fast turnaround, trusted by global brands.',
@@ -145,6 +150,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
   late final List<FactoryListingModel> _topDeals = [
     for (var i = 0; i < 9; i++)
       FactoryListingModel(
+        id: 'factory_deal_${i + 1}',
         factoryName: 'FactoryName',
         description:
             'Reliable manufacturing with verified sourcing and competitive pricing.',
@@ -219,22 +225,40 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'FactoryBridge',
-            style: TextStyle(
-              fontFamily: 'Lobster',
-              fontSize: 28,
-              color: AppColors.primaryBlue,
-              fontWeight: FontWeight.w400,
-            ),
-          ),
-          Text(
-            'Bridging Factories to Fashion',
-            style: TextStyle(
-              fontFamily: 'Lobster',
-              fontSize: 12,
-              color: AppColors.primaryBlue.withValues(alpha: 0.75),
-            ),
+          Row(
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'FactoryBridge',
+                    style: TextStyle(
+                      fontFamily: 'Lobster',
+                      fontSize: 28,
+                      color: AppColors.primaryBlue,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                  Text(
+                    'Bridging Factories to Fashion',
+                    style: TextStyle(
+                      fontFamily: 'Lobster',
+                      fontSize: 12,
+                      color: AppColors.primaryBlue.withValues(alpha: 0.75),
+                    ),
+                  ),
+                ],
+              ),
+              const Spacer(),
+              IconButton(
+                icon: const Icon(
+                  Icons.notifications_none,
+                  size: 26,
+                  color: Colors.black87,
+                ),
+                onPressed: () {}, // TODO: navigate to notifications
+              ),
+            ],
           ),
         ],
       ),
@@ -701,7 +725,13 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                         padding: const EdgeInsets.symmetric(vertical: 9),
                         elevation: 0,
                       ),
-                      onPressed: () {}, // TODO: navigate to factory detail
+                      onPressed: () {
+                        Navigator.pushNamed(
+                          context,
+                          FactoryViewScreen.routeName,
+                          arguments: item,
+                        );
+                      },
                       child: const Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         mainAxisSize: MainAxisSize.min,
