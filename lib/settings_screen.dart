@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'constants/colors.dart';
 import 'profile_data_store.dart';
 import 'profile_details.dart';
-
+import 'help_center.dart';
 // ─────────────────────────────────────────────────────────────────────────────
 // PROFILE SCREEN
 // ─────────────────────────────────────────────────────────────────────────────
@@ -213,7 +213,12 @@ class SettingsScreen extends StatelessWidget {
                         label: 'Help & Support',
                         iconPath: 'assets/HelpIcon.png',
                         onTap: () {
-                          // TODO: navigate to help & support screen
+                          Navigator.push(
+  context,
+  MaterialPageRoute(
+    builder: (_) => const HelpCenterScreen(),
+  ),
+);
                         },
                       ),
                       _buildMenuItemInBox(
