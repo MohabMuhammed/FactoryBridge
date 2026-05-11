@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'dart:async';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 import 'constants/colors.dart';
 import 'category_result.dart';
 import 'settings_screen.dart';
 import 'factory_view.dart';
-
-// ─────────────────────────────────────────────────────────────────────────────
+import 'api/api_config.dart';// ─────────────────────────────────────────────────────────────────────────────
 // MODELS
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -90,6 +92,15 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
   int _selectedNavIndex = 0;
   final TextEditingController _searchController = TextEditingController();
 
+  // ── Search State ──
+  List<FactoryListingModel> _searchResults = [];
+  bool _isSearching = false;
+  bool _isLoadingSearch = false;
+  String _searchError = '';
+  Timer? _debounceTimer;
+
+  // ── Base URL — غيّري ده لـ URL السيرفر بتاعك ──
+final uri = apiUri('search-factories');
   // 12 unique categories using distinct icons
   static const _categories = [
     CategoryItem(
@@ -160,9 +171,83 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
       ),
   ];
 
+  // ── Search Logic ──
+  Future<void> _performSearch(String query) async {
+  if (query.trim().isEmpty) {
+    setState(() {
+      _isSearching = false;
+      _searchResults = [];
+      _searchError = '';
+      _isLoadingSearch = false;
+    });
+    return;
+  }
+
+  setState(() {
+    _isSearching = true;
+    _isLoadingSearch = true;
+    _searchError = '';
+  });
+
+  try {
+    final uri = apiUri('factory/search-factories').replace(
+  queryParameters: {'q': query.trim()},
+
+    );
+
+    final response = await http.get(
+      uri,
+      headers: {'Content-Type': 'application/json'},
+    ).timeout(const Duration(seconds: 15));
+
+    if (!mounted) return;
+
+    if (response.statusCode == 200) {
+      final List<dynamic> data = jsonDecode(response.body);
+      setState(() {
+        _searchResults =
+            data.map((e) => FactoryListingModel.fromJson(e)).toList();
+        _isLoadingSearch = false;
+        _searchError = '';
+      });
+    } else {
+      setState(() {
+        _searchError = 'Search failed. Please try again.';
+        _isLoadingSearch = false;
+      });
+    }
+  } catch (e) {
+    if (!mounted) return;
+    setState(() {
+      _searchError = 'Connection error. Check your internet.';
+      _isLoadingSearch = false;
+    });
+  }
+}
+
+  void _onSearchChanged(String value) {
+    // Debounce: استنى 500ms بعد ما المستخدم يوقف عن الكتابة
+    _debounceTimer?.cancel();
+    _debounceTimer = Timer(const Duration(milliseconds: 500), () {
+      _performSearch(value);
+    });
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    _debounceTimer?.cancel();
+    setState(() {
+      _isSearching = false;
+      _searchResults = [];
+      _searchError = '';
+      _isLoadingSearch = false;
+    });
+  }
+
   @override
   void dispose() {
     _searchController.dispose();
+    _debounceTimer?.cancel();
     super.dispose();
   }
 
@@ -188,17 +273,22 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                           const SizedBox(height: 14),
                           _buildSearchBar(),
                           const SizedBox(height: 18),
-                          _buildPromoBanner(),
-                          const SizedBox(height: 20),
-                          _buildCategoriesSection(),
-                          const SizedBox(height: 20),
-                          _buildSectionHeader('Recommend For You'),
-                          const SizedBox(height: 12),
-                          _buildHorizontalCards(_recommendedFactories),
-                          const SizedBox(height: 20),
-                          _buildSectionHeader('Top deals'),
-                          const SizedBox(height: 12),
-                          _buildHorizontalCards(_topDeals),
+                          // ── لو في سيرش يعرض النتايج، غير كده يعرض الهوم ──
+                          if (_isSearching) ...[
+                            _buildSearchResultsSection(),
+                          ] else ...[
+                            _buildPromoBanner(),
+                            const SizedBox(height: 20),
+                            _buildCategoriesSection(),
+                            const SizedBox(height: 20),
+                            _buildSectionHeader('Recommend For You'),
+                            const SizedBox(height: 12),
+                            _buildHorizontalCards(_recommendedFactories),
+                            const SizedBox(height: 20),
+                            _buildSectionHeader('Top deals'),
+                            const SizedBox(height: 12),
+                            _buildHorizontalCards(_topDeals),
+                          ],
                         ],
                       ),
                     ),
@@ -213,6 +303,149 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
             bottom: 0,
             child: _buildFloatingNavBar(),
           ),
+        ],
+      ),
+    );
+  }
+
+  // ── Search Results Section ──
+  Widget _buildSearchResultsSection() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header: عدد النتايج أو حالة اللودينج
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: Row(
+              children: [
+                Text(
+                  _isLoadingSearch
+                      ? 'Searching...'
+                      : _searchError.isNotEmpty
+                      ? 'Error'
+                      : '${_searchResults.length} result${_searchResults.length != 1 ? 's' : ''} found',
+                  style: const TextStyle(
+                    fontFamily: 'Crimson',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 20,
+                    color: Colors.black87,
+                  ),
+                ),
+                const Spacer(),
+                GestureDetector(
+                  onTap: _clearSearch,
+                  child: const Text(
+                    'Clear',
+                    style: TextStyle(
+                      fontFamily: 'Crimson',
+                      fontSize: 14,
+                      color: AppColors.primaryBlue,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Loading
+          if (_isLoadingSearch)
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 40),
+                child: CircularProgressIndicator(color: AppColors.primaryBlue),
+              ),
+            )
+
+          // Error
+          else if (_searchError.isNotEmpty)
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 40),
+                child: Column(
+                  children: [
+                    const Icon(
+                      Icons.wifi_off_rounded,
+                      size: 48,
+                      color: Colors.black38,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      _searchError,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontFamily: 'Crimson',
+                        fontSize: 15,
+                        color: Colors.black54,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primaryBlue,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      onPressed: () => _performSearch(_searchController.text),
+                      child: const Text(
+                        'Retry',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontFamily: 'Crimson',
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+
+          // Empty
+          else if (_searchResults.isEmpty)
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 40),
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.search_off_rounded,
+                      size: 48,
+                      color: Colors.black38,
+                    ),
+                    SizedBox(height: 12),
+                    Text(
+                      'No factories found.\nTry a different keyword.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: 'Crimson',
+                        fontSize: 15,
+                        color: Colors.black54,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+
+          // Results Grid
+          else
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: 14,
+                mainAxisSpacing: 14,
+                childAspectRatio: 185 / 300,
+              ),
+              itemCount: _searchResults.length,
+              itemBuilder: (_, i) =>
+                  _buildListingCard(_searchResults, i),
+            ),
         ],
       ),
     );
@@ -287,17 +520,31 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
               ),
               child: TextField(
                 controller: _searchController,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: 'Search here',
-                  hintStyle: TextStyle(
+                  hintStyle: const TextStyle(
                     color: AppColors.labelGray,
                     fontSize: 15,
                   ),
-                  prefixIcon: Icon(Icons.search, color: AppColors.labelGray),
+                  prefixIcon: const Icon(
+                    Icons.search,
+                    color: AppColors.labelGray,
+                  ),
+                  // ── زرار X لمسح السيرش ──
+                  suffixIcon: _isSearching
+                      ? GestureDetector(
+                          onTap: _clearSearch,
+                          child: const Icon(
+                            Icons.close,
+                            color: AppColors.labelGray,
+                            size: 20,
+                          ),
+                        )
+                      : null,
                   border: InputBorder.none,
-                  contentPadding: EdgeInsets.symmetric(vertical: 14),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 14),
                 ),
-                onChanged: (v) {}, // TODO: GET /search?q=v
+                onChanged: _onSearchChanged,
               ),
             ),
           ),

@@ -1,28 +1,283 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'constants/colors.dart';
-import 'chat_screen.dart'; // تأكدي أن هذا الملف موجود ويحتوي على كود صفحة الشات
+import 'chat_screen.dart';
+import 'api/api_config.dart';
 
-class HelpCenterScreen extends StatelessWidget {
+// ── Model ──
+class HelpCategory {
+  final String title;
+  final String subtitle;
+  final String iconName;
+  final int articleCount;
+
+  HelpCategory({
+    required this.title,
+    required this.subtitle,
+    required this.iconName,
+    required this.articleCount,
+  });
+
+  factory HelpCategory.fromJson(Map<String, dynamic> json) {
+    return HelpCategory(
+      title: json['title'] ?? '',
+      subtitle: json['subtitle'] ?? '',
+      iconName: json['iconName'] ?? 'help',
+      articleCount: json['articleCount'] ?? 0,
+    );
+  }
+}
+
+class HelpCenterScreen extends StatefulWidget {
   static const routeName = '/help-center';
-
   const HelpCenterScreen({super.key});
 
   @override
+  State<HelpCenterScreen> createState() => _HelpCenterScreenState();
+}
+
+class _HelpCenterScreenState extends State<HelpCenterScreen> {
+  final TextEditingController _searchController = TextEditingController();
+
+  List<HelpCategory> _categories = [];
+  List<HelpCategory> _searchResults = [];
+  bool _isLoadingCategories = true;
+  bool _isSearching = false;
+  bool _isLoadingSearch = false;
+  bool _isSendingEmail = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchCategories();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  // ── Fetch Categories ──
+  Future<void> _fetchCategories() async {
+    try {
+      final response = await http
+          .get(apiUri('help/categories'))
+          .timeout(const Duration(seconds: 15));
+
+      if (!mounted) return;
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = jsonDecode(response.body);
+        setState(() {
+          _categories = data.map((e) => HelpCategory.fromJson(e)).toList();
+          _isLoadingCategories = false;
+        });
+      } else {
+        setState(() => _isLoadingCategories = false);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLoadingCategories = false);
+    }
+  }
+
+  // ── Search ──
+  Future<void> _performSearch(String query) async {
+    if (query.trim().isEmpty) {
+      setState(() {
+        _isSearching = false;
+        _searchResults = [];
+      });
+      return;
+    }
+
+    setState(() {
+      _isSearching = true;
+      _isLoadingSearch = true;
+    });
+
+    try {
+      final uri = apiUri('help/search')
+          .replace(queryParameters: {'q': query.trim()});
+
+      final response = await http
+          .get(uri)
+          .timeout(const Duration(seconds: 15));
+
+      if (!mounted) return;
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = jsonDecode(response.body);
+        setState(() {
+          _searchResults = data.map((e) => HelpCategory.fromJson(e)).toList();
+          _isLoadingSearch = false;
+        });
+      } else {
+        setState(() => _isLoadingSearch = false);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLoadingSearch = false);
+    }
+  }
+
+  // ── Email Support ──
+  Future<void> _sendEmailSupport() async {
+    final emailController = TextEditingController();
+    final subjectController = TextEditingController();
+    final messageController = TextEditingController();
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text(
+          'Email Support',
+          style: TextStyle(
+            fontFamily: 'Crimson',
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF2D3142),
+          ),
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildDialogField(emailController, 'Your Email', Icons.email_outlined),
+              const SizedBox(height: 12),
+              _buildDialogField(subjectController, 'Subject', Icons.subject_rounded),
+              const SizedBox(height: 12),
+              _buildDialogField(messageController, 'Message', Icons.message_outlined, maxLines: 4),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(color: Colors.grey),
+            ),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primaryBlue,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            onPressed: () async {
+              if (emailController.text.isEmpty ||
+                  subjectController.text.isEmpty ||
+                  messageController.text.isEmpty) return;
+
+              Navigator.pop(ctx);
+              setState(() => _isSendingEmail = true);
+
+              try {
+                final response = await http.post(
+                  apiUri('help/email-support'),
+                  headers: {'Content-Type': 'application/json'},
+                  body: jsonEncode({
+                    'userEmail': emailController.text.trim(),
+                    'subject': subjectController.text.trim(),
+                    'message': messageController.text.trim(),
+                  }),
+                ).timeout(const Duration(seconds: 15));
+
+                if (!mounted) return;
+                setState(() => _isSendingEmail = false);
+
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      response.statusCode == 200
+                          ? '✅ Email sent successfully!'
+                          : '❌ Failed to send. Please try again.',
+                      style: const TextStyle(fontFamily: 'Crimson'),
+                    ),
+                    backgroundColor: response.statusCode == 200
+                        ? Colors.green
+                        : Colors.red,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              } catch (e) {
+                if (!mounted) return;
+                setState(() => _isSendingEmail = false);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Connection error. Please try again.'),
+                    backgroundColor: Colors.red,
+                  ),
+                );
+              }
+            },
+            child: const Text(
+              'Send',
+              style: TextStyle(
+                color: Colors.white,
+                fontFamily: 'Crimson',
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDialogField(
+    TextEditingController controller,
+    String hint,
+    IconData icon, {
+    int maxLines = 1,
+  }) {
+    return TextField(
+      controller: controller,
+      maxLines: maxLines,
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: const TextStyle(fontFamily: 'Crimson'),
+        prefixIcon: Icon(icon, color: AppColors.primaryBlue, size: 20),
+        filled: true,
+        fillColor: const Color(0xFFF2F2F2),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
+        ),
+      ),
+    );
+  }
+
+  // ── Icon mapper ──
+  IconData _mapIcon(String iconName) {
+    switch (iconName) {
+      case 'menu_book': return Icons.menu_book_rounded;
+      case 'person': return Icons.person_outline_rounded;
+      case 'payment': return Icons.payment_outlined;
+      case 'settings': return Icons.settings_outlined;
+      case 'shipping': return Icons.local_shipping_outlined;
+      default: return Icons.help_outline_rounded;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    // درجة اللون السماوي
-    const Color customBackgroundSky = Color(0xFFC7D7E4);
+    const Color skyBlue = Color(0xFFC7D7E4);
 
     return Scaffold(
-      backgroundColor: customBackgroundSky,
+      backgroundColor: skyBlue,
       body: SafeArea(
         child: Column(
           children: [
-            // AppBar المخصص
             _buildCustomAppBar(context),
-
             const SizedBox(height: 10),
-
-            // Container الأبيض الأساسي
             Expanded(
               child: Container(
                 width: double.infinity,
@@ -39,28 +294,79 @@ class HelpCenterScreen extends StatelessWidget {
                     vertical: 25,
                   ),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // ── Search ──
                       _buildSearchField(),
+                      const SizedBox(height: 24),
 
-                      const SizedBox(height: 30),
+                      // ── Search Results or Categories ──
+                      if (_isSearching) ...[
+                        if (_isLoadingSearch)
+                          const Center(
+                            child: CircularProgressIndicator(
+                              color: AppColors.primaryBlue,
+                            ),
+                          )
+                        else if (_searchResults.isEmpty)
+                          const Center(
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(vertical: 20),
+                              child: Text(
+                                'No results found.\nTry a different keyword.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontFamily: 'Crimson',
+                                  fontSize: 15,
+                                  color: Colors.black54,
+                                ),
+                              ),
+                            ),
+                          )
+                        else
+                          ..._searchResults.map(
+                            (cat) => _buildHelpTopicCard(
+                              title: cat.title,
+                              subtitle: cat.subtitle,
+                              icon: _mapIcon(cat.iconName),
+                              articleCount: '${cat.articleCount} Articles',
+                            ),
+                          ),
+                      ] else ...[
+                        if (_isLoadingCategories)
+                          const Center(
+                            child: CircularProgressIndicator(
+                              color: AppColors.primaryBlue,
+                            ),
+                          )
+                        else if (_categories.isEmpty) ...[
+                          // Fallback لو الـ backend مش رادّ
+                          _buildHelpTopicCard(
+                            title: 'Getting started',
+                            subtitle: 'Learn the basics of using FactoryBridge',
+                            icon: Icons.menu_book_rounded,
+                            articleCount: '10 Articles',
+                          ),
+                          _buildHelpTopicCard(
+                            title: 'Account management',
+                            subtitle: 'Learn how to manage your account',
+                            icon: Icons.person_outline_rounded,
+                            articleCount: '10 Articles',
+                          ),
+                        ] else
+                          ..._categories.map(
+                            (cat) => _buildHelpTopicCard(
+                              title: cat.title,
+                              subtitle: cat.subtitle,
+                              icon: _mapIcon(cat.iconName),
+                              articleCount: '${cat.articleCount} Articles',
+                            ),
+                          ),
+                      ],
 
-                      _buildHelpTopicCard(
-                        title: "Getting started",
-                        subtitle: "Learn the basics of using FactoryBridge",
-                        icon: Icons.menu_book_rounded,
-                        articleCount: "10 Articles",
-                      ),
-
-                      _buildHelpTopicCard(
-                        title: "Account management",
-                        subtitle: "Learn how to manage your account",
-                        icon: Icons.person_outline_rounded,
-                        articleCount: "10 Articles",
-                      ),
-
-                      const SizedBox(height: 25),
+                      const SizedBox(height: 10),
                       const Text(
-                        "Contact Support",
+                        'Contact Support',
                         style: TextStyle(
                           fontFamily: 'Crimson',
                           fontSize: 22,
@@ -70,31 +376,31 @@ class HelpCenterScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 20),
 
-                      // كروت التواصل - هنا التعديل الأساسي
+                      // ── Live Chat ──
                       _buildSupportCard(
                         icon: Icons.chat_bubble_outline_rounded,
-                        title: "Live Chat",
-                        subtitle: "Chat with our support team",
-                        buttonText: "Start chat",
+                        title: 'Live Chat',
+                        subtitle: 'Chat with our support team',
+                        buttonText: 'Start chat',
                         onTap: () {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (context) => const ChatScreen(),
+                              builder: (_) => const ChatScreen(),
                             ),
                           );
                         },
                       ),
+
+                      // ── Email Support ──
                       _buildSupportCard(
                         icon: Icons.email_outlined,
-                        title: "Email Support",
-                        subtitle: "support@factorybridge.com",
-                        buttonText: "Email us",
-                        onTap: () {
-                          // هنا يمكن إضافة كود فتح الإيميل لاحقاً
-                          print("Opening Email...");
-                        },
+                        title: 'Email Support',
+                        subtitle: 'support@factorybridge.com',
+                        buttonText: _isSendingEmail ? 'Sending...' : 'Email us',
+                        onTap: _isSendingEmail ? () {} : _sendEmailSupport,
                       ),
+
                       const SizedBox(height: 20),
                     ],
                   ),
@@ -120,7 +426,7 @@ class HelpCenterScreen extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.4),
+                  color: Colors.white.withValues(alpha: 0.4),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -132,7 +438,7 @@ class HelpCenterScreen extends StatelessWidget {
             ),
           ),
           const Text(
-            "Help Center",
+            'Help Center',
             style: TextStyle(
               fontFamily: 'Crimson',
               fontSize: 26,
@@ -151,14 +457,28 @@ class HelpCenterScreen extends StatelessWidget {
         color: const Color(0xFFF2F2F2),
         borderRadius: BorderRadius.circular(15),
       ),
-      child: const TextField(
+      child: TextField(
+        controller: _searchController,
         decoration: InputDecoration(
-          hintText: "Search for help articles",
-          hintStyle: TextStyle(fontFamily: 'Crimson'),
-          prefixIcon: Icon(Icons.search, color: Colors.black45),
+          hintText: 'Search for help articles',
+          hintStyle: const TextStyle(fontFamily: 'Crimson'),
+          prefixIcon: const Icon(Icons.search, color: Colors.black45),
+          suffixIcon: _isSearching
+              ? GestureDetector(
+                  onTap: () {
+                    _searchController.clear();
+                    setState(() {
+                      _isSearching = false;
+                      _searchResults = [];
+                    });
+                  },
+                  child: const Icon(Icons.close, color: Colors.black45),
+                )
+              : null,
           border: InputBorder.none,
-          contentPadding: EdgeInsets.symmetric(vertical: 15),
+          contentPadding: const EdgeInsets.symmetric(vertical: 15),
         ),
+        onChanged: _performSearch,
       ),
     );
   }
@@ -178,7 +498,7 @@ class HelpCenterScreen extends StatelessWidget {
         border: Border.all(color: const Color(0xFFE0E0E0)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -193,16 +513,13 @@ class HelpCenterScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFC7D7E4).withOpacity(0.5),
+                  color: const Color(0xFFC7D7E4).withValues(alpha: 0.5),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(icon, color: const Color(0xFF2D3142)),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: const Color(0xFFF2F2F2),
                   borderRadius: BorderRadius.circular(10),
@@ -239,7 +556,7 @@ class HelpCenterScreen extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            "Browse article >",
+            'Browse article >',
             style: TextStyle(
               color: AppColors.buttonBlue,
               fontWeight: FontWeight.bold,
@@ -251,7 +568,6 @@ class HelpCenterScreen extends StatelessWidget {
     );
   }
 
-  // التعديل هنا: إضافة VoidCallback onTap
   Widget _buildSupportCard({
     required IconData icon,
     required String title,
@@ -272,7 +588,7 @@ class HelpCenterScreen extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 25,
-            backgroundColor: const Color(0xFFC7D7E4).withOpacity(0.5),
+            backgroundColor: const Color(0xFFC7D7E4).withValues(alpha: 0.5),
             child: Icon(icon, color: const Color(0xFF2D3142)),
           ),
           const SizedBox(height: 12),
@@ -295,7 +611,7 @@ class HelpCenterScreen extends StatelessWidget {
           ),
           const SizedBox(height: 15),
           OutlinedButton(
-            onPressed: onTap, // استخدام الـ onTap هنا
+            onPressed: onTap,
             style: OutlinedButton.styleFrom(
               side: BorderSide(color: AppColors.buttonBlue),
               shape: RoundedRectangleBorder(

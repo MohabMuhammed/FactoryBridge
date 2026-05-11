@@ -3,6 +3,7 @@ import 'constants/colors.dart';
 import 'profile_data_store.dart';
 import 'profile_details.dart';
 import 'help_center.dart';
+import 'privacy_security_screen.dart';
 // ─────────────────────────────────────────────────────────────────────────────
 // PROFILE SCREEN
 // ─────────────────────────────────────────────────────────────────────────────
@@ -167,13 +168,13 @@ class SettingsScreen extends StatelessWidget {
                         },
                       ),
                       _buildMenuItemInBox(
-                        context,
-                        label: 'Privacy & Security',
-                        iconPath: 'assets/SecurityIcon.png',
-                        onTap: () {
-                          // TODO: navigate to privacy & security screen
-                        },
-                      ),
+  context,
+  label: 'Privacy & Security',
+  iconPath: 'assets/SecurityIcon.png',
+  onTap: () {
+    Navigator.pushNamed(context, PrivacySecurityScreen.routeName);
+  },
+),
                       _buildMenuItemInBox(
                         context,
                         label: 'Favourite',

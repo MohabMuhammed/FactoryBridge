@@ -13,6 +13,12 @@ import 'category_result.dart';
 import 'forgot_password.dart';
 import 'reset_password.dart';
 import 'factory_view.dart';
+import 'privacy_security_screen.dart';
+
+
+
+
+
 
 void main() {
   runApp(const MyApp());
@@ -59,6 +65,7 @@ class MyApp extends StatelessWidget {
         },
         ForgotPasswordScreen.routeName: (_) => const ForgotPasswordScreen(),
         ResetPasswordScreen.routeName: (_) => const ResetPasswordScreen(),
+        PrivacySecurityScreen.routeName: (_) => const PrivacySecurityScreen(),
       },
     );
   }
