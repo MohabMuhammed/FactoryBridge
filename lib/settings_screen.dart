@@ -5,6 +5,7 @@ import 'profile_details.dart';
 import 'help_center.dart';
 import 'privacy_security_screen.dart';
 import 'notifications_screen.dart';
+import 'favorites_screen.dart';
 // ─────────────────────────────────────────────────────────────────────────────
 // PROFILE SCREEN
 // ─────────────────────────────────────────────────────────────────────────────
@@ -138,7 +139,7 @@ class SettingsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 36),
 
-              // ── First box: Profile, Notification, Privacy & Security, Favourite ──
+              // ── First box: Profile, Notification, Privacy & Security, Favorites ──
               Padding(
                 padding: const EdgeInsets.only(left: 20, right: 20, top: 10),
                 child: Container(
@@ -165,26 +166,37 @@ class SettingsScreen extends StatelessWidget {
                         label: 'Notification',
                         iconPath: 'assets/NotificationIcon.png',
                         onTap: () {
-                          Navigator.pushNamed(context, NotificationsScreen.routeName);
+                          Navigator.pushNamed(
+                            context,
+                            NotificationsScreen.routeName,
+                          );
                         },
                       ),
-                      _buildMenuItemInBox(
-  context,
-  label: 'Privacy & Security',
-  iconPath: 'assets/SecurityIcon.png',
-  onTap: () {
-    Navigator.pushNamed(context, PrivacySecurityScreen.routeName);
-  },
-),
                       _buildMenuItemInBox(
                         context,
-                        label: 'Favourite',
-                        iconPath: 'assets/FavoriteIcon.png',
+                        label: 'Privacy & Security',
+                        iconPath: 'assets/SecurityIcon.png',
                         onTap: () {
-                          // TODO: navigate to favourite screen
+                          Navigator.pushNamed(
+                            context,
+                            PrivacySecurityScreen.routeName,
+                          );
                         },
-                        isLast: true,
+                        isLast: profile?.userType == 'factory',
                       ),
+                      if (profile?.userType != 'factory')
+                        _buildMenuItemInBox(
+                          context,
+                          label: 'Favorites',
+                          iconPath: 'assets/FavoriteIcon.png',
+                          onTap: () {
+                            Navigator.pushNamed(
+                              context,
+                              FavoritesScreen.routeName,
+                            );
+                          },
+                          isLast: true,
+                        ),
                     ],
                   ),
                 ),
@@ -216,11 +228,11 @@ class SettingsScreen extends StatelessWidget {
                         iconPath: 'assets/HelpIcon.png',
                         onTap: () {
                           Navigator.push(
-  context,
-  MaterialPageRoute(
-    builder: (_) => const HelpCenterScreen(),
-  ),
-);
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const HelpCenterScreen(),
+                            ),
+                          );
                         },
                       ),
                       _buildMenuItemInBox(

@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'constants/colors.dart';
 import 'api/api_config.dart';
+import 'favorites_manager.dart';
 import 'factory_view.dart';
-import 'brand_home.dart';
+import 'models/factory_listing_model.dart';
 
 class CategoryResultsScreen extends StatefulWidget {
   static const routeName = '/category-results';
@@ -24,6 +25,10 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
   @override
   void initState() {
     super.initState();
+    FavoritesManager.instance.loadFavorites().then((_) {
+      if (!mounted) return;
+      setState(() {});
+    });
     _fetchByCategory();
   }
 
@@ -187,6 +192,7 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
 
   Widget _buildCard(int i) {
     final item = _results[i];
+    final isFavorite = FavoritesManager.instance.isFavorite(item.id);
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -278,9 +284,10 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
                 top: 8,
                 right: 8,
                 child: GestureDetector(
-                  onTap: () => setState(
-                    () => _results[i].isFavorite = !_results[i].isFavorite,
-                  ),
+                  onTap: () async {
+                    await FavoritesManager.instance.toggleFavorite(item);
+                    setState(() {});
+                  },
                   child: Container(
                     width: 30,
                     height: 30,
@@ -289,13 +296,9 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
-                      _results[i].isFavorite
-                          ? Icons.favorite
-                          : Icons.favorite_border,
+                      isFavorite ? Icons.favorite : Icons.favorite_border,
                       size: 16,
-                      color: _results[i].isFavorite
-                          ? Colors.red
-                          : Colors.black54,
+                      color: isFavorite ? Colors.red : Colors.black54,
                     ),
                   ),
                 ),

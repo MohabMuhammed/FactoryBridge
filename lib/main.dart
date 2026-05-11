@@ -13,10 +13,13 @@ import 'category_result.dart';
 import 'forgot_password.dart';
 import 'reset_password.dart';
 import 'factory_view.dart';
+import 'models/factory_listing_model.dart';
 import 'privacy_security_screen.dart';
 import 'notifications_screen.dart';
+import 'favorites_screen.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(const MyApp());
 }
 
@@ -49,6 +52,7 @@ class MyApp extends StatelessWidget {
         FactoryDashboardScreen.routeName: (_) => const FactoryDashboardScreen(),
         SettingsScreen.routeName: (_) => const SettingsScreen(),
         ProfileDetails.routeName: (_) => const ProfileDetails(),
+        FavoritesScreen.routeName: (_) => const FavoritesScreen(),
         CategoryResultsScreen.routeName: (context) {
           final args = ModalRoute.of(context)?.settings.arguments as String?;
           return CategoryResultsScreen(categoryName: args ?? 'Category');

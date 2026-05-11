@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'constants/colors.dart';
-import 'brand_home.dart';
+import 'favorites_manager.dart';
+import 'models/factory_listing_model.dart';
 // import 'api/factory_api.dart';
 // import 'profile_data_store.dart';
 
@@ -20,6 +21,15 @@ class FactoryViewScreen extends StatefulWidget {
 
 class _FactoryViewScreenState extends State<FactoryViewScreen> {
   int _activeTab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    FavoritesManager.instance.loadFavorites().then((_) {
+      if (!mounted) return;
+      setState(() {});
+    });
+  }
 
   // TODO: Uncomment when database is ready
   // bool _isLoading = true;
@@ -303,8 +313,16 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
               borderRadius: BorderRadius.circular(16),
             ),
             child: IconButton(
-              icon: const Icon(Icons.favorite_border, color: Colors.black87),
-              onPressed: () {},
+              icon: Icon(
+                FavoritesManager.instance.isFavorite(widget.factory.id)
+                    ? Icons.favorite
+                    : Icons.favorite_border,
+                color: Colors.black87,
+              ),
+              onPressed: () async {
+                await FavoritesManager.instance.toggleFavorite(widget.factory);
+                setState(() {});
+              },
             ),
           ),
         ],

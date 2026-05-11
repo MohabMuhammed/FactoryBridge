@@ -3,50 +3,13 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'constants/colors.dart';
+import 'favorites_manager.dart';
+import 'models/factory_listing_model.dart';
 import 'category_result.dart';
 import 'settings_screen.dart';
 import 'factory_view.dart';
 import 'api/api_config.dart';
 import 'notifications_screen.dart'; 
-
-class FactoryListingModel {
-  final String id;
-  final String factoryName;
-  final String description;
-  final String imageUrl;
-  final double rating;
-  final bool isBestSeller;
-  bool isFavorite;
-
-  FactoryListingModel({
-    required this.id,
-    required this.factoryName,
-    required this.description,
-    required this.imageUrl,
-    required this.rating,
-    this.isBestSeller = false,
-    this.isFavorite = false,
-  });
-
-  factory FactoryListingModel.fromJson(Map<String, dynamic> json) {
-    return FactoryListingModel(
-      id: json['id'] as String? ?? json['_id'] as String? ?? '',
-      factoryName:
-          json['name'] as String? ??
-          json['factoryName'] as String? ??
-          'FactoryName',
-      description:
-          json['description'] as String? ?? 'Description not available',
-      imageUrl:
-          json['imageUrl'] as String? ?? json['image_url'] as String? ?? '',
-      rating: (json['rating'] is num
-          ? (json['rating'] as num).toDouble()
-          : 0.0),
-      isBestSeller: json['isBestSeller'] as bool? ?? false,
-      isFavorite: json['isFavorite'] as bool? ?? false,
-    );
-  }
-}
 
 class SupplierProductModel {
   final String name, subtitle, country, countryFlag, manufacturerYears;
@@ -97,6 +60,15 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
   bool _isLoadingSearch = false;
   String _searchError = '';
   Timer? _debounceTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    FavoritesManager.instance.loadFavorites().then((_) {
+      if (!mounted) return;
+      setState(() {});
+    });
+  }
 
   // ── Base URL — غيّري ده لـ URL السيرفر بتاعك ──
   final uri = apiUri('search-factories');
@@ -778,6 +750,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
 
   Widget _buildListingCard(List<FactoryListingModel> list, int i) {
     final item = list[i];
+    final isFavorite = FavoritesManager.instance.isFavorite(item.id);
     return Container(
       width: 185,
       margin: const EdgeInsets.only(right: 14),
@@ -871,8 +844,10 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                 top: 8,
                 right: 8,
                 child: GestureDetector(
-                  onTap: () =>
-                      setState(() => list[i].isFavorite = !list[i].isFavorite),
+                  onTap: () async {
+                    await FavoritesManager.instance.toggleFavorite(item);
+                    setState(() {});
+                  },
                   child: Container(
                     width: 30,
                     height: 30,
@@ -881,11 +856,9 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
-                      list[i].isFavorite
-                          ? Icons.favorite
-                          : Icons.favorite_border,
+                      isFavorite ? Icons.favorite : Icons.favorite_border,
                       size: 16,
-                      color: list[i].isFavorite ? Colors.red : Colors.black54,
+                      color: isFavorite ? Colors.red : Colors.black54,
                     ),
                   ),
                 ),

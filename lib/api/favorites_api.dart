@@ -1,0 +1,67 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'api_config.dart';
+import '../models/factory_listing_model.dart';
+
+class FavoritesApi {
+  static Map<String, String> _headers(String? token) {
+    final headers = {'Content-Type': 'application/json'};
+    if (token != null && token.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $token';
+    }
+    return headers;
+  }
+
+  static Future<List<FactoryListingModel>> fetchFavorites(String? token) async {
+    if (token == null || token.isEmpty) {
+      return [];
+    }
+
+    final url = apiUri('user/favorites');
+    final response = await http.get(url, headers: _headers(token));
+
+    if (response.statusCode != 200) {
+      throw Exception('Failed to fetch favorites: ${response.statusCode}');
+    }
+
+    final body = jsonDecode(response.body);
+    final data = body is Map<String, dynamic>
+        ? (body['data'] as List<dynamic>?) ?? []
+        : body as List<dynamic>;
+
+    return data
+        .cast<Map<String, dynamic>>()
+        .map(FactoryListingModel.fromJson)
+        .toList();
+  }
+
+  static Future<void> addFavorite(String factoryId, String? token) async {
+    if (token == null || token.isEmpty) {
+      return;
+    }
+
+    final url = apiUri('user/favorites');
+    final response = await http.post(
+      url,
+      headers: _headers(token),
+      body: jsonEncode({'factoryId': factoryId}),
+    );
+
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      throw Exception('Failed to add favorite: ${response.statusCode}');
+    }
+  }
+
+  static Future<void> removeFavorite(String factoryId, String? token) async {
+    if (token == null || token.isEmpty) {
+      return;
+    }
+
+    final url = apiUri('user/favorites/$factoryId');
+    final response = await http.delete(url, headers: _headers(token));
+
+    if (response.statusCode != 200) {
+      throw Exception('Failed to remove favorite: ${response.statusCode}');
+    }
+  }
+}
