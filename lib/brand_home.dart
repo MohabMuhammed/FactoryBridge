@@ -6,9 +6,8 @@ import 'constants/colors.dart';
 import 'category_result.dart';
 import 'settings_screen.dart';
 import 'factory_view.dart';
-import 'api/api_config.dart';// ─────────────────────────────────────────────────────────────────────────────
-// MODELS
-// ─────────────────────────────────────────────────────────────────────────────
+import 'api/api_config.dart';
+import 'notifications_screen.dart'; 
 
 class FactoryListingModel {
   final String id;
@@ -100,7 +99,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
   Timer? _debounceTimer;
 
   // ── Base URL — غيّري ده لـ URL السيرفر بتاعك ──
-final uri = apiUri('search-factories');
+  final uri = apiUri('search-factories');
   // 12 unique categories using distinct icons
   static const _categories = [
     CategoryItem(
@@ -173,57 +172,56 @@ final uri = apiUri('search-factories');
 
   // ── Search Logic ──
   Future<void> _performSearch(String query) async {
-  if (query.trim().isEmpty) {
-    setState(() {
-      _isSearching = false;
-      _searchResults = [];
-      _searchError = '';
-      _isLoadingSearch = false;
-    });
-    return;
-  }
-
-  setState(() {
-    _isSearching = true;
-    _isLoadingSearch = true;
-    _searchError = '';
-  });
-
-  try {
-    final uri = apiUri('factory/search-factories').replace(
-  queryParameters: {'q': query.trim()},
-
-    );
-
-    final response = await http.get(
-      uri,
-      headers: {'Content-Type': 'application/json'},
-    ).timeout(const Duration(seconds: 15));
-
-    if (!mounted) return;
-
-    if (response.statusCode == 200) {
-      final List<dynamic> data = jsonDecode(response.body);
+    if (query.trim().isEmpty) {
       setState(() {
-        _searchResults =
-            data.map((e) => FactoryListingModel.fromJson(e)).toList();
-        _isLoadingSearch = false;
+        _isSearching = false;
+        _searchResults = [];
         _searchError = '';
+        _isLoadingSearch = false;
       });
-    } else {
+      return;
+    }
+
+    setState(() {
+      _isSearching = true;
+      _isLoadingSearch = true;
+      _searchError = '';
+    });
+
+    try {
+      final uri = apiUri(
+        'factory/search-factories',
+      ).replace(queryParameters: {'q': query.trim()});
+
+      final response = await http
+          .get(uri, headers: {'Content-Type': 'application/json'})
+          .timeout(const Duration(seconds: 15));
+
+      if (!mounted) return;
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = jsonDecode(response.body);
+        setState(() {
+          _searchResults = data
+              .map((e) => FactoryListingModel.fromJson(e))
+              .toList();
+          _isLoadingSearch = false;
+          _searchError = '';
+        });
+      } else {
+        setState(() {
+          _searchError = 'Search failed. Please try again.';
+          _isLoadingSearch = false;
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
       setState(() {
-        _searchError = 'Search failed. Please try again.';
+        _searchError = 'Connection error. Check your internet.';
         _isLoadingSearch = false;
       });
     }
-  } catch (e) {
-    if (!mounted) return;
-    setState(() {
-      _searchError = 'Connection error. Check your internet.';
-      _isLoadingSearch = false;
-    });
   }
-}
 
   void _onSearchChanged(String value) {
     // Debounce: استنى 500ms بعد ما المستخدم يوقف عن الكتابة
@@ -358,7 +356,6 @@ final uri = apiUri('search-factories');
                 child: CircularProgressIndicator(color: AppColors.primaryBlue),
               ),
             )
-
           // Error
           else if (_searchError.isNotEmpty)
             Center(
@@ -403,7 +400,6 @@ final uri = apiUri('search-factories');
                 ),
               ),
             )
-
           // Empty
           else if (_searchResults.isEmpty)
             const Center(
@@ -430,7 +426,6 @@ final uri = apiUri('search-factories');
                 ),
               ),
             )
-
           // Results Grid
           else
             GridView.builder(
@@ -443,8 +438,7 @@ final uri = apiUri('search-factories');
                 childAspectRatio: 185 / 300,
               ),
               itemCount: _searchResults.length,
-              itemBuilder: (_, i) =>
-                  _buildListingCard(_searchResults, i),
+              itemBuilder: (_, i) => _buildListingCard(_searchResults, i),
             ),
         ],
       ),
@@ -489,7 +483,9 @@ final uri = apiUri('search-factories');
                   size: 26,
                   color: Colors.black87,
                 ),
-                onPressed: () {}, // TODO: navigate to notifications
+                onPressed: () {
+                  Navigator.pushNamed(context, NotificationsScreen.routeName);
+                },
               ),
             ],
           ),

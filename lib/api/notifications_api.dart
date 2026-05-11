@@ -1,0 +1,126 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'api_config.dart';
+
+// Notification model
+class NotificationModel {
+  final String id;
+  final String title;
+  final String message;
+  final DateTime createdAt;
+  final bool isRead;
+  final String? type; // e.g., 'order', 'message', 'system'
+  final Map<String, dynamic>? data; // Additional data for actions
+
+  NotificationModel({
+    required this.id,
+    required this.title,
+    required this.message,
+    required this.createdAt,
+    required this.isRead,
+    this.type,
+    this.data,
+  });
+
+  factory NotificationModel.fromJson(Map<String, dynamic> json) {
+    return NotificationModel(
+      id: json['id'] as String,
+      title: json['title'] as String,
+      message: json['message'] as String,
+      createdAt: DateTime.parse(json['createdAt'] as String),
+      isRead: json['isRead'] as bool? ?? false,
+      type: json['type'] as String?,
+      data: json['data'] as Map<String, dynamic>?,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'title': title,
+      'message': message,
+      'createdAt': createdAt.toIso8601String(),
+      'isRead': isRead,
+      'type': type,
+      'data': data,
+    };
+  }
+}
+
+class NotificationsApi {
+  static Map<String, String> _headers(String? token) {
+    final headers = {'Content-Type': 'application/json'};
+    if (token != null) {
+      headers['Authorization'] = 'Bearer $token';
+    }
+    return headers;
+  }
+
+  // Fetch user notifications
+  static Future<List<NotificationModel>> fetchNotifications(
+    String? token, {
+    int page = 1,
+    int limit = 20,
+  }) async {
+    final url = apiUri('notifications?page=$page&limit=$limit');
+    final response = await http.get(url, headers: _headers(token));
+
+    if (response.statusCode != 200) {
+      throw Exception('Failed to load notifications: ${response.statusCode}');
+    }
+
+    final body = jsonDecode(response.body) as Map<String, dynamic>;
+    final data = body['data'] as List<dynamic>? ?? [];
+
+    return data.map((item) => NotificationModel.fromJson(item as Map<String, dynamic>)).toList();
+  }
+
+  // Mark notification as read
+  static Future<bool> markAsRead(String notificationId, String? token) async {
+    final url = apiUri('notifications/$notificationId/read');
+    final response = await http.put(url, headers: _headers(token));
+
+    if (response.statusCode != 200) {
+      throw Exception('Failed to mark notification as read: ${response.statusCode}');
+    }
+
+    return true;
+  }
+
+  // Mark all notifications as read
+  static Future<bool> markAllAsRead(String? token) async {
+    final url = apiUri('notifications/mark-all-read');
+    final response = await http.put(url, headers: _headers(token));
+
+    if (response.statusCode != 200) {
+      throw Exception('Failed to mark all notifications as read: ${response.statusCode}');
+    }
+
+    return true;
+  }
+
+  // Delete notification
+  static Future<bool> deleteNotification(String notificationId, String? token) async {
+    final url = apiUri('notifications/$notificationId');
+    final response = await http.delete(url, headers: _headers(token));
+
+    if (response.statusCode != 200) {
+      throw Exception('Failed to delete notification: ${response.statusCode}');
+    }
+
+    return true;
+  }
+
+  // Get unread count
+  static Future<int> getUnreadCount(String? token) async {
+    final url = apiUri('notifications/unread-count');
+    final response = await http.get(url, headers: _headers(token));
+
+    if (response.statusCode != 200) {
+      throw Exception('Failed to get unread count: ${response.statusCode}');
+    }
+
+    final body = jsonDecode(response.body) as Map<String, dynamic>;
+    return body['count'] as int? ?? 0;
+  }
+}

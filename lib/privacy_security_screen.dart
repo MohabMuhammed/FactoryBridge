@@ -144,7 +144,7 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                         subtitle: 'Sign out from all devices',
                         onTap: () {},
                         isLast: true,
-                        isDanger: true, 
+                        isDanger: true,
                       ),
                     ]),
 
@@ -183,21 +183,28 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
 
                     // ── Data Protection ──
                     _buildSectionTitle(
-                        'Data Protection', Icons.security_rounded),
+                      'Data Protection',
+                      Icons.security_rounded,
+                    ),
                     _buildBox([
                       _buildItem(
                         icon: Icons.storage_outlined,
                         title: 'Secure Data Storage',
-                        subtitle:
-                            'Your data is encrypted and securely stored',
-                        trailing: _buildBadge('Protected', Colors.green,
-                            icon: Icons.verified_user_rounded),
+                        subtitle: 'Your data is encrypted and securely stored',
+                        trailing: _buildBadge(
+                          'Protected',
+                          Colors.green,
+                          icon: Icons.verified_user_rounded,
+                        ),
                         isLast: true,
                       ),
                     ]),
 
                     // ── Safety ──
-                    _buildSectionTitle('Safety', Icons.health_and_safety_outlined),
+                    _buildSectionTitle(
+                      'Safety',
+                      Icons.health_and_safety_outlined,
+                    ),
                     _buildBox([
                       _buildItem(
                         icon: Icons.block_rounded,
@@ -209,8 +216,7 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                       _buildItem(
                         icon: Icons.flag_outlined,
                         title: 'Report a Problem',
-                        subtitle:
-                            'Report suspicious or inappropriate behavior',
+                        subtitle: 'Report suspicious or inappropriate behavior',
                         onTap: () {},
                         isLast: true,
                       ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'constants/colors.dart';
 import 'factory_dashboard.dart';
 import 'settings_screen.dart';
+import 'notifications_screen.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // MODELS
@@ -133,7 +134,9 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
               size: 26,
               color: Colors.black87,
             ),
-            onPressed: () {}, // TODO: navigate to notifications
+            onPressed: () {
+              Navigator.pushNamed(context, NotificationsScreen.routeName);
+            },
           ),
         ],
       ),

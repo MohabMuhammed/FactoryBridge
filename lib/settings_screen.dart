@@ -4,6 +4,7 @@ import 'profile_data_store.dart';
 import 'profile_details.dart';
 import 'help_center.dart';
 import 'privacy_security_screen.dart';
+import 'notifications_screen.dart';
 // ─────────────────────────────────────────────────────────────────────────────
 // PROFILE SCREEN
 // ─────────────────────────────────────────────────────────────────────────────
@@ -164,7 +165,7 @@ class SettingsScreen extends StatelessWidget {
                         label: 'Notification',
                         iconPath: 'assets/NotificationIcon.png',
                         onTap: () {
-                          // TODO: navigate to notifications screen
+                          Navigator.pushNamed(context, NotificationsScreen.routeName);
                         },
                       ),
                       _buildMenuItemInBox(

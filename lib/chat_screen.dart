@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:factorybridge/constants/colors.dart'; 
+import 'package:factorybridge/constants/colors.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key});
@@ -10,7 +10,7 @@ class ChatScreen extends StatefulWidget {
 
 class _ChatScreenState extends State<ChatScreen> {
   final TextEditingController _messageController = TextEditingController();
-  
+
   final List<Map<String, dynamic>> _messages = [
     {"text": "Hello! Welcome to FactoryBridge support.", "isMe": false},
     {"text": "I need help with my profile settings.", "isMe": true},
@@ -20,7 +20,7 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       // تم التغيير إلى lightBlue لأنه موجود في ملفك
-      backgroundColor: AppColors.lightBlue, 
+      backgroundColor: AppColors.lightBlue,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -125,7 +125,11 @@ class _ChatScreenState extends State<ChatScreen> {
             child: CircleAvatar(
               backgroundColor: AppColors.buttonBlue,
               radius: 24,
-              child: const Icon(Icons.send_rounded, color: Colors.white, size: 22),
+              child: const Icon(
+                Icons.send_rounded,
+                color: Colors.white,
+                size: 22,
+              ),
             ),
           ),
         ],

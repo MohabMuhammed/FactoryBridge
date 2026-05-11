@@ -99,12 +99,11 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
     });
 
     try {
-      final uri = apiUri('help/search')
-          .replace(queryParameters: {'q': query.trim()});
+      final uri = apiUri(
+        'help/search',
+      ).replace(queryParameters: {'q': query.trim()});
 
-      final response = await http
-          .get(uri)
-          .timeout(const Duration(seconds: 15));
+      final response = await http.get(uri).timeout(const Duration(seconds: 15));
 
       if (!mounted) return;
 
@@ -145,21 +144,31 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _buildDialogField(emailController, 'Your Email', Icons.email_outlined),
+              _buildDialogField(
+                emailController,
+                'Your Email',
+                Icons.email_outlined,
+              ),
               const SizedBox(height: 12),
-              _buildDialogField(subjectController, 'Subject', Icons.subject_rounded),
+              _buildDialogField(
+                subjectController,
+                'Subject',
+                Icons.subject_rounded,
+              ),
               const SizedBox(height: 12),
-              _buildDialogField(messageController, 'Message', Icons.message_outlined, maxLines: 4),
+              _buildDialogField(
+                messageController,
+                'Message',
+                Icons.message_outlined,
+                maxLines: 4,
+              ),
             ],
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(color: Colors.grey),
-            ),
+            child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -171,21 +180,24 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
             onPressed: () async {
               if (emailController.text.isEmpty ||
                   subjectController.text.isEmpty ||
-                  messageController.text.isEmpty) return;
+                  messageController.text.isEmpty)
+                return;
 
               Navigator.pop(ctx);
               setState(() => _isSendingEmail = true);
 
               try {
-                final response = await http.post(
-                  apiUri('help/email-support'),
-                  headers: {'Content-Type': 'application/json'},
-                  body: jsonEncode({
-                    'userEmail': emailController.text.trim(),
-                    'subject': subjectController.text.trim(),
-                    'message': messageController.text.trim(),
-                  }),
-                ).timeout(const Duration(seconds: 15));
+                final response = await http
+                    .post(
+                      apiUri('help/email-support'),
+                      headers: {'Content-Type': 'application/json'},
+                      body: jsonEncode({
+                        'userEmail': emailController.text.trim(),
+                        'subject': subjectController.text.trim(),
+                        'message': messageController.text.trim(),
+                      }),
+                    )
+                    .timeout(const Duration(seconds: 15));
 
                 if (!mounted) return;
                 setState(() => _isSendingEmail = false);
@@ -258,12 +270,18 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
   // ── Icon mapper ──
   IconData _mapIcon(String iconName) {
     switch (iconName) {
-      case 'menu_book': return Icons.menu_book_rounded;
-      case 'person': return Icons.person_outline_rounded;
-      case 'payment': return Icons.payment_outlined;
-      case 'settings': return Icons.settings_outlined;
-      case 'shipping': return Icons.local_shipping_outlined;
-      default: return Icons.help_outline_rounded;
+      case 'menu_book':
+        return Icons.menu_book_rounded;
+      case 'person':
+        return Icons.person_outline_rounded;
+      case 'payment':
+        return Icons.payment_outlined;
+      case 'settings':
+        return Icons.settings_outlined;
+      case 'shipping':
+        return Icons.local_shipping_outlined;
+      default:
+        return Icons.help_outline_rounded;
     }
   }
 
@@ -519,7 +537,10 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                 child: Icon(icon, color: const Color(0xFF2D3142)),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFFF2F2F2),
                   borderRadius: BorderRadius.circular(10),

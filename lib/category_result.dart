@@ -5,6 +5,7 @@ import 'constants/colors.dart';
 import 'api/api_config.dart';
 import 'factory_view.dart';
 import 'brand_home.dart';
+
 class CategoryResultsScreen extends StatefulWidget {
   static const routeName = '/category-results';
   final String categoryName;
@@ -33,22 +34,20 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
     });
 
     try {
-     final uri = apiUri('factory/by-category').replace(
-  queryParameters: {'category': widget.categoryName},
-);
+      final uri = apiUri(
+        'factory/by-category',
+      ).replace(queryParameters: {'category': widget.categoryName});
 
-      final response = await http.get(
-        uri,
-        headers: {'Content-Type': 'application/json'},
-      ).timeout(const Duration(seconds: 15));
+      final response = await http
+          .get(uri, headers: {'Content-Type': 'application/json'})
+          .timeout(const Duration(seconds: 15));
 
       if (!mounted) return;
 
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(response.body);
         setState(() {
-          _results =
-              data.map((e) => FactoryListingModel.fromJson(e)).toList();
+          _results = data.map((e) => FactoryListingModel.fromJson(e)).toList();
           _isLoading = false;
         });
       } else {
@@ -93,8 +92,11 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.wifi_off_rounded,
-                      size: 48, color: Colors.black38),
+                  const Icon(
+                    Icons.wifi_off_rounded,
+                    size: 48,
+                    color: Colors.black38,
+                  ),
                   const SizedBox(height: 12),
                   Text(
                     _error,
@@ -131,8 +133,11 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.search_off_rounded,
-                      size: 48, color: Colors.black38),
+                  const Icon(
+                    Icons.search_off_rounded,
+                    size: 48,
+                    color: Colors.black38,
+                  ),
                   const SizedBox(height: 12),
                   Text(
                     'No factories found for\n"${widget.categoryName}"',
@@ -165,11 +170,11 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
                     child: GridView.builder(
                       gridDelegate:
                           const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        crossAxisSpacing: 14,
-                        mainAxisSpacing: 14,
-                        childAspectRatio: 185 / 300,
-                      ),
+                            crossAxisCount: 2,
+                            crossAxisSpacing: 14,
+                            mainAxisSpacing: 14,
+                            childAspectRatio: 185 / 300,
+                          ),
                       itemCount: _results.length,
                       itemBuilder: (_, i) => _buildCard(i),
                     ),
@@ -200,14 +205,18 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
           Stack(
             children: [
               ClipRRect(
-                borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(16)),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(16),
+                ),
                 child: item.imageUrl.isEmpty
                     ? Container(
                         height: 145,
                         color: const Color(0xFFD4C4B0),
-                        child: const Icon(Icons.image,
-                            color: Colors.white54, size: 40),
+                        child: const Icon(
+                          Icons.image,
+                          color: Colors.white54,
+                          size: 40,
+                        ),
                       )
                     : item.imageUrl.startsWith('http')
                     ? Image.network(
@@ -218,8 +227,11 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
                         errorBuilder: (_, __, ___) => Container(
                           height: 145,
                           color: const Color(0xFFD4C4B0),
-                          child: const Icon(Icons.image,
-                              color: Colors.white54, size: 40),
+                          child: const Icon(
+                            Icons.image,
+                            color: Colors.white54,
+                            size: 40,
+                          ),
                         ),
                       )
                     : Image.asset(
@@ -230,8 +242,11 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
                         errorBuilder: (_, __, ___) => Container(
                           height: 145,
                           color: const Color(0xFFD4C4B0),
-                          child: const Icon(Icons.image,
-                              color: Colors.white54, size: 40),
+                          child: const Icon(
+                            Icons.image,
+                            color: Colors.white54,
+                            size: 40,
+                          ),
                         ),
                       ),
               ),
@@ -241,7 +256,9 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
                   left: 10,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 8, vertical: 4),
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.black,
                       borderRadius: BorderRadius.circular(20),
@@ -261,8 +278,9 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
                 top: 8,
                 right: 8,
                 child: GestureDetector(
-                  onTap: () =>
-                      setState(() => _results[i].isFavorite = !_results[i].isFavorite),
+                  onTap: () => setState(
+                    () => _results[i].isFavorite = !_results[i].isFavorite,
+                  ),
                   child: Container(
                     width: 30,
                     height: 30,
@@ -287,13 +305,14 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
                 left: 8,
                 child: Container(
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 6, vertical: 3),
+                    horizontal: 6,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(12),
                     boxShadow: [
-                      BoxShadow(
-                          color: AppColors.cardShadow, blurRadius: 4),
+                      BoxShadow(color: AppColors.cardShadow, blurRadius: 4),
                     ],
                   ),
                   child: Row(
@@ -308,8 +327,11 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
                         ),
                       ),
                       const SizedBox(width: 2),
-                      const Icon(Icons.star,
-                          size: 12, color: Color(0xFFB5451B)),
+                      const Icon(
+                        Icons.star,
+                        size: 12,
+                        color: Color(0xFFB5451B),
+                      ),
                     ],
                   ),
                 ),
@@ -353,8 +375,7 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        padding:
-                            const EdgeInsets.symmetric(vertical: 9),
+                        padding: const EdgeInsets.symmetric(vertical: 9),
                         elevation: 0,
                       ),
                       onPressed: () {
@@ -378,8 +399,11 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
                             ),
                           ),
                           SizedBox(width: 4),
-                          Icon(Icons.arrow_forward,
-                              size: 14, color: Colors.white),
+                          Icon(
+                            Icons.arrow_forward,
+                            size: 14,
+                            color: Colors.white,
+                          ),
                         ],
                       ),
                     ),
