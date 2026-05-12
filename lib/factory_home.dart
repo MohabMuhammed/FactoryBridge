@@ -3,6 +3,7 @@ import 'constants/colors.dart';
 import 'factory_dashboard.dart';
 import 'settings_screen.dart';
 import 'notifications_screen.dart';
+import 'chat_list_screen.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // MODELS
@@ -620,7 +621,7 @@ class FactoryNavBar extends StatelessWidget {
         // TODO: navigate to search screen
         break;
       case 3:
-        // TODO: navigate to chat/messages screen
+        Navigator.pushNamed(context, ChatListScreen.routeName);
         break;
       case 4:
         Navigator.pushNamed(context, SettingsScreen.routeName);

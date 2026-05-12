@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'constants/colors.dart';
 import 'favorites_manager.dart';
 import 'models/factory_listing_model.dart';
+import 'chat_conversation_screen.dart';
+import 'models/chat_models.dart';
 // import 'api/factory_api.dart';
 // import 'profile_data_store.dart';
 
@@ -292,7 +294,23 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
               icon: Icons.chat_bubble,
               label: 'Contact',
               color: AppColors.primaryBlue,
-              onPressed: () {},
+              onPressed: () {
+                // Create or find conversation with this factory
+                final conversation = ChatConversationModel(
+                  id: 'chat_${widget.factory.id}', // Mock ID - in real app, get from backend
+                  participantName: widget.factory.factoryName,
+                  title: 'Chat with ${widget.factory.factoryName}',
+                  lastMessage: '',
+                  lastUpdated: DateTime.now(),
+                  unreadCount: 0,
+                  participantImageUrl: widget.factory.imageUrl,
+                );
+                Navigator.pushNamed(
+                  context,
+                  ChatConversationScreen.routeName,
+                  arguments: conversation,
+                );
+              },
             ),
           ),
           const SizedBox(width: 12),

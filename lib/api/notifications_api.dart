@@ -72,7 +72,9 @@ class NotificationsApi {
     final body = jsonDecode(response.body) as Map<String, dynamic>;
     final data = body['data'] as List<dynamic>? ?? [];
 
-    return data.map((item) => NotificationModel.fromJson(item as Map<String, dynamic>)).toList();
+    return data
+        .map((item) => NotificationModel.fromJson(item as Map<String, dynamic>))
+        .toList();
   }
 
   // Mark notification as read
@@ -81,7 +83,9 @@ class NotificationsApi {
     final response = await http.put(url, headers: _headers(token));
 
     if (response.statusCode != 200) {
-      throw Exception('Failed to mark notification as read: ${response.statusCode}');
+      throw Exception(
+        'Failed to mark notification as read: ${response.statusCode}',
+      );
     }
 
     return true;
@@ -93,14 +97,19 @@ class NotificationsApi {
     final response = await http.put(url, headers: _headers(token));
 
     if (response.statusCode != 200) {
-      throw Exception('Failed to mark all notifications as read: ${response.statusCode}');
+      throw Exception(
+        'Failed to mark all notifications as read: ${response.statusCode}',
+      );
     }
 
     return true;
   }
 
   // Delete notification
-  static Future<bool> deleteNotification(String notificationId, String? token) async {
+  static Future<bool> deleteNotification(
+    String notificationId,
+    String? token,
+  ) async {
     final url = apiUri('notifications/$notificationId');
     final response = await http.delete(url, headers: _headers(token));
 

@@ -17,6 +17,9 @@ import 'models/factory_listing_model.dart';
 import 'privacy_security_screen.dart';
 import 'notifications_screen.dart';
 import 'favorites_screen.dart';
+import 'chat_list_screen.dart';
+import 'chat_conversation_screen.dart';
+import 'models/chat_models.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -53,6 +56,13 @@ class MyApp extends StatelessWidget {
         SettingsScreen.routeName: (_) => const SettingsScreen(),
         ProfileDetails.routeName: (_) => const ProfileDetails(),
         FavoritesScreen.routeName: (_) => const FavoritesScreen(),
+        ChatListScreen.routeName: (_) => const ChatListScreen(),
+        ChatConversationScreen.routeName: (context) {
+          final args =
+              ModalRoute.of(context)?.settings.arguments
+                  as ChatConversationModel?;
+          return ChatConversationScreen(conversation: args!);
+        },
         CategoryResultsScreen.routeName: (context) {
           final args = ModalRoute.of(context)?.settings.arguments as String?;
           return CategoryResultsScreen(categoryName: args ?? 'Category');

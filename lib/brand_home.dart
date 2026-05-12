@@ -8,8 +8,9 @@ import 'models/factory_listing_model.dart';
 import 'category_result.dart';
 import 'settings_screen.dart';
 import 'factory_view.dart';
+import 'chat_list_screen.dart';
 import 'api/api_config.dart';
-import 'notifications_screen.dart'; 
+import 'notifications_screen.dart';
 
 class SupplierProductModel {
   final String name, subtitle, country, countryFlag, manufacturerYears;
@@ -983,6 +984,12 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
   // ── Floating Pill Nav Bar ──
   Future<void> _handleNavTap(int index) async {
     setState(() => _selectedNavIndex = index);
+    if (index == 2) {
+      await Navigator.pushNamed(context, ChatListScreen.routeName);
+      if (!mounted) return;
+      setState(() => _selectedNavIndex = 0);
+      return;
+    }
     if (index == 3) {
       await Navigator.pushNamed(context, SettingsScreen.routeName);
       if (!mounted) return;
