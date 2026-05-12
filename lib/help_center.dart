@@ -4,6 +4,11 @@ import 'package:http/http.dart' as http;
 import 'constants/colors.dart';
 import 'chat_screen.dart';
 import 'api/api_config.dart';
+import 'profile_data_store.dart';
+
+// ⬇️ الجديد: ربط مع المقالات المحلية
+import 'help_data.dart' as help_data;
+import 'articles_list_screen.dart';
 
 // ── Model ──
 class HelpCategory {
@@ -57,6 +62,21 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  // ── Get userId from JWT ──
+  Future<String?> _getUserId() async {
+    final token = UserProfileStore.instance.authToken;
+    if (token == null || token.isEmpty) return null;
+
+    final parts = token.split('.');
+    if (parts.length != 3) return null;
+
+    final payload = utf8.decode(
+      base64Url.decode(base64Url.normalize(parts[1])),
+    );
+    final map = jsonDecode(payload);
+    return map['userId'];
   }
 
   // ── Fetch Categories ──
@@ -122,6 +142,43 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
     }
   }
 
+  // ── 🆕 فتح المقالات الخاصة بالـ category ──
+  void _openArticles(String categoryTitle) {
+    // دور على الـ category في المقالات المحلية بالعنوان
+    help_data.HelpCategory? matching;
+    for (final cat in help_data.kHelpCategories) {
+      if (cat.title.toLowerCase().trim() ==
+          categoryTitle.toLowerCase().trim()) {
+        matching = cat;
+        break;
+      }
+    }
+
+    if (matching == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text(
+            'Articles coming soon for this category.',
+            style: TextStyle(fontFamily: 'Crimson'),
+          ),
+          backgroundColor: Colors.black87,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      );
+      return;
+    }
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ArticlesListScreen(category: matching!),
+      ),
+    );
+  }
+
   // ── Email Support ──
   Future<void> _sendEmailSupport() async {
     final emailController = TextEditingController();
@@ -180,8 +237,9 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
             onPressed: () async {
               if (emailController.text.isEmpty ||
                   subjectController.text.isEmpty ||
-                  messageController.text.isEmpty)
+                  messageController.text.isEmpty) {
                 return;
+              }
 
               Navigator.pop(ctx);
               setState(() => _isSendingEmail = true);
@@ -358,18 +416,31 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                             ),
                           )
                         else if (_categories.isEmpty) ...[
-                          // Fallback لو الـ backend مش رادّ
+                          // Fallback لو الـ backend مش رادّ — أخدت العناوين من kHelpCategories
                           _buildHelpTopicCard(
                             title: 'Getting started',
                             subtitle: 'Learn the basics of using FactoryBridge',
                             icon: Icons.menu_book_rounded,
-                            articleCount: '10 Articles',
+                            articleCount: '4 Articles',
                           ),
                           _buildHelpTopicCard(
                             title: 'Account management',
                             subtitle: 'Learn how to manage your account',
                             icon: Icons.person_outline_rounded,
-                            articleCount: '10 Articles',
+                            articleCount: '4 Articles',
+                          ),
+                          _buildHelpTopicCard(
+                            title: 'Orders & Production',
+                            subtitle:
+                                'Everything about placing and tracking orders',
+                            icon: Icons.inventory_2_outlined,
+                            articleCount: '4 Articles',
+                          ),
+                          _buildHelpTopicCard(
+                            title: 'Payments & Billing',
+                            subtitle: 'Payments, invoices, and refunds',
+                            icon: Icons.payment_outlined,
+                            articleCount: '3 Articles',
                           ),
                         ] else
                           ..._categories.map(
@@ -400,11 +471,13 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                         title: 'Live Chat',
                         subtitle: 'Chat with our support team',
                         buttonText: 'Start chat',
-                        onTap: () {
+                        onTap: () async {
+                          final userId = await _getUserId();
+                          if (!mounted) return;
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) => const ChatScreen(),
+                              builder: (_) => ChatScreen(userId: userId ?? ''),
                             ),
                           );
                         },
@@ -507,84 +580,88 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
     required IconData icon,
     required String articleCount,
   }) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 20),
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE0E0E0)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFC7D7E4).withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(8),
+    // ⬇️ الجديد: لف الكارت كله بـ GestureDetector عشان يبقى قابل للضغط
+    return GestureDetector(
+      onTap: () => _openArticles(title),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 20),
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: const Color(0xFFE0E0E0)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.02),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFC7D7E4).withValues(alpha: 0.5),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(icon, color: const Color(0xFF2D3142)),
                 ),
-                child: Icon(icon, color: const Color(0xFF2D3142)),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF2F2F2),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  articleCount,
-                  style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black54,
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF2F2F2),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    articleCount,
+                    style: const TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black54,
+                    ),
                   ),
                 ),
+              ],
+            ),
+            const SizedBox(height: 15),
+            Text(
+              title,
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 18,
+                fontFamily: 'Crimson',
+                color: Color(0xFF2D3142),
               ),
-            ],
-          ),
-          const SizedBox(height: 15),
-          Text(
-            title,
-            style: const TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 18,
-              fontFamily: 'Crimson',
-              color: Color(0xFF2D3142),
             ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            subtitle,
-            style: TextStyle(
-              color: Colors.grey.shade600,
-              fontSize: 14,
-              fontFamily: 'Crimson',
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              style: TextStyle(
+                color: Colors.grey.shade600,
+                fontSize: 14,
+                fontFamily: 'Crimson',
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Browse article >',
-            style: TextStyle(
-              color: AppColors.buttonBlue,
-              fontWeight: FontWeight.bold,
-              fontSize: 15,
+            const SizedBox(height: 12),
+            Text(
+              'Browse article >',
+              style: TextStyle(
+                color: AppColors.buttonBlue,
+                fontWeight: FontWeight.bold,
+                fontSize: 15,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
