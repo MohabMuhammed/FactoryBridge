@@ -51,12 +51,14 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     });
 
     _socket.onConnect((_) {
+      if (!mounted) return;
       setState(() => _socketConnected = true);
       // انضم لـ room بالـ userId بتاعك
       _socket.emit('join_room', myId);
     });
 
     _socket.onDisconnect((_) {
+      if (!mounted) return;
       setState(() => _socketConnected = false);
     });
 
@@ -347,8 +349,11 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.chat_bubble_outline,
-                      size: 64, color: Colors.black38),
+                  Icon(
+                    Icons.chat_bubble_outline,
+                    size: 64,
+                    color: Colors.black38,
+                  ),
                   SizedBox(height: 14),
                   Text(
                     'Send a message to start the conversation.',
@@ -364,8 +369,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
             )
           : ListView.builder(
               controller: _scrollController,
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
               itemCount: _messages.length + (_isOtherTyping ? 1 : 0),
               itemBuilder: (context, index) {
                 if (_isOtherTyping && index == _messages.length) {
@@ -394,8 +398,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           ),
         ),
         child: Column(
-          crossAxisAlignment:
-              isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+          crossAxisAlignment: isMe
+              ? CrossAxisAlignment.end
+              : CrossAxisAlignment.start,
           children: [
             if (message.text.isNotEmpty)
               Text(
@@ -428,8 +433,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
-        crossAxisAlignment:
-            isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+        crossAxisAlignment: isMe
+            ? CrossAxisAlignment.end
+            : CrossAxisAlignment.start,
         children: [
           if (isImage && attachmentUrl != null)
             ClipRRect(
@@ -449,8 +455,11 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           else
             Row(
               children: [
-                const Icon(Icons.attach_file,
-                    size: 18, color: AppColors.iconBlue),
+                const Icon(
+                  Icons.attach_file,
+                  size: 18,
+                  color: AppColors.iconBlue,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(

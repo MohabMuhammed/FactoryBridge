@@ -3,7 +3,6 @@ import 'constants/colors.dart';
 import 'favorites_manager.dart';
 import 'models/factory_listing_model.dart';
 import 'chat_conversation_screen.dart';
-import 'models/chat_models.dart';
 import 'api/chat_api.dart';
 import 'profile_data_store.dart';
 
@@ -220,21 +219,21 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
               icon: Icons.chat_bubble,
               label: 'Contact',
               color: AppColors.primaryBlue,
-             // ✅ وحطها
-onPressed: () {
-  final myId = UserProfileStore.instance.userId ?? '';
-  final conversation = ChatApi.startConversationLocally(
-    myId: myId,
-    otherId: widget.factory.id,
-    otherName: widget.factory.factoryName,
-    otherImageUrl: widget.factory.imageUrl,
-  );
-  Navigator.pushNamed(
-    context,
-    ChatConversationScreen.routeName,
-    arguments: conversation,
-  );
-},
+              // ✅ وحطها
+              onPressed: () {
+                final myId = UserProfileStore.instance.userId ?? '';
+                final conversation = ChatApi.startConversationLocally(
+                  myId: myId,
+                  otherId: widget.factory.id,
+                  otherName: widget.factory.factoryName,
+                  otherImageUrl: widget.factory.imageUrl,
+                );
+                Navigator.pushNamed(
+                  context,
+                  ChatConversationScreen.routeName,
+                  arguments: conversation,
+                );
+              },
             ),
           ),
           const SizedBox(width: 12),
