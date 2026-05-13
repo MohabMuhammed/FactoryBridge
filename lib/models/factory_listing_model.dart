@@ -8,6 +8,10 @@ class FactoryListingModel {
   final double rating;
   final bool isBestSeller;
   final bool isTopDeal;
+  final String productionCapacity;
+  final String certifications;
+  final String machinery;
+  final List<String> mediaUrls;
 
   FactoryListingModel({
     required this.id,
@@ -19,6 +23,10 @@ class FactoryListingModel {
     this.rating = 0.0,
     this.isBestSeller = false,
     this.isTopDeal = false,
+    this.productionCapacity = '',
+    this.certifications = '',
+    this.machinery = '',
+    this.mediaUrls = const [],
   });
 
   // ✅ بيتحول من JSON الجاي من الـ Backend
@@ -26,8 +34,12 @@ class FactoryListingModel {
     // جيب أول صورة من الـ media array لو موجودة
     final media = json['media'];
     String imageUrl = '';
-    if (media != null && media is List && media.isNotEmpty) {
-      imageUrl = media[0].toString();
+    List<String> mediaUrls = [];
+    if (media != null && media is List) {
+      mediaUrls = media.map((e) => e.toString()).toList();
+      if (mediaUrls.isNotEmpty) {
+        imageUrl = mediaUrls[0];
+      }
     }
 
     return FactoryListingModel(
@@ -40,6 +52,10 @@ class FactoryListingModel {
       rating: (json['rating'] ?? 0.0).toDouble(),
       isBestSeller: json['isBestSeller'] ?? false,
       isTopDeal: json['isTopDeal'] ?? false,
+      productionCapacity: json['productionCapacity'] ?? '',
+      certifications: json['certifications'] ?? '',
+      machinery: json['machinery'] ?? '',
+      mediaUrls: mediaUrls,
     );
   }
 
@@ -54,6 +70,10 @@ class FactoryListingModel {
       'rating': rating,
       'isBestSeller': isBestSeller,
       'isTopDeal': isTopDeal,
+      'productionCapacity': productionCapacity,
+      'certifications': certifications,
+      'machinery': machinery,
+      'mediaUrls': mediaUrls,
     };
   }
 }

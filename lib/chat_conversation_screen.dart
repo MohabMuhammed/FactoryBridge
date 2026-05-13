@@ -1,6 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:socket_io_client/socket_io_client.dart' as IO;
+import 'package:socket_io_client/socket_io_client.dart' as io;
 import 'constants/colors.dart';
 import 'api/chat_api.dart';
 import 'models/chat_models.dart';
@@ -28,8 +28,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   List<ChatMessageModel> _messages = [];
   bool _isSending = false;
   bool _isOtherTyping = false;
+  bool _isDisposed = false;
 
-  late IO.Socket _socket;
+  late io.Socket _socket;
   bool _socketConnected = false;
 
   @override
@@ -45,26 +46,26 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   void _connectSocket() {
     final myId = UserProfileStore.instance.userId ?? '';
 
-    _socket = IO.io(kSocketUrl, <String, dynamic>{
+    _socket = io.io(kSocketUrl, <String, dynamic>{
       'transports': ['websocket'],
       'autoConnect': true,
     });
 
     _socket.onConnect((_) {
-      if (!mounted) return;
+      if (_isDisposed || !mounted) return;
       setState(() => _socketConnected = true);
       // انضم لـ room بالـ userId بتاعك
       _socket.emit('join_room', myId);
     });
 
     _socket.onDisconnect((_) {
-      if (!mounted) return;
+      if (_isDisposed || !mounted) return;
       setState(() => _socketConnected = false);
     });
 
     // استقبال رسالة جديدة
     _socket.on('receive_message', (data) {
-      if (!mounted) return;
+      if (_isDisposed || !mounted) return;
       final senderId = data['senderId']?.toString() ?? '';
       final myUserId = UserProfileStore.instance.userId ?? '';
 
@@ -90,7 +91,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
     // مؤشر typing
     _socket.on('typing', (data) {
-      if (!mounted) return;
+      if (_isDisposed || !mounted) return;
       final senderId = data['senderId']?.toString() ?? '';
       final myUserId = UserProfileStore.instance.userId ?? '';
       if (senderId != myUserId) {
@@ -100,7 +101,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     });
 
     _socket.on('stop_typing', (data) {
-      if (!mounted) return;
+      if (_isDisposed || !mounted) return;
       setState(() => _isOtherTyping = false);
     });
   }
@@ -236,6 +237,12 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
   @override
   void dispose() {
+    _isDisposed = true;
+    _socket.off('receive_message');
+    _socket.off('typing');
+    _socket.off('stop_typing');
+    _socket.off('connect');
+    _socket.off('disconnect');
     _socket.dispose();
     _messageController.dispose();
     _scrollController.dispose();
@@ -252,42 +259,14 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.primaryBlue,
         centerTitle: true,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Text(
-              widget.conversation.participantName,
-              style: const TextStyle(
-                fontFamily: 'Crimson',
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 7,
-                  height: 7,
-                  decoration: BoxDecoration(
-                    color: _socketConnected ? Colors.greenAccent : Colors.red,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 5),
-                Text(
-                  _socketConnected ? 'Online' : 'Offline',
-                  style: const TextStyle(
-                    fontFamily: 'Crimson',
-                    fontSize: 12,
-                    color: Colors.white70,
-                  ),
-                ),
-              ],
-            ),
-          ],
+        title: Text(
+          widget.conversation.participantName,
+          style: const TextStyle(
+            fontFamily: 'Crimson',
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+          ),
         ),
       ),
       body: Column(
@@ -445,7 +424,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                 height: 120,
                 width: 200,
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const Icon(
+                errorBuilder: (context, error, stackTrace) => const Icon(
                   Icons.broken_image,
                   size: 40,
                   color: Colors.black38,

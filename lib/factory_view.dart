@@ -4,6 +4,7 @@ import 'favorites_manager.dart';
 import 'models/factory_listing_model.dart';
 import 'chat_conversation_screen.dart';
 import 'api/chat_api.dart';
+import 'api/factory_api.dart';
 import 'profile_data_store.dart';
 
 class FactoryViewScreen extends StatefulWidget {
@@ -18,36 +19,82 @@ class FactoryViewScreen extends StatefulWidget {
 
 class _FactoryViewScreenState extends State<FactoryViewScreen> {
   int _activeTab = 0;
+  FactoryDetailModel? _details;
+  List<ReviewModel> _reviews = [];
+  bool _isLoadingReviews = true;
 
   @override
   void initState() {
     super.initState();
-    FavoritesManager.instance.loadFavorites().then((_) {
-      if (!mounted) return;
-      setState(() {});
-    });
+    _loadData();
   }
 
-  final List<Map<String, dynamic>> _reviews = [
-    {
-      'name': 'Lina F.',
-      'rating': 4.8,
-      'comment':
-          'Great production quality and fast replies. Delivery was on time and communication was really smooth.',
-    },
-    {
-      'name': 'Mia C.',
-      'rating': 4.6,
-      'comment':
-          'Very trustworthy supplier with good attention to detail. The materials matched our sample perfectly.',
-    },
-    {
-      'name': 'Sara H.',
-      'rating': 4.9,
-      'comment':
-          'Excellent service, professional team and really helpful through the whole order process.',
-    },
-  ];
+  Future<void> _loadData() async {
+    await FavoritesManager.instance.loadFavorites();
+
+    // Fetch factory details
+    try {
+      final details = await FactoryApi.fetchFactoryDetails(
+        widget.factory.id,
+        null, // TODO: Add token if authentication is needed
+      );
+      if (mounted) {
+        setState(() {
+          _details = details;
+        });
+      }
+    } catch (e) {
+      // Details failed to load, continue with basic data
+    }
+
+    // Fetch reviews
+    try {
+      final reviews = await FactoryApi.fetchFactoryReviews(
+        widget.factory.id,
+        null, // TODO: Add token if authentication is needed
+      );
+      if (mounted) {
+        setState(() {
+          _reviews = reviews;
+          _isLoadingReviews = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isLoadingReviews = false);
+      }
+    }
+  }
+
+  // Get capabilities from factory data
+  List<String> get _capabilities {
+    if (_details != null) {
+      return _details!.capabilities;
+    }
+    // Fallback to old logic if details not loaded
+    final caps = <String>{};
+    if (widget.factory.productCategories.isNotEmpty) {
+      caps.add(widget.factory.productCategories);
+    }
+    caps.add('Quality Control');
+    caps.add('Export Ready');
+    if (widget.factory.productionCapacity.isNotEmpty) {
+      caps.add('Bulk Orders');
+    }
+    return caps.toList();
+  }
+
+  // Get certifications from factory data
+  List<String> get _certifications {
+    if (_details != null) {
+      return _details!.certifications;
+    }
+    // Fallback to old logic
+    if (widget.factory.certifications.isNotEmpty) {
+      return [widget.factory.certifications];
+    }
+    return ['Verification pending'];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -91,7 +138,11 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
         SizedBox(
           height: 260,
           width: double.infinity,
-          child: widget.factory.imageUrl.isEmpty
+          child: (_details?.imageUrl.isNotEmpty ?? false)
+              ? _details!.imageUrl.startsWith('http')
+                    ? Image.network(_details!.imageUrl, fit: BoxFit.cover)
+                    : Image.asset(_details!.imageUrl, fit: BoxFit.cover)
+              : widget.factory.imageUrl.isEmpty
               ? Container(color: AppColors.primaryBlue)
               : widget.factory.imageUrl.startsWith('http')
               ? Image.network(widget.factory.imageUrl, fit: BoxFit.cover)
@@ -130,7 +181,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                widget.factory.factoryName,
+                _details?.name ?? widget.factory.factoryName,
                 style: const TextStyle(
                   fontFamily: 'Crimson',
                   color: Colors.white,
@@ -140,7 +191,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                widget.factory.description,
+                _details?.description ?? widget.factory.description,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
@@ -165,7 +216,8 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          widget.factory.rating.toStringAsFixed(1),
+                          (_details?.rating ?? widget.factory.rating)
+                              .toStringAsFixed(1),
                           style: const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.w700,
@@ -225,8 +277,8 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                 final conversation = ChatApi.startConversationLocally(
                   myId: myId,
                   otherId: widget.factory.id,
-                  otherName: widget.factory.factoryName,
-                  otherImageUrl: widget.factory.imageUrl,
+                  otherName: _details?.name ?? widget.factory.factoryName,
+                  otherImageUrl: _details?.imageUrl ?? widget.factory.imageUrl,
                 );
                 Navigator.pushNamed(
                   context,
@@ -371,7 +423,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
           ),
           const SizedBox(height: 12),
           Text(
-            widget.factory.description,
+            _details?.description ?? widget.factory.description,
             style: const TextStyle(
               fontFamily: 'Crimson',
               fontSize: 14,
@@ -392,12 +444,9 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
           Wrap(
             spacing: 10,
             runSpacing: 10,
-            children: [
-              _buildTag('Production', Icons.factory),
-              _buildTag('Quality Control', Icons.verified),
-              _buildTag('Export Ready', Icons.public),
-              _buildTag('Bulk Orders', Icons.inventory),
-            ],
+            children: _capabilities
+                .map((cap) => _buildTag(cap, _getIconForCapability(cap)))
+                .toList(),
           ),
           const SizedBox(height: 20),
           const Text(
@@ -409,26 +458,88 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          _buildDetailRow(Icons.location_on, 'Location', 'Roma, Italy'),
+          _buildDetailRow(
+            Icons.location_on,
+            'Location',
+            _details?.location ?? widget.factory.location,
+          ),
           const SizedBox(height: 10),
           _buildDetailRow(
             Icons.shield,
             'Certifications',
-            'ISO 9001, BSCI, GRS compliant',
+            _certifications.isNotEmpty
+                ? _certifications.join(', ')
+                : 'Verification pending',
           ),
           const SizedBox(height: 10),
           _buildDetailRow(
             Icons.check_circle,
             'Verification',
-            'Verified supplier on FactoryBridge',
+            _details?.verificationStatus ??
+                'Verified supplier on FactoryBridge',
           ),
+          if (widget.factory.productionCapacity.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            _buildDetailRow(
+              Icons.inventory_2,
+              'Production Capacity',
+              widget.factory.productionCapacity,
+            ),
+          ],
+          if (widget.factory.machinery.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            _buildDetailRow(
+              Icons.construction,
+              'Machinery',
+              widget.factory.machinery,
+            ),
+          ],
           const SizedBox(height: 24),
         ],
       ),
     );
   }
 
+  IconData _getIconForCapability(String capability) {
+    final lower = capability.toLowerCase();
+    if (lower.contains('production') || lower.contains('manufacturing')) {
+      return Icons.factory;
+    } else if (lower.contains('quality')) {
+      return Icons.verified;
+    } else if (lower.contains('export')) {
+      return Icons.public;
+    } else if (lower.contains('bulk') || lower.contains('order')) {
+      return Icons.inventory;
+    }
+    return Icons.check_circle;
+  }
+
   Widget _buildReviewsTab() {
+    if (_isLoadingReviews) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(32),
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+
+    if (_reviews.isEmpty) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(32),
+          child: Text(
+            'No reviews yet',
+            style: TextStyle(
+              fontFamily: 'Crimson',
+              fontSize: 16,
+              color: Colors.grey,
+            ),
+          ),
+        ),
+      );
+    }
+
     return SingleChildScrollView(
       child: Column(
         children: _reviews.map((review) {
@@ -448,7 +559,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                 Row(
                   children: [
                     Text(
-                      review['name'] as String,
+                      review.userName,
                       style: const TextStyle(
                         fontFamily: 'Crimson',
                         fontWeight: FontWeight.w700,
@@ -459,7 +570,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                     Row(
                       children: [
                         Text(
-                          (review['rating'] as double).toStringAsFixed(1),
+                          review.rating.toStringAsFixed(1),
                           style: const TextStyle(
                             fontFamily: 'Crimson',
                             fontWeight: FontWeight.w700,
@@ -478,7 +589,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  review['comment'] as String,
+                  review.comment,
                   style: const TextStyle(
                     fontFamily: 'Crimson',
                     fontSize: 13,

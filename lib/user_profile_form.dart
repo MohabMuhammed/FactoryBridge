@@ -74,8 +74,12 @@ class _UserProfileFormState extends State<UserProfileForm> {
           : profile.username;
       _descriptionController.text = profile.description ?? '';
       _locationController.text = profile.location ?? '';
-      _selectedCategory = profile.productCategories;
-      _selectedIndustry = profile.industry;
+      _selectedCategory = kCategoryNames.contains(profile.productCategories)
+          ? profile.productCategories
+          : null;
+      _selectedIndustry = _industryOptions.contains(profile.industry)
+          ? profile.industry
+          : null;
       _contactInfoController.text = profile.contactInfo ?? '';
       _productionCapacityController.text = profile.productionCapacity ?? '';
       _certificationsController.text = profile.certifications ?? '';
@@ -446,7 +450,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
         ),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
-          value: value,
+          value: items.contains(value) ? value : null,
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: const TextStyle(color: Color(0xFFB0B0B0), fontSize: 14),
