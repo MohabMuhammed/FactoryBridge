@@ -15,7 +15,7 @@ dependencies:
   http: ^1.6.0
   socket_io_client: ^2.0.3+1 # لازم يكون فيه مسافتين هنا قبل الكلمة
   shared_preferences: ^2.2.0
-  file_picker: ^6.1.0
+  file_picker: ^11.0.2
 
 dev_dependencies:
   flutter_test:

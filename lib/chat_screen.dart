@@ -29,17 +29,22 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   void _connectSocket() {
+    print('Creating socket connection...');
     _socket = IO.io(kSocketUrl, <String, dynamic>{
       'transports': ['websocket'],
       'autoConnect': true,
     });
 
     _socket.onConnect((_) {
+      print('Socket connected');
+      if (!mounted) return;
       setState(() => _isConnected = true);
       _socket.emit('join_room', widget.userId);
     });
 
     _socket.onDisconnect((_) {
+      print('Socket disconnected');
+      if (!mounted) return;
       setState(() => _isConnected = false);
     });
 
@@ -60,6 +65,20 @@ class _ChatScreenState extends State<ChatScreen> {
       setState(() => _isAiTyping = data['typing'] == true);
       if (_isAiTyping) _scrollToBottom();
     });
+
+    // Explicitly connect if not already
+    if (!_socket.connected) {
+      print('Connecting socket...');
+      _socket.connect();
+    }
+
+    // Check if already connected
+    if (_socket.connected) {
+      print('Socket already connected');
+      if (!mounted) return;
+      setState(() => _isConnected = true);
+      _socket.emit('join_room', widget.userId);
+    }
   }
 
   void _sendMessage() {
@@ -68,7 +87,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
     final data = {
       'senderId': widget.userId,
-      'receiverId': 'ai', // ← الفرق الوحيد
+      'receiverId': 'ai',
       'message': text,
     };
 
@@ -90,6 +109,10 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   void dispose() {
+    _socket.off('connect');
+    _socket.off('disconnect');
+    _socket.off('receive_message');
+    _socket.off('ai_typing');
     _socket.dispose();
     _messageController.dispose();
     _scrollController.dispose();
@@ -135,8 +158,7 @@ class _ChatScreenState extends State<ChatScreen> {
         children: [
           Expanded(
             child: Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 15, vertical: 25),
+              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 25),
               decoration: const BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.only(

@@ -90,7 +90,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   Future<void> _pickAttachment() async {
     if (_isSending) return;
 
-    final result = await FilePicker.platform.pickFiles(
+    final result = await FilePicker.pickFiles(
       type: FileType.any,
       allowMultiple: false,
       withReadStream: true,
