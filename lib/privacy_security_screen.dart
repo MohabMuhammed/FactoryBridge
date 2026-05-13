@@ -198,7 +198,10 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                         isLast: true,
                       ),
                     ]),
-                    _buildSectionTitle('Data Protection', Icons.security_rounded),
+                    _buildSectionTitle(
+                      'Data Protection',
+                      Icons.security_rounded,
+                    ),
                     _buildBox([
                       _buildItem(
                         icon: Icons.storage_outlined,
@@ -212,12 +215,16 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                         isLast: true,
                       ),
                     ]),
-                    _buildSectionTitle('Safety', Icons.health_and_safety_outlined),
+                    _buildSectionTitle(
+                      'Safety',
+                      Icons.health_and_safety_outlined,
+                    ),
                     _buildBox([
                       _buildItem(
                         icon: Icons.block_rounded,
                         title: 'Block Users',
-                        subtitle: 'Block users you don\'t want to interact with',
+                        subtitle:
+                            'Block users you don\'t want to interact with',
                         onTap: () {},
                       ),
                       _buildItem(

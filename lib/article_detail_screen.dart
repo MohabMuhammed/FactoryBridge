@@ -128,8 +128,7 @@ class ArticleDetailScreen extends StatelessWidget {
                           onTap: () {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
-                                content:
-                                    Text("We'll work on improving this."),
+                                content: Text("We'll work on improving this."),
                                 duration: Duration(seconds: 2),
                               ),
                             );

@@ -49,8 +49,11 @@ class ArticlesListScreen extends StatelessWidget {
                     color: const Color(0xFFF2F2F2),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(category.icon,
-                      color: AppColors.iconBlue, size: 24),
+                  child: Icon(
+                    category.icon,
+                    color: AppColors.iconBlue,
+                    size: 24,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -130,8 +133,7 @@ class ArticlesListScreen extends StatelessWidget {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) =>
-                              ArticleDetailScreen(article: article),
+                          builder: (_) => ArticleDetailScreen(article: article),
                         ),
                       );
                     },

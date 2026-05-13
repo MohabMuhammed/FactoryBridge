@@ -133,7 +133,11 @@ class ChatApi {
       ..headers.addAll(_multipartHeaders(token))
       ..files.add(
         file.bytes != null
-            ? http.MultipartFile.fromBytes('file', file.bytes!, filename: file.name)
+            ? http.MultipartFile.fromBytes(
+                'file',
+                file.bytes!,
+                filename: file.name,
+              )
             : await http.MultipartFile.fromPath('file', file.path!),
       );
 

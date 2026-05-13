@@ -45,7 +45,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         ),
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: AppColors.primaryBlue))
+          ? const Center(
+              child: CircularProgressIndicator(color: AppColors.primaryBlue),
+            )
           : ValueListenableBuilder<List<FactoryListingModel>>(
               valueListenable: FavoritesManager.instance.favoritesNotifier,
               builder: (context, favorites, child) {
@@ -54,7 +56,11 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: const [
-                        Icon(Icons.favorite_border, size: 64, color: Colors.black38),
+                        Icon(
+                          Icons.favorite_border,
+                          size: 64,
+                          color: Colors.black38,
+                        ),
                         SizedBox(height: 16),
                         Text(
                           'No favorite factories yet.',
@@ -74,12 +80,13 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   padding: const EdgeInsets.all(16),
                   child: GridView.builder(
                     itemCount: favorites.length,
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      crossAxisSpacing: 14,
-                      mainAxisSpacing: 14,
-                      childAspectRatio: 185 / 300,
-                    ),
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          crossAxisSpacing: 14,
+                          mainAxisSpacing: 14,
+                          childAspectRatio: 185 / 300,
+                        ),
                     itemBuilder: (context, index) {
                       final factory = favorites[index];
                       return _buildFavoriteCard(factory);
@@ -118,7 +125,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             Stack(
               children: [
                 ClipRRect(
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(16),
+                  ),
                   child: factory.imageUrl.isEmpty
                       ? Container(
                           height: 145,
@@ -130,18 +139,18 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                           ),
                         )
                       : factory.imageUrl.startsWith('http')
-                          ? Image.network(
-                              factory.imageUrl,
-                              height: 145,
-                              width: double.infinity,
-                              fit: BoxFit.cover,
-                            )
-                          : Image.asset(
-                              factory.imageUrl,
-                              height: 145,
-                              width: double.infinity,
-                              fit: BoxFit.cover,
-                            ),
+                      ? Image.network(
+                          factory.imageUrl,
+                          height: 145,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                        )
+                      : Image.asset(
+                          factory.imageUrl,
+                          height: 145,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                        ),
                 ),
                 Positioned(
                   top: 8,
@@ -205,7 +214,11 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                     children: [
                       Row(
                         children: [
-                          const Icon(Icons.star, color: Color(0xFFFFC107), size: 14),
+                          const Icon(
+                            Icons.star,
+                            color: Color(0xFFFFC107),
+                            size: 14,
+                          ),
                           const SizedBox(width: 4),
                           Text(
                             factory.rating.toStringAsFixed(1),
@@ -219,7 +232,10 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                       ),
                       if (factory.isBestSeller)
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
                             color: AppColors.primaryBlue,
                             borderRadius: BorderRadius.circular(14),
