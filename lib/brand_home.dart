@@ -40,6 +40,21 @@ class CategoryItem {
   const CategoryItem({required this.name, required this.imagePath});
 }
 
+const List<String> kCategoryNames = [
+  'Fabric Materials',
+  'Garment Accessories',
+  'Footwear Materials',
+  'Bag Materials',
+  'Printing Supplies',
+  'Home Materials',
+  'Decor Materials',
+  'Equipments',
+  'Cosmetics',
+  'Handmade Supplies',
+  'Packaging',
+  'Tools',
+];
+
 // ─────────────────────────────────────────────────────────────────────────────
 // SCREEN
 // ─────────────────────────────────────────────────────────────────────────────

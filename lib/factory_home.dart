@@ -485,8 +485,8 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
 
 // ─────────────────────────────────────────────────────────────────────────────
 // SHARED FACTORY NAV BAR
-// Same sliding-bubble style as brand_home, 5 icons:
-// Home · Dashboard · Search · Chat · Menu(Settings)
+// Same sliding-bubble style as brand_home, 4 icons:
+// Home · Dashboard · Chat · Menu(Settings)
 // ─────────────────────────────────────────────────────────────────────────────
 
 class FactoryNavBar extends StatelessWidget {
@@ -498,14 +498,13 @@ class FactoryNavBar extends StatelessWidget {
   static const _assetIcons = [
     'assets/Home Icon.png',
     null, // dashboard — uses Material icon below
-    'assets/Search Icon.png',
     'assets/Chat Icon.png',
     'assets/Menu Icon.png',
   ];
 
   @override
   Widget build(BuildContext context) {
-    const count = 5;
+    const count = 4;
     const bubbleSize = 52.0;
 
     return Padding(
@@ -595,10 +594,8 @@ class FactoryNavBar extends StatelessWidget {
       case 0:
         return Icons.home_outlined;
       case 2:
-        return Icons.search;
-      case 3:
         return Icons.chat_bubble_outline;
-      case 4:
+      case 3:
         return Icons.menu;
       default:
         return Icons.circle;
@@ -618,12 +615,9 @@ class FactoryNavBar extends StatelessWidget {
         );
         break;
       case 2:
-        // TODO: navigate to search screen
-        break;
-      case 3:
         Navigator.pushNamed(context, ChatListScreen.routeName);
         break;
-      case 4:
+      case 3:
         Navigator.pushNamed(context, SettingsScreen.routeName);
         break;
     }

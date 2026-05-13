@@ -23,10 +23,11 @@ class _UserProfileFormState extends State<UserProfileForm> {
   final _businessNameController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _locationController = TextEditingController();
-  final _productCategoriesController = TextEditingController();
+
+  String? _selectedCategory;
 
   // Brand-specific Fields
-  final _industryController = TextEditingController();
+  String? _selectedIndustry;
   final _contactInfoController = TextEditingController();
   File? _logoFile;
 
@@ -40,6 +41,24 @@ class _UserProfileFormState extends State<UserProfileForm> {
   bool _isFactory = false;
   bool _isLoading = false;
   String? _errorMessage;
+
+  static const List<String> _industryOptions = [
+    'Fashion & Apparel',
+    'Textile Manufacturing',
+    'Bag & Accessories',
+    'Footwear & Leather',
+    'Home & Living',
+    'Decor & Furnishings',
+    'Printing & Packaging',
+    'Cosmetics & Beauty',
+    'Handmade & Craft',
+    'Equipment & Machinery',
+    'Sustainable Products',
+    'Retail & Merchandising',
+    'Sportswear & Activewear',
+    'Luxury Goods',
+    'Outdoor & Lifestyle',
+  ];
 
   @override
   void initState() {
@@ -55,8 +74,8 @@ class _UserProfileFormState extends State<UserProfileForm> {
           : profile.username;
       _descriptionController.text = profile.description ?? '';
       _locationController.text = profile.location ?? '';
-      _productCategoriesController.text = profile.productCategories ?? '';
-      _industryController.text = profile.industry ?? '';
+      _selectedCategory = profile.productCategories;
+      _selectedIndustry = profile.industry;
       _contactInfoController.text = profile.contactInfo ?? '';
       _productionCapacityController.text = profile.productionCapacity ?? '';
       _certificationsController.text = profile.certifications ?? '';
@@ -69,8 +88,6 @@ class _UserProfileFormState extends State<UserProfileForm> {
     _businessNameController.dispose();
     _descriptionController.dispose();
     _locationController.dispose();
-    _productCategoriesController.dispose();
-    _industryController.dispose();
     _contactInfoController.dispose();
     _productionCapacityController.dispose();
     _certificationsController.dispose();
@@ -99,12 +116,12 @@ class _UserProfileFormState extends State<UserProfileForm> {
       businessName: _businessNameController.text.trim(),
       location: _locationController.text.trim(),
       description: _descriptionController.text.trim(),
-      productCategories: _productCategoriesController.text.trim(),
+      productCategories: _selectedCategory?.trim() ?? '',
     );
 
     if (_isBrand) {
       UserProfileStore.instance.updateBrandFields(
-        industry: _industryController.text.trim(),
+        industry: _selectedIndustry?.trim() ?? '',
         contactInfo: _contactInfoController.text.trim(),
       );
     } else {
@@ -264,14 +281,20 @@ class _UserProfileFormState extends State<UserProfileForm> {
         ),
         const SizedBox(height: 20),
 
-        // Product Categories Field
-        _buildTextFormField(
-          controller: _productCategoriesController,
-          label: 'Product Categories',
-          hint: 'E.g., Textiles, Electronics, etc.',
+        // Product Category Field
+        _buildDropdownFormField(
+          label: 'Product Category',
+          value: _selectedCategory,
+          hint: 'Select your category',
+          items: kCategoryNames,
+          onChanged: (value) {
+            setState(() {
+              _selectedCategory = value;
+            });
+          },
           validator: (value) {
             if (value == null || value.isEmpty) {
-              return 'Product categories are required';
+              return 'Product category is required';
             }
             return null;
           },
@@ -285,10 +308,16 @@ class _UserProfileFormState extends State<UserProfileForm> {
     return Column(
       children: [
         // Industry Field
-        _buildTextFormField(
-          controller: _industryController,
+        _buildDropdownFormField(
           label: 'Industry',
-          hint: 'E.g., Fashion, Technology, etc.',
+          value: _selectedIndustry,
+          hint: 'Select your industry',
+          items: _industryOptions,
+          onChanged: (value) {
+            setState(() {
+              _selectedIndustry = value;
+            });
+          },
           validator: (value) {
             if (value == null || value.isEmpty) {
               return 'Industry is required';
@@ -392,6 +421,74 @@ class _UserProfileFormState extends State<UserProfileForm> {
               : '${_mediaFiles.length} file(s) selected',
         ),
         const SizedBox(height: 20),
+      ],
+    );
+  }
+
+  Widget _buildDropdownFormField({
+    required String label,
+    required String? value,
+    required List<String> items,
+    required String hint,
+    required void Function(String?) onChanged,
+    String? Function(String?)? validator,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            color: AppColors.labelGray,
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<String>(
+          value: value,
+          decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: const TextStyle(color: Color(0xFFB0B0B0), fontSize: 14),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(
+                color: AppColors.borderGray,
+                width: 1.5,
+              ),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(
+                color: AppColors.buttonBlue,
+                width: 2,
+              ),
+            ),
+            errorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Colors.red, width: 1.5),
+            ),
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 18,
+            ),
+          ),
+          validator: validator,
+          onChanged: onChanged,
+          items: items
+              .map(
+                (item) => DropdownMenuItem(
+                  value: item,
+                  child: Text(
+                    item,
+                    style: const TextStyle(color: Colors.black87, fontSize: 14),
+                  ),
+                ),
+              )
+              .toList(),
+        ),
       ],
     );
   }

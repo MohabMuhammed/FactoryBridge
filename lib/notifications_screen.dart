@@ -28,6 +28,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   Future<void> _loadNotifications() async {
     try {
+      if (!mounted) return;
       setState(() {
         _isLoading = true;
         _error = null;
@@ -37,11 +38,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       const String? token = null; // Replace with actual token
 
       final notifications = await NotificationsApi.fetchNotifications(token);
+      if (!mounted) return;
       setState(() {
         _notifications = notifications;
         _isLoading = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _error = e.toString();
         _isLoading = false;
@@ -59,6 +62,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       const String? token = null; // Replace with actual token
 
       await NotificationsApi.markAsRead(notificationId, token);
+      if (!mounted) return;
 
       setState(() {
         final index = _notifications.indexWhere((n) => n.id == notificationId);
@@ -89,17 +93,22 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       const String? token = null; // Replace with actual token
 
       await NotificationsApi.markAllAsRead(token);
+      if (!mounted) return;
 
       setState(() {
-        _notifications = _notifications.map((notification) => NotificationModel(
-          id: notification.id,
-          title: notification.title,
-          message: notification.message,
-          createdAt: notification.createdAt,
-          isRead: true,
-          type: notification.type,
-          data: notification.data,
-        )).toList();
+        _notifications = _notifications
+            .map(
+              (notification) => NotificationModel(
+                id: notification.id,
+                title: notification.title,
+                message: notification.message,
+                createdAt: notification.createdAt,
+                isRead: true,
+                type: notification.type,
+                data: notification.data,
+              ),
+            )
+            .toList();
       });
     } catch (e) {
       if (mounted) {
@@ -116,6 +125,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       const String? token = null; // Replace with actual token
 
       await NotificationsApi.deleteNotification(notificationId, token);
+      if (!mounted) return;
 
       setState(() {
         _notifications.removeWhere((n) => n.id == notificationId);
@@ -235,9 +245,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   Widget _buildContent() {
     if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(),
-      );
+      return const Center(child: CircularProgressIndicator());
     }
 
     if (_error != null) {
@@ -245,26 +253,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
-              Icons.error_outline,
-              size: 48,
-              color: Colors.grey,
-            ),
+            const Icon(Icons.error_outline, size: 48, color: Colors.grey),
             const SizedBox(height: 16),
             Text(
               'Failed to load notifications',
-              style: TextStyle(
-                color: Colors.grey[600],
-                fontSize: 16,
-              ),
+              style: TextStyle(color: Colors.grey[600], fontSize: 16),
             ),
             const SizedBox(height: 8),
             Text(
               _error!,
-              style: TextStyle(
-                color: Colors.grey[500],
-                fontSize: 12,
-              ),
+              style: TextStyle(color: Colors.grey[500], fontSize: 12),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
@@ -282,11 +280,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.notifications_none,
-              size: 64,
-              color: Colors.grey[400],
-            ),
+            Icon(Icons.notifications_none, size: 64, color: Colors.grey[400]),
             const SizedBox(height: 16),
             Text(
               'No notifications yet',
@@ -299,10 +293,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             const SizedBox(height: 8),
             Text(
               'You\'ll see updates here when there\'s something new',
-              style: TextStyle(
-                color: Colors.grey[500],
-                fontSize: 14,
-              ),
+              style: TextStyle(color: Colors.grey[500], fontSize: 14),
               textAlign: TextAlign.center,
             ),
           ],
@@ -334,10 +325,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           color: Colors.red[400],
           borderRadius: BorderRadius.circular(12),
         ),
-        child: const Icon(
-          Icons.delete,
-          color: Colors.white,
-        ),
+        child: const Icon(Icons.delete, color: Colors.white),
       ),
       onDismissed: (direction) => _deleteNotification(notification.id),
       child: Container(
@@ -347,7 +335,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           color: notification.isRead ? Colors.white : AppColors.lightBackground,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: notification.isRead ? Colors.grey[200]! : AppColors.buttonBlue.withValues(alpha: 0.3),
+            color: notification.isRead
+                ? Colors.grey[200]!
+                : AppColors.buttonBlue.withValues(alpha: 0.3),
           ),
         ),
         child: InkWell(
@@ -388,7 +378,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           child: Text(
                             notification.title,
                             style: TextStyle(
-                              fontWeight: notification.isRead ? FontWeight.w500 : FontWeight.w600,
+                              fontWeight: notification.isRead
+                                  ? FontWeight.w500
+                                  : FontWeight.w600,
                               fontSize: 16,
                               color: const Color(0xFF2D3142),
                             ),
