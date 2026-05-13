@@ -20,7 +20,6 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ── Back button ──
             Padding(
               padding: const EdgeInsets.only(left: 16, top: 12),
               child: GestureDetector(
@@ -41,8 +40,6 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
               ),
             ),
             const SizedBox(height: 16),
-
-            // ── Hero Header ──
             Container(
               margin: const EdgeInsets.symmetric(horizontal: 20),
               padding: const EdgeInsets.all(20),
@@ -109,15 +106,12 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
               ),
             ),
             const SizedBox(height: 20),
-
-            // ── Scrollable content ──
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.only(bottom: 24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // ── Account Security ──
                     _buildSectionTitle('Account Security', Icons.lock_rounded),
                     _buildBox([
                       _buildItem(
@@ -139,16 +133,40 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                         onTap: () {},
                       ),
                       _buildItem(
-                        icon: Icons.logout_rounded,
-                        title: 'Logout from All Devices',
-                        subtitle: 'Sign out from all devices',
-                        onTap: () {},
+                        icon: Icons.delete_forever_rounded,
+                        title: 'Delete Account',
+                        subtitle: 'Permanently delete your account',
+                        onTap: () {
+                          showDialog(
+                            context: context,
+                            builder: (context) => AlertDialog(
+                              title: const Text('Delete Account'),
+                              content: const Text(
+                                'Are you sure you want to permanently delete your account? This action cannot be undone.',
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(context),
+                                  child: const Text('Cancel'),
+                                ),
+                                ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.red,
+                                  ),
+                                  onPressed: () => Navigator.pop(context),
+                                  child: const Text(
+                                    'Delete',
+                                    style: TextStyle(color: Colors.white),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
                         isLast: true,
                         isDanger: true,
                       ),
                     ]),
-
-                    // ── Privacy ──
                     _buildSectionTitle('Privacy', Icons.visibility_outlined),
                     _buildBox([
                       _buildItem(
@@ -180,12 +198,7 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                         isLast: true,
                       ),
                     ]),
-
-                    // ── Data Protection ──
-                    _buildSectionTitle(
-                      'Data Protection',
-                      Icons.security_rounded,
-                    ),
+                    _buildSectionTitle('Data Protection', Icons.security_rounded),
                     _buildBox([
                       _buildItem(
                         icon: Icons.storage_outlined,
@@ -199,18 +212,12 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                         isLast: true,
                       ),
                     ]),
-
-                    // ── Safety ──
-                    _buildSectionTitle(
-                      'Safety',
-                      Icons.health_and_safety_outlined,
-                    ),
+                    _buildSectionTitle('Safety', Icons.health_and_safety_outlined),
                     _buildBox([
                       _buildItem(
                         icon: Icons.block_rounded,
                         title: 'Block Users',
-                        subtitle:
-                            'Block users you don\'t want to interact with',
+                        subtitle: 'Block users you don\'t want to interact with',
                         onTap: () {},
                       ),
                       _buildItem(
@@ -221,8 +228,6 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                         isLast: true,
                       ),
                     ]),
-
-                    // ── Legal ──
                     _buildSectionTitle('Legal', Icons.gavel_rounded),
                     _buildBox([
                       _buildItem(
@@ -249,7 +254,6 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
     );
   }
 
-  // ── Section Title with icon ──
   Widget _buildSectionTitle(String title, IconData icon) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
@@ -272,7 +276,6 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
     );
   }
 
-  // ── White card box ──
   Widget _buildBox(List<Widget> children) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -293,7 +296,6 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
     );
   }
 
-  // ── Row item ──
   Widget _buildItem({
     required IconData icon,
     required String title,
@@ -344,7 +346,7 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                       const SizedBox(height: 2),
                       Text(
                         subtitle,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontFamily: 'Crimson',
                           fontSize: 12,
                           color: Colors.black45,
@@ -357,7 +359,7 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                 if (trailing != null)
                   trailing
                 else if (onTap != null)
-                  Icon(
+                  const Icon(
                     Icons.arrow_forward_ios_rounded,
                     size: 14,
                     color: Colors.black26,
@@ -379,7 +381,6 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
     );
   }
 
-  // ── Green/colored badge ──
   Widget _buildBadge(String label, Color color, {IconData? icon}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -409,7 +410,6 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
     );
   }
 
-  // ── Grey chip for "Everyone" ──
   Widget _buildChip(String label) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
