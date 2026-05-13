@@ -174,6 +174,10 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
     }
   }
 
+  Future<void> _refreshBrandHomeData() async {
+    await Future.wait([_fetchRecommended(), _fetchTopDeals()]);
+  }
+
   // ─────────────────────────────────────────────────────────────────────────
 
   static const _categories = [
@@ -304,42 +308,44 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                 children: [
                   _buildTopBar(),
                   Expanded(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.only(bottom: 140),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SizedBox(height: 14),
-                          _buildSearchBar(),
-                          const SizedBox(height: 18),
-                          if (_isSearching) ...[
-                            _buildSearchResultsSection(),
-                          ] else ...[
-                            _buildPromoBanner(),
-                            const SizedBox(height: 20),
-                            _buildCategoriesSection(),
-                            const SizedBox(height: 20),
-                            _buildSectionHeader('Recommend For You'),
-                            const SizedBox(height: 12),
-                            // ✅ Recommended من الـ API
-                            _buildHorizontalCardsOrState(
-                              isLoading: _isLoadingRecommended,
-                              error: _recommendedError,
-                              list: _recommendedFactories,
-                              onRetry: _fetchRecommended,
-                            ),
-                            const SizedBox(height: 20),
-                            _buildSectionHeader('Top deals'),
-                            const SizedBox(height: 12),
-                            // ✅ Top Deals من الـ API
-                            _buildHorizontalCardsOrState(
-                              isLoading: _isLoadingTopDeals,
-                              error: _topDealsError,
-                              list: _topDeals,
-                              onRetry: _fetchTopDeals,
-                            ),
+                    child: RefreshIndicator(
+                      onRefresh: _refreshBrandHomeData,
+                      child: SingleChildScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.only(bottom: 140),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SizedBox(height: 14),
+                            _buildSearchBar(),
+                            const SizedBox(height: 18),
+                            if (_isSearching) ...[
+                              _buildSearchResultsSection(),
+                            ] else ...[
+                              _buildPromoBanner(),
+                              const SizedBox(height: 20),
+                              _buildCategoriesSection(),
+                              const SizedBox(height: 20),
+                              _buildSectionHeader('Recommend For You'),
+                              const SizedBox(height: 12),
+                              _buildHorizontalCardsOrState(
+                                isLoading: _isLoadingRecommended,
+                                error: _recommendedError,
+                                list: _recommendedFactories,
+                                onRetry: _fetchRecommended,
+                              ),
+                              const SizedBox(height: 20),
+                              _buildSectionHeader('Top deals'),
+                              const SizedBox(height: 12),
+                              _buildHorizontalCardsOrState(
+                                isLoading: _isLoadingTopDeals,
+                                error: _topDealsError,
+                                list: _topDeals,
+                                onRetry: _fetchTopDeals,
+                              ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
                   ),
