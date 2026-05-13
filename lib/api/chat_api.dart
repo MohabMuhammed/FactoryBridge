@@ -21,12 +21,16 @@ class ChatApi {
     return headers;
   }
 
+  // ✅ عمل chatId من userId بتاعك + userId بتاع الطرف التاني
+  static String makeChatId(String myId, String otherId) {
+    final ids = [myId, otherId]..sort();
+    return '${ids[0]}_${ids[1]}';
+  }
+
   static Future<List<ChatConversationModel>> fetchConversations(
     String? token,
   ) async {
-    if (token == null || token.isEmpty) {
-      return [];
-    }
+    if (token == null || token.isEmpty) return [];
 
     final url = apiUri('chats');
     final response = await http.get(url, headers: _headers(token));
@@ -45,13 +49,12 @@ class ChatApi {
         .toList();
   }
 
+  // ✅ تم التصحيح: بيكال chats/$chatId/messages
   static Future<List<ChatMessageModel>> fetchMessages(
     String chatId,
     String? token,
   ) async {
-    if (token == null || token.isEmpty) {
-      return [];
-    }
+    if (token == null || token.isEmpty) return [];
 
     final url = apiUri('chats/$chatId/messages');
     final response = await http.get(url, headers: _headers(token));
@@ -70,33 +73,50 @@ class ChatApi {
         .toList();
   }
 
+  // ✅ مفيش startConversation في الـ backend
+  // المحادثة بتبدأ أوتوماتيك مع أول رسالة
+  // الفانكشن دي دلوقتي بتعمل ChatConversationModel محلياً من غير API call
+  static ChatConversationModel startConversationLocally({
+    required String myId,
+    required String otherId,
+    required String otherName,
+    required String otherImageUrl,
+  }) {
+    final chatId = makeChatId(myId, otherId);
+    return ChatConversationModel.fromJson({
+      'id': chatId,
+      'title': otherName,
+      'participantName': otherName,
+      'participantImageUrl': otherImageUrl,
+      'lastMessage': '',
+      'lastUpdated': DateTime.now().toIso8601String(),
+      'unreadCount': 0,
+    });
+  }
+
+  // ✅ تم التصحيح: بيبعت 'message' مش 'content'
   static Future<ChatMessageModel> sendMessage(
     String chatId,
-    String message,
+    String content,
     String? token,
   ) async {
-    if (token == null || token.isEmpty) {
-      throw Exception('Unauthorized');
-    }
+    if (token == null || token.isEmpty) throw Exception('Unauthorized');
 
     final url = apiUri('chats/$chatId/messages');
     final response = await http.post(
       url,
       headers: _headers(token),
-      body: jsonEncode({'message': message}),
+      body: jsonEncode({'message': content}), // ✅ 'message' مش 'content'
     );
+
     if (response.statusCode != 200 && response.statusCode != 201) {
       throw Exception('Failed to send message: ${response.statusCode}');
     }
 
     final body = jsonDecode(response.body);
     final data = body is Map<String, dynamic>
-        ? (body['data'] as Map<String, dynamic>?)
-        : null;
-
-    if (data == null) {
-      throw Exception('Invalid message response');
-    }
+        ? (body['data'] as Map<String, dynamic>?) ?? {}
+        : <String, dynamic>{};
 
     return ChatMessageModel.fromJson(data);
   }
@@ -106,43 +126,28 @@ class ChatApi {
     PlatformFile file,
     String? token,
   ) async {
-    if (token == null || token.isEmpty) {
-      throw Exception('Unauthorized');
-    }
-
-    if (file.path == null || file.path!.isEmpty) {
-      throw Exception('Attachment path unavailable');
-    }
+    if (token == null || token.isEmpty) throw Exception('Unauthorized');
 
     final url = apiUri('chats/$chatId/attachments');
     final request = http.MultipartRequest('POST', url)
-      ..headers.addAll(_multipartHeaders(token));
-
-    request.files.add(
-      await http.MultipartFile.fromPath(
-        'file',
-        file.path!,
-        filename: file.name,
-      ),
-    );
-
-    final streamedResponse = await request.send();
-    final responseBody = await streamedResponse.stream.bytesToString();
-    if (streamedResponse.statusCode != 200 &&
-        streamedResponse.statusCode != 201) {
-      throw Exception(
-        'Failed to send attachment: ${streamedResponse.statusCode}',
+      ..headers.addAll(_multipartHeaders(token))
+      ..files.add(
+        file.bytes != null
+            ? http.MultipartFile.fromBytes('file', file.bytes!, filename: file.name)
+            : await http.MultipartFile.fromPath('file', file.path!),
       );
+
+    final streamed = await request.send();
+    final response = await http.Response.fromStream(streamed);
+
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      throw Exception('Failed to send attachment: ${response.statusCode}');
     }
 
-    final body = jsonDecode(responseBody);
+    final body = jsonDecode(response.body);
     final data = body is Map<String, dynamic>
-        ? (body['data'] as Map<String, dynamic>?)
-        : null;
-
-    if (data == null) {
-      throw Exception('Invalid attachment response');
-    }
+        ? (body['data'] as Map<String, dynamic>?) ?? {}
+        : <String, dynamic>{};
 
     return ChatMessageModel.fromJson(data);
   }

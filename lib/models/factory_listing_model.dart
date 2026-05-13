@@ -2,50 +2,58 @@ class FactoryListingModel {
   final String id;
   final String factoryName;
   final String description;
-  final String imageUrl;
+  final String location;
+  final String productCategories;
+  final String imageUrl; // أول صورة من الـ media array
   final double rating;
   final bool isBestSeller;
-  bool isFavorite;
+  final bool isTopDeal;
 
   FactoryListingModel({
     required this.id,
     required this.factoryName,
     required this.description,
+    this.location = '',
+    this.productCategories = '',
     required this.imageUrl,
-    required this.rating,
+    this.rating = 0.0,
     this.isBestSeller = false,
-    this.isFavorite = false,
+    this.isTopDeal = false,
   });
 
+  // ✅ بيتحول من JSON الجاي من الـ Backend
   factory FactoryListingModel.fromJson(Map<String, dynamic> json) {
+    // جيب أول صورة من الـ media array لو موجودة
+    final media = json['media'];
+    String imageUrl = '';
+    if (media != null && media is List && media.isNotEmpty) {
+      imageUrl = media[0].toString();
+    }
+
     return FactoryListingModel(
-      id: json['id'] as String? ?? json['_id'] as String? ?? '',
-      factoryName:
-          json['name'] as String? ??
-          json['factoryName'] as String? ??
-          'FactoryName',
-      description:
-          json['description'] as String? ?? 'Description not available',
-      imageUrl:
-          json['imageUrl'] as String? ?? json['image_url'] as String? ?? '',
-      rating: (json['rating'] is num
-          ? (json['rating'] as num).toDouble()
-          : 0.0),
-      isBestSeller: json['isBestSeller'] as bool? ?? false,
-      isFavorite: json['isFavorite'] as bool? ?? false,
+      id: json['_id']?.toString() ?? '',
+      factoryName: json['factoryName'] ?? '',
+      description: json['description'] ?? '',
+      location: json['location'] ?? '',
+      productCategories: json['productCategories'] ?? '',
+      imageUrl: imageUrl,
+      rating: (json['rating'] ?? 0.0).toDouble(),
+      isBestSeller: json['isBestSeller'] ?? false,
+      isTopDeal: json['isTopDeal'] ?? false,
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
-      'id': id,
+      '_id': id,
       'factoryName': factoryName,
-      'name': factoryName,
       'description': description,
+      'location': location,
+      'productCategories': productCategories,
       'imageUrl': imageUrl,
       'rating': rating,
       'isBestSeller': isBestSeller,
-      'isFavorite': isFavorite,
+      'isTopDeal': isTopDeal,
     };
   }
 }

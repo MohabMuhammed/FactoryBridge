@@ -82,11 +82,16 @@ class UserProfileStore {
   static final UserProfileStore instance = UserProfileStore._();
   UserProfileData? current;
   String? authToken;
+  String? userId; // ✅ أضفنا userId
 
   bool get isAuthenticated => authToken != null && authToken!.isNotEmpty;
 
   void setAuthToken(String? token) {
     authToken = token;
+  }
+
+  void setUserId(String? id) {
+    userId = id;
   }
 
   void initialize({

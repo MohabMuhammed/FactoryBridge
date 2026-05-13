@@ -4,12 +4,8 @@ import 'favorites_manager.dart';
 import 'models/factory_listing_model.dart';
 import 'chat_conversation_screen.dart';
 import 'models/chat_models.dart';
-// import 'api/factory_api.dart';
-// import 'profile_data_store.dart';
-
-// ─────────────────────────────────────────────────────────────────────────────
-// FACTORY VIEW SCREEN — Separate page for factory details
-// ─────────────────────────────────────────────────────────────────────────────
+import 'api/chat_api.dart';
+import 'profile_data_store.dart';
 
 class FactoryViewScreen extends StatefulWidget {
   static const routeName = '/factory-view';
@@ -33,12 +29,6 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
     });
   }
 
-  // TODO: Uncomment when database is ready
-  // bool _isLoading = true;
-  // String? _errorMessage;
-  // FactoryDetailModel? _factoryDetails;
-  // List<ReviewModel> _reviews = [];
-
   final List<Map<String, dynamic>> _reviews = [
     {
       'name': 'Lina F.',
@@ -60,72 +50,8 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
     },
   ];
 
-  // @override
-  // void initState() {
-  //   super.initState();
-  //   _loadFactoryData();
-  // }
-
-  // TODO: Uncomment and use this when database is ready
-  // Future<void> _loadFactoryData() async {
-  //   setState(() {
-  //     _isLoading = true;
-  //     _errorMessage = null;
-  //   });
-
-  //   try {
-  //     final token = UserProfileStore.instance.authToken;
-  //     final results = await Future.wait([
-  //       FactoryApi.fetchFactoryDetails(widget.factory.id, token),
-  //       FactoryApi.fetchFactoryReviews(widget.factory.id, token),
-  //     ]);
-
-  //     setState(() {
-  //       _factoryDetails = results[0] as FactoryDetailModel?;
-  //       _reviews = results[1] as List<ReviewModel>;
-  //       _isLoading = false;
-  //     });
-  //   } catch (e) {
-  //     setState(() {
-  //       _errorMessage = 'Failed to load factory data: $e';
-  //       _isLoading = false;
-  //     });
-  //   }
-  // }
-
   @override
   Widget build(BuildContext context) {
-    // TODO: Uncomment loading/error handling when database is ready
-    // if (_isLoading) {
-    //   return Scaffold(
-    //     backgroundColor: AppColors.lightBackground,
-    //     body: const Center(child: CircularProgressIndicator()),
-    //   );
-    // }
-
-    // if (_errorMessage != null) {
-    //   return Scaffold(
-    //     backgroundColor: AppColors.lightBackground,
-    //     body: Center(
-    //       child: Column(
-    //         mainAxisAlignment: MainAxisAlignment.center,
-    //         children: [
-    //           Text(
-    //             _errorMessage!,
-    //             style: const TextStyle(color: Colors.red),
-    //             textAlign: TextAlign.center,
-    //           ),
-    //           const SizedBox(height: 16),
-    //           ElevatedButton(
-    //             onPressed: _loadFactoryData,
-    //             child: const Text('Retry'),
-    //           ),
-    //         ],
-    //       ),
-    //     ),
-    //   );
-    // }
-
     return Scaffold(
       backgroundColor: AppColors.lightBackground,
       body: SafeArea(
@@ -294,23 +220,21 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
               icon: Icons.chat_bubble,
               label: 'Contact',
               color: AppColors.primaryBlue,
-              onPressed: () {
-                // Create or find conversation with this factory
-                final conversation = ChatConversationModel(
-                  id: 'chat_${widget.factory.id}', // Mock ID - in real app, get from backend
-                  participantName: widget.factory.factoryName,
-                  title: 'Chat with ${widget.factory.factoryName}',
-                  lastMessage: '',
-                  lastUpdated: DateTime.now(),
-                  unreadCount: 0,
-                  participantImageUrl: widget.factory.imageUrl,
-                );
-                Navigator.pushNamed(
-                  context,
-                  ChatConversationScreen.routeName,
-                  arguments: conversation,
-                );
-              },
+             // ✅ وحطها
+onPressed: () {
+  final myId = UserProfileStore.instance.userId ?? '';
+  final conversation = ChatApi.startConversationLocally(
+    myId: myId,
+    otherId: widget.factory.id,
+    otherName: widget.factory.factoryName,
+    otherImageUrl: widget.factory.imageUrl,
+  );
+  Navigator.pushNamed(
+    context,
+    ChatConversationScreen.routeName,
+    arguments: conversation,
+  );
+},
             ),
           ),
           const SizedBox(width: 12),

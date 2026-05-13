@@ -68,6 +68,9 @@ class _LoginScreenState extends State<LoginScreen> {
         }
 
         UserProfileStore.instance.setAuthToken(token);
+        UserProfileStore.instance.setUserId(
+  data['_id']?.toString() ?? data['id']?.toString()
+);
 
         final backendProfile = await UserProfileApi.fetchProfile(
           userRole,
