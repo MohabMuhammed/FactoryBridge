@@ -8,9 +8,7 @@ import 'profile_data_store.dart';
 
 class NotificationsScreen extends StatefulWidget {
   static const routeName = '/notifications';
-
-  const NotificationsScreen({super.key});
-
+const NotificationsScreen({super.key});
   @override
   State<NotificationsScreen> createState() => _NotificationsScreenState();
 }

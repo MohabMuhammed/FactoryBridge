@@ -4,10 +4,8 @@ import 'factory_dashboard.dart';
 import 'settings_screen.dart';
 import 'notifications_screen.dart';
 import 'chat_list_screen.dart';
-
-// ─────────────────────────────────────────────────────────────────────────────
-// MODELS
-// ─────────────────────────────────────────────────────────────────────────────
+import 'api/notifications_api.dart';
+import 'profile_data_store.dart';
 
 class ProductionJobModel {
   final String orderNumber;
@@ -20,10 +18,6 @@ class ProductionJobModel {
   });
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// FACTORY HOME SCREEN — Overview
-// ─────────────────────────────────────────────────────────────────────────────
-
 class FactoryHomeScreen extends StatefulWidget {
   static const routeName = '/factory-home';
   const FactoryHomeScreen({super.key});
@@ -32,7 +26,6 @@ class FactoryHomeScreen extends StatefulWidget {
 }
 
 class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
-  // TODO: replace all with API call — GET /factory/overview
   final double _revenue = 46000;
   final double _rating = 4.3;
   final int _incomingRequests = 5;
@@ -41,18 +34,28 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
   final int _totalCapacityUnits = 50000;
   final int _availableUnits = 66;
 
+  // ✅ جديد
+  int _unreadCount = 0;
+
   final List<ProductionJobModel> _recentJobs = const [
-    ProductionJobModel(
-      orderNumber: '123456',
-      progressPercent: 38,
-      dueDate: '10/5/2026',
-    ),
-    ProductionJobModel(
-      orderNumber: '123457',
-      progressPercent: 72,
-      dueDate: '15/5/2026',
-    ),
+    ProductionJobModel(orderNumber: '123456', progressPercent: 38, dueDate: '10/5/2026'),
+    ProductionJobModel(orderNumber: '123457', progressPercent: 72, dueDate: '15/5/2026'),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUnreadCount(); // ✅ جديد
+  }
+
+  // ✅ جديد
+  Future<void> _loadUnreadCount() async {
+    try {
+      final token = UserProfileStore.instance.authToken;
+      final count = await NotificationsApi.getUnreadCount(token);
+      if (mounted) setState(() => _unreadCount = count);
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -111,7 +114,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
     );
   }
 
-  // ── App Bar ──
+  // ✅ _buildAppBar معدّل بالـ badge
   Widget _buildAppBar() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -129,22 +132,44 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
             ),
           ),
           const Spacer(),
-          IconButton(
-            icon: const Icon(
-              Icons.notifications_none,
-              size: 26,
-              color: Colors.black87,
-            ),
-            onPressed: () {
-              Navigator.pushNamed(context, NotificationsScreen.routeName);
-            },
+          Stack(
+            children: [
+              IconButton(
+                icon: const Icon(Icons.notifications_none, size: 26, color: Colors.black87),
+                onPressed: () async {
+                  await Navigator.pushNamed(context, NotificationsScreen.routeName);
+                  _loadUnreadCount(); // ✅ يتحدث لما يرجع
+                },
+              ),
+              if (_unreadCount > 0)
+                Positioned(
+                  right: 6,
+                  top: 6,
+                  child: Container(
+                    padding: const EdgeInsets.all(2),
+                    decoration: const BoxDecoration(
+                      color: Colors.red,
+                      shape: BoxShape.circle,
+                    ),
+                    constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                    child: Text(
+                      '$_unreadCount',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+            ],
           ),
         ],
       ),
     );
   }
 
-  // ── Revenue + Rating ──
   Widget _buildTopStatsRow() {
     return Row(
       children: [
@@ -160,11 +185,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
                 color: Color(0xFF2E7D32),
               ),
             ),
-            trailing: const Icon(
-              Icons.monetization_on,
-              size: 36,
-              color: Color(0xFF2E7D32),
-            ),
+            trailing: const Icon(Icons.monetization_on, size: 36, color: Color(0xFF2E7D32)),
           ),
         ),
         const SizedBox(width: 12),
@@ -180,11 +201,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
                 color: Colors.black87,
               ),
             ),
-            trailing: const Icon(
-              Icons.star,
-              size: 36,
-              color: Color(0xFFFFC107),
-            ),
+            trailing: const Icon(Icons.star, size: 36, color: Color(0xFFFFC107)),
           ),
         ),
       ],
@@ -205,26 +222,16 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontFamily: 'Crimson',
-              fontWeight: FontWeight.w700,
-              fontSize: 15,
-              color: Colors.black87,
-            ),
-          ),
+          Text(title,
+              style: const TextStyle(
+                  fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 15, color: Colors.black87)),
           const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [valueWidget, trailing],
-          ),
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [valueWidget, trailing]),
         ],
       ),
     );
   }
 
-  // ── Large stat card ──
   Widget _buildStatCard({
     required String title,
     required String value,
@@ -234,35 +241,20 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppColors.lightBlue,
-        borderRadius: BorderRadius.circular(16),
-      ),
+      decoration: BoxDecoration(color: AppColors.lightBlue, borderRadius: BorderRadius.circular(16)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontFamily: 'Crimson',
-              fontWeight: FontWeight.w700,
-              fontSize: 17,
-              color: Colors.black87,
-            ),
-          ),
+          Text(title,
+              style: const TextStyle(
+                  fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 17, color: Colors.black87)),
           const SizedBox(height: 16),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                value,
-                style: const TextStyle(
-                  fontFamily: 'Crimson',
-                  fontWeight: FontWeight.w700,
-                  fontSize: 36,
-                  color: Colors.black87,
-                ),
-              ),
+              Text(value,
+                  style: const TextStyle(
+                      fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 36, color: Colors.black87)),
               Icon(icon, size: 42, color: iconColor),
             ],
           ),
@@ -271,49 +263,27 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
     );
   }
 
-  // ── Capacity overview ──
   Widget _buildCapacityCard() {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppColors.lightBlue,
-        borderRadius: BorderRadius.circular(16),
-      ),
+      decoration: BoxDecoration(color: AppColors.lightBlue, borderRadius: BorderRadius.circular(16)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Capacity overview',
-            style: TextStyle(
-              fontFamily: 'Crimson',
-              fontWeight: FontWeight.w700,
-              fontSize: 17,
-              color: Colors.black87,
-            ),
-          ),
+          const Text('Capacity overview',
+              style: TextStyle(
+                  fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 17, color: Colors.black87)),
           const SizedBox(height: 14),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Current capacity',
-                style: TextStyle(
-                  fontFamily: 'Crimson',
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
-                  color: Colors.black87,
-                ),
-              ),
-              Text(
-                '$_capacityPercent%',
-                style: const TextStyle(
-                  fontFamily: 'Crimson',
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
-                  color: Colors.black87,
-                ),
-              ),
+              const Text('Current capacity',
+                  style: TextStyle(
+                      fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 13, color: Colors.black87)),
+              Text('$_capacityPercent%',
+                  style: const TextStyle(
+                      fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 13, color: Colors.black87)),
             ],
           ),
           const SizedBox(height: 8),
@@ -330,50 +300,20 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Capacity',
-                    style: TextStyle(
-                      fontFamily: 'Crimson',
-                      fontSize: 12,
-                      color: Colors.black54,
-                    ),
-                  ),
-                  Text(
-                    '${_fmt(_totalCapacityUnits.toDouble())} Units',
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('Capacity',
+                    style: TextStyle(fontFamily: 'Crimson', fontSize: 12, color: Colors.black54)),
+                Text('${_fmt(_totalCapacityUnits.toDouble())} Units',
                     style: const TextStyle(
-                      fontFamily: 'Crimson',
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
-                      color: Colors.black87,
-                    ),
-                  ),
-                ],
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  const Text(
-                    'Available',
-                    style: TextStyle(
-                      fontFamily: 'Crimson',
-                      fontSize: 12,
-                      color: Colors.black54,
-                    ),
-                  ),
-                  Text(
-                    '$_availableUnits Units',
+                        fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 14, color: Colors.black87)),
+              ]),
+              Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                const Text('Available',
+                    style: TextStyle(fontFamily: 'Crimson', fontSize: 12, color: Colors.black54)),
+                Text('$_availableUnits Units',
                     style: const TextStyle(
-                      fontFamily: 'Crimson',
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
-                      color: Color(0xFF2E7D32),
-                    ),
-                  ),
-                ],
-              ),
+                        fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFF2E7D32))),
+              ]),
             ],
           ),
         ],
@@ -381,99 +321,55 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
     );
   }
 
-  // ── Recent production jobs ──
   Widget _buildRecentJobsCard() {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppColors.lightBlue,
-        borderRadius: BorderRadius.circular(16),
-      ),
+      decoration: BoxDecoration(color: AppColors.lightBlue, borderRadius: BorderRadius.circular(16)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Recent production jobs',
-            style: TextStyle(
-              fontFamily: 'Crimson',
-              fontWeight: FontWeight.w700,
-              fontSize: 17,
-              color: Colors.black87,
-            ),
-          ),
-          const Text(
-            'Current manufacturing orders',
-            style: TextStyle(
-              fontFamily: 'Crimson',
-              fontSize: 12,
-              color: Colors.black54,
-            ),
-          ),
+          const Text('Recent production jobs',
+              style: TextStyle(
+                  fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 17, color: Colors.black87)),
+          const Text('Current manufacturing orders',
+              style: TextStyle(fontFamily: 'Crimson', fontSize: 12, color: Colors.black54)),
           const SizedBox(height: 14),
-          ..._recentJobs.map(
-            (job) => Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Order #${job.orderNumber}',
-                        style: const TextStyle(
-                          fontFamily: 'Crimson',
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
-                          color: Colors.black87,
+          ..._recentJobs.map((job) => Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('Order #${job.orderNumber}',
+                            style: const TextStyle(
+                                fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 14, color: Colors.black87)),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+                          child: Text('${job.progressPercent}% Complete',
+                              style: const TextStyle(fontFamily: 'Crimson', fontSize: 11, color: Colors.black87)),
                         ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          '${job.progressPercent}% Complete',
-                          style: const TextStyle(
-                            fontFamily: 'Crimson',
-                            fontSize: 11,
-                            color: Colors.black87,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
-                    child: LinearProgressIndicator(
-                      value: job.progressPercent / 100.0,
-                      minHeight: 6,
-                      backgroundColor: Colors.white.withValues(alpha: 0.5),
-                      valueColor: const AlwaysStoppedAnimation<Color>(
-                        Colors.black54,
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: LinearProgressIndicator(
+                        value: job.progressPercent / 100.0,
+                        minHeight: 6,
+                        backgroundColor: Colors.white.withValues(alpha: 0.5),
+                        valueColor: const AlwaysStoppedAnimation<Color>(Colors.black54),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Due ${job.dueDate}',
-                    style: const TextStyle(
-                      fontFamily: 'Crimson',
-                      fontSize: 12,
-                      color: Colors.black45,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+                    const SizedBox(height: 4),
+                    Text('Due ${job.dueDate}',
+                        style: const TextStyle(fontFamily: 'Crimson', fontSize: 12, color: Colors.black45)),
+                  ],
+                ),
+              )),
         ],
       ),
     );
@@ -483,21 +379,14 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
       v >= 1000 ? '${(v / 1000).toStringAsFixed(0)},000' : v.toStringAsFixed(0);
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// SHARED FACTORY NAV BAR
-// Same sliding-bubble style as brand_home, 4 icons:
-// Home · Dashboard · Chat · Menu(Settings)
-// ─────────────────────────────────────────────────────────────────────────────
-
+// ── FactoryNavBar (unchanged) ──
 class FactoryNavBar extends StatelessWidget {
   final int selectedIndex;
   const FactoryNavBar({super.key, required this.selectedIndex});
 
-  // Matches brand_home asset names for the shared icons.
-  // Dashboard uses a Material icon widget since there is no dashboard PNG asset yet.
   static const _assetIcons = [
     'assets/Home Icon.png',
-    null, // dashboard — uses Material icon below
+    null,
     'assets/Chat Icon.png',
     'assets/Menu Icon.png',
   ];
@@ -520,16 +409,11 @@ class FactoryNavBar extends StatelessWidget {
               color: Colors.white,
               borderRadius: BorderRadius.circular(40),
               boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.10),
-                  blurRadius: 20,
-                  offset: const Offset(0, 4),
-                ),
+                BoxShadow(color: Colors.black.withValues(alpha: 0.10), blurRadius: 20, offset: const Offset(0, 4)),
               ],
             ),
             child: Stack(
               children: [
-                // Sliding bubble indicator
                 AnimatedPositioned(
                   duration: const Duration(milliseconds: 270),
                   curve: Curves.easeOutQuad,
@@ -537,24 +421,15 @@ class FactoryNavBar extends StatelessWidget {
                   top: (64 - bubbleSize) / 2,
                   width: bubbleSize,
                   height: bubbleSize,
-                  child: Container(
-                    decoration: const BoxDecoration(
-                      color: AppColors.lightBlue,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
+                  child: Container(decoration: const BoxDecoration(color: AppColors.lightBlue, shape: BoxShape.circle)),
                 ),
-                // Icons row
                 Row(
                   children: List.generate(count, (i) {
                     return Expanded(
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
                         onTap: () => _onTap(context, i),
-                        child: SizedBox(
-                          height: 64,
-                          child: Center(child: _buildIcon(i)),
-                        ),
+                        child: SizedBox(height: 64, child: Center(child: _buildIcon(i))),
                       ),
                     );
                   }),
@@ -569,57 +444,30 @@ class FactoryNavBar extends StatelessWidget {
 
   Widget _buildIcon(int i) {
     final asset = _assetIcons[i];
-    if (asset == null) {
-      // Dashboard icon — Material icon
-      return Icon(
-        Icons.dashboard_outlined,
-        size: 24,
-        color: AppColors.iconBlue,
-      );
-    }
+    if (asset == null) return Icon(Icons.dashboard_outlined, size: 24, color: AppColors.iconBlue);
     return ColorFiltered(
       colorFilter: const ColorFilter.mode(AppColors.iconBlue, BlendMode.srcIn),
-      child: Image.asset(
-        asset,
-        width: 24,
-        height: 24,
-        errorBuilder: (_, __, ___) =>
-            Icon(_fallbackIcon(i), size: 24, color: AppColors.iconBlue),
-      ),
+      child: Image.asset(asset, width: 24, height: 24,
+          errorBuilder: (_, __, ___) => Icon(_fallbackIcon(i), size: 24, color: AppColors.iconBlue)),
     );
   }
 
   IconData _fallbackIcon(int i) {
     switch (i) {
-      case 0:
-        return Icons.home_outlined;
-      case 2:
-        return Icons.chat_bubble_outline;
-      case 3:
-        return Icons.menu;
-      default:
-        return Icons.circle;
+      case 0: return Icons.home_outlined;
+      case 2: return Icons.chat_bubble_outline;
+      case 3: return Icons.menu;
+      default: return Icons.circle;
     }
   }
 
   void _onTap(BuildContext context, int i) {
     if (i == selectedIndex) return;
     switch (i) {
-      case 0:
-        Navigator.pushReplacementNamed(context, FactoryHomeScreen.routeName);
-        break;
-      case 1:
-        Navigator.pushReplacementNamed(
-          context,
-          FactoryDashboardScreen.routeName,
-        );
-        break;
-      case 2:
-        Navigator.pushNamed(context, ChatListScreen.routeName);
-        break;
-      case 3:
-        Navigator.pushNamed(context, SettingsScreen.routeName);
-        break;
+      case 0: Navigator.pushReplacementNamed(context, FactoryHomeScreen.routeName); break;
+      case 1: Navigator.pushReplacementNamed(context, FactoryDashboardScreen.routeName); break;
+      case 2: Navigator.pushNamed(context, ChatListScreen.routeName); break;
+      case 3: Navigator.pushNamed(context, SettingsScreen.routeName); break;
     }
   }
 }
