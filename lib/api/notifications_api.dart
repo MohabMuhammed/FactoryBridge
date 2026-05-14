@@ -132,4 +132,26 @@ class NotificationsApi {
     final body = jsonDecode(response.body) as Map<String, dynamic>;
     return body['count'] as int? ?? 0;
   }
+
+  // ─── NEW: Update sample request status (accept / reject) ───────────────────
+  static Future<bool> updateSampleRequestStatus(
+    String requestId,
+    String status, // 'accepted' or 'rejected'
+    String? token,
+  ) async {
+    final url = apiUri('sample-requests/$requestId/status');
+    final response = await http.put(
+      url,
+      headers: _headers(token),
+      body: jsonEncode({'status': status}),
+    );
+
+    if (response.statusCode != 200) {
+      throw Exception(
+        'Failed to update request status: ${response.statusCode}',
+      );
+    }
+
+    return true;
+  }
 }

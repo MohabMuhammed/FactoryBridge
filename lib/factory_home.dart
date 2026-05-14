@@ -6,6 +6,9 @@ import 'notifications_screen.dart';
 import 'chat_list_screen.dart';
 import 'api/notifications_api.dart';
 import 'profile_data_store.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'api/api_config.dart';
 
 class ProductionJobModel {
   final String orderNumber;
@@ -26,13 +29,14 @@ class FactoryHomeScreen extends StatefulWidget {
 }
 
 class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
-  final double _revenue = 46000;
-  final double _rating = 4.3;
-  final int _incomingRequests = 5;
-  final int _activeProductions = 2;
-  final int _capacityPercent = 65;
-  final int _totalCapacityUnits = 50000;
-  final int _availableUnits = 66;
+  double _revenue = 0;
+double _rating = 0;
+int _incomingRequests = 0;
+int _activeProductions = 0;
+int _capacityPercent = 0;
+int _totalCapacityUnits = 0;
+int _availableUnits = 0;
+bool _isDashboardLoading = true;
 
   // ✅ جديد
   int _unreadCount = 0;
