@@ -4,11 +4,9 @@ import 'factory_dashboard.dart';
 import 'settings_screen.dart';
 import 'notifications_screen.dart';
 import 'chat_list_screen.dart';
+import 'factory_product_setup.dart';
 import 'api/notifications_api.dart';
 import 'profile_data_store.dart';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'api/api_config.dart';
 
 class ProductionJobModel {
   final String orderNumber;
@@ -30,26 +28,47 @@ class FactoryHomeScreen extends StatefulWidget {
 
 class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
   double _revenue = 0;
-double _rating = 0;
-int _incomingRequests = 0;
-int _activeProductions = 0;
-int _capacityPercent = 0;
-int _totalCapacityUnits = 0;
-int _availableUnits = 0;
-bool _isDashboardLoading = true;
+  double _rating = 0;
+  int _incomingRequests = 0;
+  int _activeProductions = 0;
+  int _capacityPercent = 0;
+  int _totalCapacityUnits = 0;
+  int _availableUnits = 0;
+  bool _isDashboardLoading = true;
+
+  List<FactoryProductOption> _factoryProducts = [];
 
   // ✅ جديد
   int _unreadCount = 0;
 
   final List<ProductionJobModel> _recentJobs = const [
-    ProductionJobModel(orderNumber: '123456', progressPercent: 38, dueDate: '10/5/2026'),
-    ProductionJobModel(orderNumber: '123457', progressPercent: 72, dueDate: '15/5/2026'),
+    ProductionJobModel(
+      orderNumber: '123456',
+      progressPercent: 38,
+      dueDate: '10/5/2026',
+    ),
+    ProductionJobModel(
+      orderNumber: '123457',
+      progressPercent: 72,
+      dueDate: '15/5/2026',
+    ),
   ];
 
   @override
   void initState() {
     super.initState();
     _loadUnreadCount(); // ✅ جديد
+    _refreshProductOptions();
+  }
+
+  void _refreshProductOptions() {
+    _factoryProducts = UserProfileStore.instance.current?.factoryProducts ?? [];
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _navigateToProductSetup() async {
+    await Navigator.pushNamed(context, FactoryProductSetupScreen.routeName);
+    _refreshProductOptions();
   }
 
   // ✅ جديد
@@ -81,6 +100,7 @@ bool _isDashboardLoading = true;
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          _buildProductSetupBanner(),
                           _buildTopStatsRow(),
                           const SizedBox(height: 14),
                           _buildStatCard(
@@ -139,9 +159,16 @@ bool _isDashboardLoading = true;
           Stack(
             children: [
               IconButton(
-                icon: const Icon(Icons.notifications_none, size: 26, color: Colors.black87),
+                icon: const Icon(
+                  Icons.notifications_none,
+                  size: 26,
+                  color: Colors.black87,
+                ),
                 onPressed: () async {
-                  await Navigator.pushNamed(context, NotificationsScreen.routeName);
+                  await Navigator.pushNamed(
+                    context,
+                    NotificationsScreen.routeName,
+                  );
                   _loadUnreadCount(); // ✅ يتحدث لما يرجع
                 },
               ),
@@ -155,7 +182,10 @@ bool _isDashboardLoading = true;
                       color: Colors.red,
                       shape: BoxShape.circle,
                     ),
-                    constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                    constraints: const BoxConstraints(
+                      minWidth: 16,
+                      minHeight: 16,
+                    ),
                     child: Text(
                       '$_unreadCount',
                       style: const TextStyle(
@@ -170,6 +200,81 @@ bool _isDashboardLoading = true;
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  bool get _hasProductOptions =>
+      _factoryProducts.any((product) => product.isValid);
+
+  Widget _buildProductSetupBanner() {
+    final isComplete = _hasProductOptions;
+    return GestureDetector(
+      onTap: _navigateToProductSetup,
+      child: Container(
+        width: double.infinity,
+        margin: const EdgeInsets.symmetric(vertical: 14),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: isComplete ? AppColors.lightBlue : const Color(0xFFEEF5FF),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: isComplete ? Colors.transparent : AppColors.primaryBlue,
+            width: 1.6,
+          ),
+          boxShadow: isComplete
+              ? []
+              : [
+                  BoxShadow(
+                    color: AppColors.primaryBlue.withOpacity(0.14),
+                    blurRadius: 20,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isComplete
+                        ? 'Your production options are ready'
+                        : 'Complete your products and materials',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: isComplete
+                          ? Colors.black87
+                          : AppColors.primaryBlue,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    isComplete
+                        ? '${_factoryProducts.length} saved item${_factoryProducts.length == 1 ? '' : 's'} • Tap to edit or add more.'
+                        : 'Add products, pricing and minimum order details so buyers can find you faster.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: isComplete
+                          ? Colors.black54
+                          : AppColors.primaryBlue.withOpacity(0.9),
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Icon(
+              isComplete ? Icons.edit : Icons.add_circle_outline,
+              size: 28,
+              color: AppColors.primaryBlue,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -189,7 +294,11 @@ bool _isDashboardLoading = true;
                 color: Color(0xFF2E7D32),
               ),
             ),
-            trailing: const Icon(Icons.monetization_on, size: 36, color: Color(0xFF2E7D32)),
+            trailing: const Icon(
+              Icons.monetization_on,
+              size: 36,
+              color: Color(0xFF2E7D32),
+            ),
           ),
         ),
         const SizedBox(width: 12),
@@ -205,7 +314,11 @@ bool _isDashboardLoading = true;
                 color: Colors.black87,
               ),
             ),
-            trailing: const Icon(Icons.star, size: 36, color: Color(0xFFFFC107)),
+            trailing: const Icon(
+              Icons.star,
+              size: 36,
+              color: Color(0xFFFFC107),
+            ),
           ),
         ),
       ],
@@ -226,11 +339,20 @@ bool _isDashboardLoading = true;
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title,
-              style: const TextStyle(
-                  fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 15, color: Colors.black87)),
+          Text(
+            title,
+            style: const TextStyle(
+              fontFamily: 'Crimson',
+              fontWeight: FontWeight.w700,
+              fontSize: 15,
+              color: Colors.black87,
+            ),
+          ),
           const SizedBox(height: 12),
-          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [valueWidget, trailing]),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [valueWidget, trailing],
+          ),
         ],
       ),
     );
@@ -245,20 +367,35 @@ bool _isDashboardLoading = true;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(color: AppColors.lightBlue, borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(
+        color: AppColors.lightBlue,
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title,
-              style: const TextStyle(
-                  fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 17, color: Colors.black87)),
+          Text(
+            title,
+            style: const TextStyle(
+              fontFamily: 'Crimson',
+              fontWeight: FontWeight.w700,
+              fontSize: 17,
+              color: Colors.black87,
+            ),
+          ),
           const SizedBox(height: 16),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(value,
-                  style: const TextStyle(
-                      fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 36, color: Colors.black87)),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontFamily: 'Crimson',
+                  fontWeight: FontWeight.w700,
+                  fontSize: 36,
+                  color: Colors.black87,
+                ),
+              ),
               Icon(icon, size: 42, color: iconColor),
             ],
           ),
@@ -271,23 +408,44 @@ bool _isDashboardLoading = true;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(color: AppColors.lightBlue, borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(
+        color: AppColors.lightBlue,
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Capacity overview',
-              style: TextStyle(
-                  fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 17, color: Colors.black87)),
+          const Text(
+            'Capacity overview',
+            style: TextStyle(
+              fontFamily: 'Crimson',
+              fontWeight: FontWeight.w700,
+              fontSize: 17,
+              color: Colors.black87,
+            ),
+          ),
           const SizedBox(height: 14),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Current capacity',
-                  style: TextStyle(
-                      fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 13, color: Colors.black87)),
-              Text('$_capacityPercent%',
-                  style: const TextStyle(
-                      fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 13, color: Colors.black87)),
+              const Text(
+                'Current capacity',
+                style: TextStyle(
+                  fontFamily: 'Crimson',
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                  color: Colors.black87,
+                ),
+              ),
+              Text(
+                '$_capacityPercent%',
+                style: const TextStyle(
+                  fontFamily: 'Crimson',
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                  color: Colors.black87,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 8),
@@ -304,20 +462,50 @@ bool _isDashboardLoading = true;
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Capacity',
-                    style: TextStyle(fontFamily: 'Crimson', fontSize: 12, color: Colors.black54)),
-                Text('${_fmt(_totalCapacityUnits.toDouble())} Units',
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Capacity',
+                    style: TextStyle(
+                      fontFamily: 'Crimson',
+                      fontSize: 12,
+                      color: Colors.black54,
+                    ),
+                  ),
+                  Text(
+                    '${_fmt(_totalCapacityUnits.toDouble())} Units',
                     style: const TextStyle(
-                        fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 14, color: Colors.black87)),
-              ]),
-              Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                const Text('Available',
-                    style: TextStyle(fontFamily: 'Crimson', fontSize: 12, color: Colors.black54)),
-                Text('$_availableUnits Units',
+                      fontFamily: 'Crimson',
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                      color: Colors.black87,
+                    ),
+                  ),
+                ],
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  const Text(
+                    'Available',
+                    style: TextStyle(
+                      fontFamily: 'Crimson',
+                      fontSize: 12,
+                      color: Colors.black54,
+                    ),
+                  ),
+                  Text(
+                    '$_availableUnits Units',
                     style: const TextStyle(
-                        fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFF2E7D32))),
-              ]),
+                      fontFamily: 'Crimson',
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                      color: Color(0xFF2E7D32),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
         ],
@@ -329,51 +517,94 @@ bool _isDashboardLoading = true;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(color: AppColors.lightBlue, borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(
+        color: AppColors.lightBlue,
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Recent production jobs',
-              style: TextStyle(
-                  fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 17, color: Colors.black87)),
-          const Text('Current manufacturing orders',
-              style: TextStyle(fontFamily: 'Crimson', fontSize: 12, color: Colors.black54)),
+          const Text(
+            'Recent production jobs',
+            style: TextStyle(
+              fontFamily: 'Crimson',
+              fontWeight: FontWeight.w700,
+              fontSize: 17,
+              color: Colors.black87,
+            ),
+          ),
+          const Text(
+            'Current manufacturing orders',
+            style: TextStyle(
+              fontFamily: 'Crimson',
+              fontSize: 12,
+              color: Colors.black54,
+            ),
+          ),
           const SizedBox(height: 14),
-          ..._recentJobs.map((job) => Padding(
-                padding: const EdgeInsets.only(bottom: 14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text('Order #${job.orderNumber}',
-                            style: const TextStyle(
-                                fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 14, color: Colors.black87)),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
-                          child: Text('${job.progressPercent}% Complete',
-                              style: const TextStyle(fontFamily: 'Crimson', fontSize: 11, color: Colors.black87)),
+          ..._recentJobs.map(
+            (job) => Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Order #${job.orderNumber}',
+                        style: const TextStyle(
+                          fontFamily: 'Crimson',
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                          color: Colors.black87,
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: LinearProgressIndicator(
-                        value: job.progressPercent / 100.0,
-                        minHeight: 6,
-                        backgroundColor: Colors.white.withValues(alpha: 0.5),
-                        valueColor: const AlwaysStoppedAnimation<Color>(Colors.black54),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          '${job.progressPercent}% Complete',
+                          style: const TextStyle(
+                            fontFamily: 'Crimson',
+                            fontSize: 11,
+                            color: Colors.black87,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: LinearProgressIndicator(
+                      value: job.progressPercent / 100.0,
+                      minHeight: 6,
+                      backgroundColor: Colors.white.withValues(alpha: 0.5),
+                      valueColor: const AlwaysStoppedAnimation<Color>(
+                        Colors.black54,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text('Due ${job.dueDate}',
-                        style: const TextStyle(fontFamily: 'Crimson', fontSize: 12, color: Colors.black45)),
-                  ],
-                ),
-              )),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Due ${job.dueDate}',
+                    style: const TextStyle(
+                      fontFamily: 'Crimson',
+                      fontSize: 12,
+                      color: Colors.black45,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -413,7 +644,11 @@ class FactoryNavBar extends StatelessWidget {
               color: Colors.white,
               borderRadius: BorderRadius.circular(40),
               boxShadow: [
-                BoxShadow(color: Colors.black.withValues(alpha: 0.10), blurRadius: 20, offset: const Offset(0, 4)),
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.10),
+                  blurRadius: 20,
+                  offset: const Offset(0, 4),
+                ),
               ],
             ),
             child: Stack(
@@ -425,7 +660,12 @@ class FactoryNavBar extends StatelessWidget {
                   top: (64 - bubbleSize) / 2,
                   width: bubbleSize,
                   height: bubbleSize,
-                  child: Container(decoration: const BoxDecoration(color: AppColors.lightBlue, shape: BoxShape.circle)),
+                  child: Container(
+                    decoration: const BoxDecoration(
+                      color: AppColors.lightBlue,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
                 ),
                 Row(
                   children: List.generate(count, (i) {
@@ -433,7 +673,10 @@ class FactoryNavBar extends StatelessWidget {
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
                         onTap: () => _onTap(context, i),
-                        child: SizedBox(height: 64, child: Center(child: _buildIcon(i))),
+                        child: SizedBox(
+                          height: 64,
+                          child: Center(child: _buildIcon(i)),
+                        ),
                       ),
                     );
                   }),
@@ -448,30 +691,55 @@ class FactoryNavBar extends StatelessWidget {
 
   Widget _buildIcon(int i) {
     final asset = _assetIcons[i];
-    if (asset == null) return Icon(Icons.dashboard_outlined, size: 24, color: AppColors.iconBlue);
+    if (asset == null)
+      return Icon(
+        Icons.dashboard_outlined,
+        size: 24,
+        color: AppColors.iconBlue,
+      );
     return ColorFiltered(
       colorFilter: const ColorFilter.mode(AppColors.iconBlue, BlendMode.srcIn),
-      child: Image.asset(asset, width: 24, height: 24,
-          errorBuilder: (_, __, ___) => Icon(_fallbackIcon(i), size: 24, color: AppColors.iconBlue)),
+      child: Image.asset(
+        asset,
+        width: 24,
+        height: 24,
+        errorBuilder: (_, __, ___) =>
+            Icon(_fallbackIcon(i), size: 24, color: AppColors.iconBlue),
+      ),
     );
   }
 
   IconData _fallbackIcon(int i) {
     switch (i) {
-      case 0: return Icons.home_outlined;
-      case 2: return Icons.chat_bubble_outline;
-      case 3: return Icons.menu;
-      default: return Icons.circle;
+      case 0:
+        return Icons.home_outlined;
+      case 2:
+        return Icons.chat_bubble_outline;
+      case 3:
+        return Icons.menu;
+      default:
+        return Icons.circle;
     }
   }
 
   void _onTap(BuildContext context, int i) {
     if (i == selectedIndex) return;
     switch (i) {
-      case 0: Navigator.pushReplacementNamed(context, FactoryHomeScreen.routeName); break;
-      case 1: Navigator.pushReplacementNamed(context, FactoryDashboardScreen.routeName); break;
-      case 2: Navigator.pushNamed(context, ChatListScreen.routeName); break;
-      case 3: Navigator.pushNamed(context, SettingsScreen.routeName); break;
+      case 0:
+        Navigator.pushReplacementNamed(context, FactoryHomeScreen.routeName);
+        break;
+      case 1:
+        Navigator.pushReplacementNamed(
+          context,
+          FactoryDashboardScreen.routeName,
+        );
+        break;
+      case 2:
+        Navigator.pushNamed(context, ChatListScreen.routeName);
+        break;
+      case 3:
+        Navigator.pushNamed(context, SettingsScreen.routeName);
+        break;
     }
   }
 }

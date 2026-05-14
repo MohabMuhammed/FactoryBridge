@@ -5,6 +5,7 @@ import 'brand_home.dart';
 import 'factory_home.dart';
 import 'constants/colors.dart';
 import 'profile_data_store.dart';
+import 'api/user_profile_api.dart';
 
 class LoadingScreen extends StatefulWidget {
   static const routeName = '/loading';
@@ -38,12 +39,43 @@ class _LoadingScreenState extends State<LoadingScreen>
 
     if (!mounted) return;
 
+    if (userType != null) {
+      final token = UserProfileStore.instance.authToken;
+      if (token != null && token.isNotEmpty) {
+        try {
+          final backendProfile = await UserProfileApi.fetchProfile(
+            userType,
+            token,
+          );
+          if (backendProfile != null) {
+            backendProfile.email =
+                UserProfileStore.instance.current?.email ??
+                backendProfile.email;
+            backendProfile.username =
+                UserProfileStore.instance.current?.username ??
+                backendProfile.username;
+            UserProfileStore.instance.current = backendProfile;
+            await UserProfileStore.instance.saveSession();
+          }
+        } catch (error) {
+          // Invalid or expired session token, force re-login so user data stays consistent.
+          await UserProfileStore.instance.clearSession();
+          if (!mounted) return;
+          Navigator.pushReplacementNamed(context, SelectUserScreen.routeName);
+          return;
+        }
+      }
+    }
+
     if (userType == 'brand') {
+      if (!mounted) return;
       Navigator.pushReplacementNamed(context, BrandHomeScreen.routeName);
     } else if (userType == 'factory') {
+      if (!mounted) return;
       Navigator.pushReplacementNamed(context, FactoryHomeScreen.routeName);
     } else {
       // مفيش session محفوظة → روح لشاشة الاختيار
+      if (!mounted) return;
       Navigator.pushReplacementNamed(context, SelectUserScreen.routeName);
     }
   }

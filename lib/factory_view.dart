@@ -6,11 +6,10 @@ import 'chat_conversation_screen.dart';
 import 'api/chat_api.dart';
 import 'api/factory_api.dart';
 import 'api/review_api.dart';
+import 'api/factory_product_api.dart';
+import 'api/order_api.dart';
 import 'profile_data_store.dart';
 import 'api/sample_request_api.dart';
-
-
-
 
 class FactoryViewScreen extends StatefulWidget {
   static const routeName = '/factory-view';
@@ -26,7 +25,9 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
   int _activeTab = 0;
   FactoryDetailModel? _details;
   List<ReviewModel> _reviews = [];
+  List<FactoryProductOption> _factoryProducts = [];
   bool _isLoadingReviews = true;
+  bool _isLoadingProducts = true;
 
   @override
   void initState() {
@@ -54,6 +55,27 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
 
     try {
       final token = UserProfileStore.instance.authToken;
+      final products = await FactoryProductApi.fetchFactoryProducts(
+        widget.factory.id,
+        token,
+      );
+      if (mounted) {
+        setState(() {
+          _factoryProducts = products;
+          _isLoadingProducts = false;
+        });
+      }
+    } catch (e) {
+      print('Error loading products: $e');
+      if (mounted) {
+        setState(() {
+          _isLoadingProducts = false;
+        });
+      }
+    }
+
+    try {
+      final token = UserProfileStore.instance.authToken;
       final reviews = await FactoryApi.fetchFactoryReviews(
         widget.factory.id,
         token,
@@ -73,9 +95,19 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
 
   // ✅ Request Sample Dialog
   Future<void> _showRequestSampleDialog() async {
-    final productController = TextEditingController();
     final notesController = TextEditingController();
-    int quantity = 100;
+    FactoryProductOption? selectedOption;
+    String? selectedColor;
+
+    if (_factoryProducts.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('This factory has no products available for sampling.'),
+          backgroundColor: AppColors.alertRed,
+        ),
+      );
+      return;
+    }
 
     await showModalBottomSheet(
       context: context,
@@ -87,14 +119,17 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
       builder: (context) => StatefulBuilder(
         builder: (context, setModalState) => Padding(
           padding: EdgeInsets.only(
-            left: 20, right: 20, top: 24,
+            left: 20,
+            right: 20,
+            top: 24,
             bottom: MediaQuery.of(context).viewInsets.bottom + 24,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Request Sample',
+              const Text(
+                'Request Sample',
                 style: TextStyle(
                   fontFamily: 'Crimson',
                   fontSize: 20,
@@ -102,45 +137,59 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              TextField(
-                controller: productController,
+              DropdownButtonFormField<FactoryProductOption>(
+                value: selectedOption,
                 decoration: InputDecoration(
-                  hintText: 'Product name',
-                  hintStyle: const TextStyle(fontFamily: 'Crimson'),
+                  labelText: 'Choose product',
+                  filled: true,
+                  fillColor: AppColors.lightBlue.withAlpha(100),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: AppColors.primaryBlue),
+                    borderSide: BorderSide.none,
                   ),
                 ),
+                items: _factoryProducts
+                    .map(
+                      (product) => DropdownMenuItem(
+                        value: product,
+                        child: Text(
+                          '${product.productName} • ${product.unit}',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (value) => setModalState(() {
+                  selectedOption = value;
+                  selectedColor = null;
+                }),
               ),
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  const Text('Quantity: ',
-                    style: TextStyle(fontFamily: 'Crimson', fontSize: 15)),
-                  IconButton(
-                    icon: const Icon(Icons.remove_circle_outline),
-                    onPressed: () => setModalState(() {
-                      if (quantity > 1) quantity -= 10;
-                    }),
-                  ),
-                  Text('$quantity',
-                    style: const TextStyle(
-                      fontFamily: 'Crimson',
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
+              if (selectedOption != null &&
+                  selectedOption!.availableColors.isNotEmpty) ...[
+                DropdownButtonFormField<String>(
+                  value: selectedColor,
+                  decoration: InputDecoration(
+                    labelText: 'Select color / finish',
+                    filled: true,
+                    fillColor: AppColors.lightBlue.withAlpha(100),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide.none,
                     ),
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.add_circle_outline),
-                    onPressed: () => setModalState(() => quantity += 10),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
+                  items: selectedOption!.availableColors
+                      .map(
+                        (color) =>
+                            DropdownMenuItem(value: color, child: Text(color)),
+                      )
+                      .toList(),
+                  onChanged: (value) => setModalState(() {
+                    selectedColor = value;
+                  }),
+                ),
+                const SizedBox(height: 12),
+              ],
               TextField(
                 controller: notesController,
                 maxLines: 3,
@@ -167,31 +216,286 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                     ),
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
-                  onPressed: () async {
-                    if (productController.text.trim().isEmpty) return;
-                    try {
-                      final token = UserProfileStore.instance.authToken ?? '';
-                      await SampleRequestApi.createRequest(
-                        factoryId: widget.factory.id,
-                        productName: productController.text.trim(),
-                        quantity: quantity,
-                        notes: notesController.text.trim(),
-                        token: token,
-                      );
-                      Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Sample request sent successfully!'),
-                          backgroundColor: Colors.green,
+                  onPressed: selectedOption == null
+                      ? null
+                      : () async {
+                          try {
+                            final token =
+                                UserProfileStore.instance.authToken ?? '';
+                            final productOption = {
+                              ...selectedOption!.toJson(),
+                              if (selectedColor != null)
+                                'selectedColor': selectedColor,
+                            };
+
+                            await SampleRequestApi.createRequest(
+                              factoryId: widget.factory.id,
+                              productName: selectedOption!.productName,
+                              quantity:
+                                  1, // Sample request - quantity not needed
+                              notes: notesController.text.trim(),
+                              productOption: productOption,
+                              token: token,
+                            );
+                            Navigator.pop(context);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Sample request sent successfully!',
+                                ),
+                                backgroundColor: AppColors.primaryBlue,
+                              ),
+                            );
+                          } catch (e) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Failed to send request'),
+                              ),
+                            );
+                          }
+                        },
+                  child: const Text(
+                    'Send Request',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontFamily: 'Crimson',
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ✅ Make Order Dialog
+  Future<void> _showMakeOrderDialog() async {
+    final quantityController = TextEditingController(text: '1');
+    final notesController = TextEditingController();
+    FactoryProductOption? selectedOption;
+    String? selectedSize;
+    String? selectedColor;
+
+    if (_factoryProducts.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('This factory has no products available for orders.'),
+          backgroundColor: AppColors.alertRed,
+        ),
+      );
+      return;
+    }
+
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) => StatefulBuilder(
+        builder: (context, setModalState) => Padding(
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 24,
+            bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Place an Order',
+                style: TextStyle(
+                  fontFamily: 'Crimson',
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<FactoryProductOption>(
+                value: selectedOption,
+                decoration: InputDecoration(
+                  labelText: 'Choose product',
+                  filled: true,
+                  fillColor: AppColors.lightBlue.withAlpha(100),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+                items: _factoryProducts
+                    .map(
+                      (product) => DropdownMenuItem(
+                        value: product,
+                        child: Text(
+                          '${product.productName} • ${product.unit}',
+                          overflow: TextOverflow.ellipsis,
                         ),
-                      );
-                    } catch (e) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Failed to send request')),
-                      );
-                    }
-                  },
-                  child: const Text('Send Request',
+                      ),
+                    )
+                    .toList(),
+                onChanged: (value) => setModalState(() {
+                  selectedOption = value;
+                  selectedSize = null;
+                  selectedColor = null;
+                }),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: quantityController,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: 'Quantity',
+                  hintText: 'Enter quantity',
+                  filled: true,
+                  fillColor: AppColors.lightBlue.withAlpha(100),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (selectedOption != null &&
+                  selectedOption!.availableSizes.isNotEmpty) ...[
+                DropdownButtonFormField<String>(
+                  value: selectedSize,
+                  decoration: InputDecoration(
+                    labelText: 'Select size',
+                    filled: true,
+                    fillColor: AppColors.lightBlue.withAlpha(100),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                  items: selectedOption!.availableSizes
+                      .map(
+                        (size) =>
+                            DropdownMenuItem(value: size, child: Text(size)),
+                      )
+                      .toList(),
+                  onChanged: (value) => setModalState(() {
+                    selectedSize = value;
+                  }),
+                ),
+                const SizedBox(height: 12),
+              ],
+              if (selectedOption != null &&
+                  selectedOption!.availableColors.isNotEmpty) ...[
+                DropdownButtonFormField<String>(
+                  value: selectedColor,
+                  decoration: InputDecoration(
+                    labelText: 'Select color / finish',
+                    filled: true,
+                    fillColor: AppColors.lightBlue.withAlpha(100),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                  items: selectedOption!.availableColors
+                      .map(
+                        (color) =>
+                            DropdownMenuItem(value: color, child: Text(color)),
+                      )
+                      .toList(),
+                  onChanged: (value) => setModalState(() {
+                    selectedColor = value;
+                  }),
+                ),
+                const SizedBox(height: 12),
+              ],
+              TextField(
+                controller: notesController,
+                maxLines: 3,
+                decoration: InputDecoration(
+                  hintText: 'Order specifications & details (optional)',
+                  hintStyle: const TextStyle(fontFamily: 'Crimson'),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: AppColors.primaryBlue),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.buttonBlue,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                  onPressed: selectedOption == null
+                      ? null
+                      : () async {
+                          final quantityText = quantityController.text.trim();
+                          if (quantityText.isEmpty ||
+                              int.tryParse(quantityText) == null ||
+                              int.parse(quantityText) < 1) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Please enter a valid quantity'),
+                                backgroundColor: AppColors.alertRed,
+                              ),
+                            );
+                            return;
+                          }
+
+                          try {
+                            final token =
+                                UserProfileStore.instance.authToken ?? '';
+                            final quantity = int.parse(quantityText);
+                            final productData = {
+                              ...selectedOption!.toJson(),
+                              if (selectedSize != null)
+                                'selectedSize': selectedSize,
+                              if (selectedColor != null)
+                                'selectedColor': selectedColor,
+                            };
+
+                            final orderRequest = OrderRequest(
+                              factoryId: widget.factory.id,
+                              productName: selectedOption!.productName,
+                              quantity: quantity,
+                              selectedSize: selectedSize,
+                              selectedColor: selectedColor,
+                              specifications: notesController.text.trim(),
+                              notes: '',
+                              productData: productData,
+                            );
+
+                            await OrderApi.createOrder(orderRequest, token);
+                            Navigator.pop(context);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Order placed successfully!'),
+                                backgroundColor: AppColors.primaryBlue,
+                              ),
+                            );
+                          } catch (e) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('Failed to place order: $e'),
+                                backgroundColor: Colors.red,
+                              ),
+                            );
+                          }
+                        },
+                  child: const Text(
+                    'Place Order',
                     style: TextStyle(
                       color: Colors.white,
                       fontFamily: 'Crimson',
@@ -251,7 +555,8 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                       color: const Color(0xFFFFC107),
                       size: 32,
                     ),
-                    onPressed: () => setModalState(() => rating = (i + 1).toDouble()),
+                    onPressed: () =>
+                        setModalState(() => rating = (i + 1).toDouble()),
                   ),
                 ),
               ),
@@ -303,7 +608,8 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                     } catch (e) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                            content: Text('Failed to submit review')),
+                          content: Text('Failed to submit review'),
+                        ),
                       );
                     }
                   },
@@ -395,13 +701,13 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
           width: double.infinity,
           child: (_details?.imageUrl.isNotEmpty ?? false)
               ? _details!.imageUrl.startsWith('http')
-                  ? Image.network(_details!.imageUrl, fit: BoxFit.cover)
-                  : Image.asset(_details!.imageUrl, fit: BoxFit.cover)
+                    ? Image.network(_details!.imageUrl, fit: BoxFit.cover)
+                    : Image.asset(_details!.imageUrl, fit: BoxFit.cover)
               : widget.factory.imageUrl.isEmpty
-                  ? Container(color: AppColors.primaryBlue)
-                  : widget.factory.imageUrl.startsWith('http')
-                      ? Image.network(widget.factory.imageUrl, fit: BoxFit.cover)
-                      : Image.asset(widget.factory.imageUrl, fit: BoxFit.cover),
+              ? Container(color: AppColors.primaryBlue)
+              : widget.factory.imageUrl.startsWith('http')
+              ? Image.network(widget.factory.imageUrl, fit: BoxFit.cover)
+              : Image.asset(widget.factory.imageUrl, fit: BoxFit.cover),
         ),
         Container(
           height: 260,
@@ -460,7 +766,9 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 6),
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.18),
                       borderRadius: BorderRadius.circular(20),
@@ -478,15 +786,20 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                           ),
                         ),
                         const SizedBox(width: 4),
-                        const Icon(Icons.star,
-                            size: 14, color: Color(0xFFFFC107)),
+                        const Icon(
+                          Icons.star,
+                          size: 14,
+                          color: Color(0xFFFFC107),
+                        ),
                       ],
                     ),
                   ),
                   const SizedBox(width: 10),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 6),
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.18),
                       borderRadius: BorderRadius.circular(20),
@@ -512,59 +825,78 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
   Widget _buildActionRow() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Row(
+      child: Column(
         children: [
-          Expanded(
-            child: _buildActionButton(
-              icon: Icons.chat_bubble,
-              label: 'Contact',
-              color: AppColors.primaryBlue,
-              onPressed: () {
-                final myId = UserProfileStore.instance.userId ?? '';
-                final conversation = ChatApi.startConversationLocally(
-                  myId: myId,
-                  otherId: widget.factory.id,
-                  otherName: _details?.name ?? widget.factory.factoryName,
-                  otherImageUrl:
-                      _details?.imageUrl ?? widget.factory.imageUrl,
-                );
-                Navigator.pushNamed(
-                  context,
-                  ChatConversationScreen.routeName,
-                  arguments: conversation,
-                );
-              },
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: _buildActionButton(
-              icon: Icons.inventory_2,
-              label: 'Request sample',
-              color: AppColors.buttonBlue,
-              onPressed: _showRequestSampleDialog,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: AppColors.lightBlue,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: IconButton(
-              icon: Icon(
-                FavoritesManager.instance.isFavorite(widget.factory.id)
-                    ? Icons.favorite
-                    : Icons.favorite_border,
-                color: Colors.black87,
+          Row(
+            children: [
+              Expanded(
+                child: _buildActionButton(
+                  icon: Icons.chat_bubble,
+                  label: 'Contact',
+                  color: AppColors.primaryBlue,
+                  onPressed: () {
+                    final myId = UserProfileStore.instance.userId ?? '';
+                    final conversation = ChatApi.startConversationLocally(
+                      myId: myId,
+                      otherId: widget.factory.id,
+                      otherName: _details?.name ?? widget.factory.factoryName,
+                      otherImageUrl:
+                          _details?.imageUrl ?? widget.factory.imageUrl,
+                    );
+                    Navigator.pushNamed(
+                      context,
+                      ChatConversationScreen.routeName,
+                      arguments: conversation,
+                    );
+                  },
+                ),
               ),
-              onPressed: () async {
-                await FavoritesManager.instance.toggleFavorite(widget.factory);
-                setState(() {});
-              },
-            ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _buildActionButton(
+                  icon: Icons.inventory_2,
+                  label: 'Request sample',
+                  color: AppColors.buttonBlue,
+                  onPressed: _showRequestSampleDialog,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _buildActionButton(
+                  icon: Icons.shopping_cart,
+                  label: 'Make order',
+                  color: AppColors.buttonBlue,
+                  onPressed: _showMakeOrderDialog,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: AppColors.lightBlue,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: IconButton(
+                  icon: Icon(
+                    FavoritesManager.instance.isFavorite(widget.factory.id)
+                        ? Icons.favorite
+                        : Icons.favorite_border,
+                    color: Colors.black87,
+                  ),
+                  onPressed: () async {
+                    await FavoritesManager.instance.toggleFavorite(
+                      widget.factory,
+                    );
+                    setState(() {});
+                  },
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -580,8 +912,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
     return ElevatedButton(
       style: ElevatedButton.styleFrom(
         backgroundColor: color,
-        shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         padding: const EdgeInsets.symmetric(vertical: 14),
         elevation: 0,
       ),
@@ -618,10 +949,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
           ),
         ),
         child: Row(
-          children: [
-            _buildTabItem('Details', 0),
-            _buildTabItem('Reviews', 1),
-          ],
+          children: [_buildTabItem('Details', 0), _buildTabItem('Reviews', 1)],
         ),
       ),
     );
@@ -701,6 +1029,23 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                 .toList(),
           ),
           const SizedBox(height: 20),
+          if (_factoryProducts.isNotEmpty) ...[
+            const Text(
+              'Available products',
+              style: TextStyle(
+                fontFamily: 'Crimson',
+                fontWeight: FontWeight.w700,
+                fontSize: 16,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Column(
+              children: _factoryProducts
+                  .map((product) => _buildProductOptionCard(product))
+                  .toList(),
+            ),
+            const SizedBox(height: 20),
+          ],
           const Text(
             'Factory details',
             style: TextStyle(
@@ -747,6 +1092,77 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
             ),
           ],
           const SizedBox(height: 24),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProductOptionCard(FactoryProductOption product) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.lightBlue.withAlpha(100),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            product.productName,
+            style: const TextStyle(
+              fontFamily: 'Crimson',
+              fontWeight: FontWeight.w700,
+              fontSize: 15,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '${product.price} • ${product.unit}',
+            style: const TextStyle(
+              fontFamily: 'Crimson',
+              color: Colors.black54,
+              fontSize: 13,
+            ),
+          ),
+          if (product.minimumOrder.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              'Minimum order: ${product.minimumOrder}',
+              style: const TextStyle(
+                fontFamily: 'Crimson',
+                color: Colors.black54,
+                fontSize: 13,
+              ),
+            ),
+          ],
+          if (product.availableColors.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: product.availableColors
+                  .map(
+                    (color) => Chip(
+                      label: Text(color),
+                      backgroundColor: AppColors.buttonBlue.withAlpha(20),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ],
+          if (product.details.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(
+              product.details,
+              style: const TextStyle(
+                fontFamily: 'Crimson',
+                color: Colors.black87,
+                fontSize: 13,
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -858,8 +1274,11 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                             ),
                           ),
                           const SizedBox(width: 4),
-                          const Icon(Icons.star,
-                              color: Color(0xFFFFC107), size: 16),
+                          const Icon(
+                            Icons.star,
+                            color: Color(0xFFFFC107),
+                            size: 16,
+                          ),
                         ],
                       ),
                       const SizedBox(height: 10),

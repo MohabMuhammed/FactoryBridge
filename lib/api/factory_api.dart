@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'api_config.dart';
+import '../profile_data_store.dart';
 
 class FactoryApi {
   static Map<String, String> _headers(String? token) {
@@ -37,23 +38,23 @@ class FactoryApi {
   }
 
   // Fetch factory reviews
-static Future<List<ReviewModel>> fetchFactoryReviews(
-  String factoryId,
-  String? token,
-) async {
-  // ✅ غير الـ URL ده
-  final url = apiUri('reviews/$factoryId'); // مش factory/$factoryId/reviews
-  final response = await http.get(url, headers: _headers(token));
+  static Future<List<ReviewModel>> fetchFactoryReviews(
+    String factoryId,
+    String? token,
+  ) async {
+    // ✅ غير الـ URL ده
+    final url = apiUri('reviews/$factoryId'); // مش factory/$factoryId/reviews
+    final response = await http.get(url, headers: _headers(token));
 
-  if (response.statusCode != 200) {
-    throw Exception('Failed to load reviews: ${response.statusCode}');
+    if (response.statusCode != 200) {
+      throw Exception('Failed to load reviews: ${response.statusCode}');
+    }
+
+    final body = jsonDecode(response.body) as Map<String, dynamic>;
+    final data = body['data'] as List<dynamic>? ?? [];
+
+    return data.map((json) => ReviewModel.fromJson(json)).toList();
   }
-
-  final body = jsonDecode(response.body) as Map<String, dynamic>;
-  final data = body['data'] as List<dynamic>? ?? [];
-
-  return data.map((json) => ReviewModel.fromJson(json)).toList();
-}
 
   // Submit a review (if needed in future)
   static Future<void> submitReview(
@@ -88,6 +89,7 @@ class FactoryDetailModel {
   final List<String> certifications;
   final bool isVerified;
   final String verificationStatus;
+  final List<FactoryProductOption> factoryProducts;
 
   FactoryDetailModel({
     required this.id,
@@ -101,6 +103,7 @@ class FactoryDetailModel {
     required this.certifications,
     required this.isVerified,
     required this.verificationStatus,
+    this.factoryProducts = const [],
   });
 
   factory FactoryDetailModel.fromJson(Map<String, dynamic> json) {
@@ -131,6 +134,15 @@ class FactoryDetailModel {
       isVerified: json['isVerified'] as bool? ?? false,
       verificationStatus:
           json['verificationStatus'] as String? ?? 'Not verified',
+      factoryProducts:
+          (json['factoryProducts'] as List<dynamic>?)
+              ?.map(
+                (entry) => FactoryProductOption.fromJson(
+                  Map<String, dynamic>.from(entry as Map),
+                ),
+              )
+              .toList() ??
+          [],
     );
   }
 }

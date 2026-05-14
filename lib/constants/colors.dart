@@ -8,6 +8,7 @@ class AppColors {
   static const Color primaryBlue = Color.fromARGB(255, 91, 125, 168);
   static const Color lightBlue = Color.fromARGB(255, 200, 217, 230);
   static const Color buttonBlue = Color(0xFF5C82B5);
+  static const Color alertRed = Color(0xFFD32F2F);
   static const Color linkBlue = Color(0xFF4B6C92);
   static const Color iconBlue = Color.fromARGB(255, 58, 81, 108);
 

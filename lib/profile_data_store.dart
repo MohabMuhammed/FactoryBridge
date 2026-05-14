@@ -1,4 +1,70 @@
+import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class FactoryProductOption {
+  String productName;
+  String unit;
+  String price;
+  String minimumOrder;
+  String details;
+  List<String> availableColors;
+  List<String> availableSizes;
+
+  FactoryProductOption({
+    required this.productName,
+    required this.unit,
+    required this.price,
+    this.minimumOrder = '',
+    this.details = '',
+    List<String>? availableColors,
+    List<String>? availableSizes,
+  }) : availableColors = List.from(availableColors ?? []),
+       availableSizes = List.from(availableSizes ?? []);
+
+  factory FactoryProductOption.fromJson(Map<String, dynamic> json) {
+    final colors = json['availableColors'];
+    List<String> availableColors = const [];
+
+    if (colors != null) {
+      if (colors is List) {
+        availableColors = colors.map((e) => e.toString()).toList();
+      }
+    }
+
+    final sizes = json['availableSizes'];
+    List<String> availableSizes = const [];
+
+    if (sizes != null) {
+      if (sizes is List) {
+        availableSizes = sizes.map((e) => e.toString()).toList();
+      }
+    }
+
+    return FactoryProductOption(
+      productName: json['productName']?.toString() ?? '',
+      unit: json['unit']?.toString() ?? '',
+      price: json['price']?.toString() ?? '',
+      minimumOrder: json['minimumOrder']?.toString() ?? '',
+      details: json['details']?.toString() ?? '',
+      availableColors: availableColors,
+      availableSizes: availableSizes,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'productName': productName,
+      'unit': unit,
+      'price': price,
+      'minimumOrder': minimumOrder,
+      'details': details,
+      'availableColors': availableColors.isNotEmpty ? availableColors : [],
+      'availableSizes': availableSizes.isNotEmpty ? availableSizes : [],
+    };
+  }
+
+  bool get isValid => productName.trim().isNotEmpty && price.trim().isNotEmpty;
+}
 
 class UserProfileData {
   final String userType;
@@ -14,6 +80,7 @@ class UserProfileData {
   String? productionCapacity;
   String? certifications;
   String? machinery;
+  List<FactoryProductOption> factoryProducts;
 
   UserProfileData({
     required this.userType,
@@ -29,6 +96,7 @@ class UserProfileData {
     this.productionCapacity,
     this.certifications,
     this.machinery,
+    this.factoryProducts = const [],
   });
 
   factory UserProfileData.fromJson(Map<String, dynamic> json) {
@@ -51,6 +119,15 @@ class UserProfileData {
       productionCapacity: json['productionCapacity']?.toString(),
       certifications: json['certifications']?.toString(),
       machinery: json['machinery']?.toString(),
+      factoryProducts: json['factoryProducts'] is List
+          ? (json['factoryProducts'] as List)
+                .map(
+                  (entry) => FactoryProductOption.fromJson(
+                    Map<String, dynamic>.from(entry as Map),
+                  ),
+                )
+                .toList()
+          : [],
     );
   }
 
@@ -69,6 +146,9 @@ class UserProfileData {
       'productionCapacity': productionCapacity,
       'certifications': certifications,
       'machinery': machinery,
+      'factoryProducts': factoryProducts
+          .map((entry) => entry.toJson())
+          .toList(),
     };
   }
 
@@ -90,37 +170,131 @@ class UserProfileStore {
   bool get isAuthenticated => authToken != null && authToken!.isNotEmpty;
 
   // ✅ Keys
-  static const _keyToken    = 'auth_token';
-  static const _keyUserId   = 'user_id';
+  static const _keyToken = 'auth_token';
+  static const _keyUserId = 'user_id';
   static const _keyUserType = 'user_type';
   static const _keyUsername = 'username';
-  static const _keyEmail    = 'email';
+  static const _keyEmail = 'email';
+  static const _keyBusinessName = 'business_name';
+  static const _keyProfileImageUrl = 'profile_image_url';
+  static const _keyLocation = 'location';
+  static const _keyDescription = 'description';
+  static const _keyProductCategories = 'product_categories';
+  static const _keyIndustry = 'industry';
+  static const _keyContactInfo = 'contact_info';
+  static const _keyProductionCapacity = 'production_capacity';
+  static const _keyCertifications = 'certifications';
+  static const _keyMachinery = 'machinery';
+  static const _keyFactoryProducts = 'factory_products';
 
   // ✅ حفظ بيانات الـ session في SharedPreferences
   Future<void> saveSession() async {
     final prefs = await SharedPreferences.getInstance();
-    if (authToken != null)         await prefs.setString(_keyToken,    authToken!);
-    if (userId != null)            await prefs.setString(_keyUserId,   userId!);
-    if (current?.userType != null) await prefs.setString(_keyUserType, current!.userType);
-    if (current?.username != null) await prefs.setString(_keyUsername, current!.username);
-    if (current?.email != null)    await prefs.setString(_keyEmail,    current!.email);
+    if (authToken != null) {
+      await prefs.setString(_keyToken, authToken!);
+    }
+    if (userId != null) {
+      await prefs.setString(_keyUserId, userId!);
+    }
+
+    if (current != null) {
+      await prefs.setString(_keyUserType, current!.userType);
+      await prefs.setString(_keyUsername, current!.username);
+      await prefs.setString(_keyEmail, current!.email);
+
+      if (current!.businessName != null) {
+        await prefs.setString(_keyBusinessName, current!.businessName!);
+      }
+      if (current!.profileImageUrl != null) {
+        await prefs.setString(_keyProfileImageUrl, current!.profileImageUrl!);
+      }
+      if (current!.location != null) {
+        await prefs.setString(_keyLocation, current!.location!);
+      }
+      if (current!.description != null) {
+        await prefs.setString(_keyDescription, current!.description!);
+      }
+      if (current!.productCategories != null) {
+        await prefs.setString(
+          _keyProductCategories,
+          current!.productCategories!,
+        );
+      }
+      if (current!.industry != null) {
+        await prefs.setString(_keyIndustry, current!.industry!);
+      }
+      if (current!.contactInfo != null) {
+        await prefs.setString(_keyContactInfo, current!.contactInfo!);
+      }
+      if (current!.productionCapacity != null) {
+        await prefs.setString(
+          _keyProductionCapacity,
+          current!.productionCapacity!,
+        );
+      }
+      if (current!.certifications != null) {
+        await prefs.setString(_keyCertifications, current!.certifications!);
+      }
+      if (current!.machinery != null) {
+        await prefs.setString(_keyMachinery, current!.machinery!);
+      }
+
+      if (current!.factoryProducts.isNotEmpty) {
+        await prefs.setString(
+          _keyFactoryProducts,
+          jsonEncode(current!.factoryProducts.map((e) => e.toJson()).toList()),
+        );
+      } else {
+        await prefs.remove(_keyFactoryProducts);
+      }
+    }
   }
 
   // ✅ تحميل الـ session عند فتح الـ app - بيرجع userType لو موجود أو null
   Future<String?> loadSession() async {
     final prefs = await SharedPreferences.getInstance();
     authToken = prefs.getString(_keyToken);
-    userId    = prefs.getString(_keyUserId);
+    userId = prefs.getString(_keyUserId);
 
     final userType = prefs.getString(_keyUserType);
     final username = prefs.getString(_keyUsername) ?? '';
-    final email    = prefs.getString(_keyEmail)    ?? '';
+    final email = prefs.getString(_keyEmail) ?? '';
+    final businessName = prefs.getString(_keyBusinessName);
+    final profileImageUrl = prefs.getString(_keyProfileImageUrl);
+    final location = prefs.getString(_keyLocation);
+    final description = prefs.getString(_keyDescription);
+    final productCategories = prefs.getString(_keyProductCategories);
+    final industry = prefs.getString(_keyIndustry);
+    final contactInfo = prefs.getString(_keyContactInfo);
+    final productionCapacity = prefs.getString(_keyProductionCapacity);
+    final certifications = prefs.getString(_keyCertifications);
+    final machinery = prefs.getString(_keyMachinery);
+    final factoryProducts = prefs.getString(_keyFactoryProducts);
 
     if (authToken != null && authToken!.isNotEmpty && userType != null) {
       current = UserProfileData(
         userType: userType,
         username: username,
         email: email,
+        businessName: businessName,
+        profileImageUrl: profileImageUrl,
+        location: location,
+        description: description,
+        productCategories: productCategories,
+        industry: industry,
+        contactInfo: contactInfo,
+        productionCapacity: productionCapacity,
+        certifications: certifications,
+        machinery: machinery,
+        factoryProducts: factoryProducts != null
+            ? (jsonDecode(factoryProducts) as List)
+                  .map(
+                    (entry) => FactoryProductOption.fromJson(
+                      Map<String, dynamic>.from(entry as Map),
+                    ),
+                  )
+                  .toList()
+            : const [],
       );
       return userType;
     }
@@ -135,9 +309,20 @@ class UserProfileStore {
     await prefs.remove(_keyUserType);
     await prefs.remove(_keyUsername);
     await prefs.remove(_keyEmail);
+    await prefs.remove(_keyBusinessName);
+    await prefs.remove(_keyProfileImageUrl);
+    await prefs.remove(_keyLocation);
+    await prefs.remove(_keyDescription);
+    await prefs.remove(_keyProductCategories);
+    await prefs.remove(_keyIndustry);
+    await prefs.remove(_keyContactInfo);
+    await prefs.remove(_keyProductionCapacity);
+    await prefs.remove(_keyCertifications);
+    await prefs.remove(_keyMachinery);
+    await prefs.remove(_keyFactoryProducts);
     authToken = null;
-    userId    = null;
-    current   = null;
+    userId = null;
+    current = null;
   }
 
   void setAuthToken(String? token) {
@@ -167,17 +352,29 @@ class UserProfileStore {
     String? description,
     String? productCategories,
   }) {
-    if (current == null) return;
-    if (businessName != null)       current!.businessName = businessName;
-    if (profileImageUrl != null)    current!.profileImageUrl = profileImageUrl;
-    if (location != null)           current!.location = location;
-    if (description != null)        current!.description = description;
-    if (productCategories != null)  current!.productCategories = productCategories;
+    if (current == null) {
+      return;
+    }
+    if (businessName != null) {
+      current!.businessName = businessName;
+    }
+    if (profileImageUrl != null) {
+      current!.profileImageUrl = profileImageUrl;
+    }
+    if (location != null) {
+      current!.location = location;
+    }
+    if (description != null) {
+      current!.description = description;
+    }
+    if (productCategories != null) {
+      current!.productCategories = productCategories;
+    }
   }
 
   void updateBrandFields({String? industry, String? contactInfo}) {
     if (current == null) return;
-    current!.industry    = industry;
+    current!.industry = industry;
     current!.contactInfo = contactInfo;
   }
 
@@ -188,7 +385,12 @@ class UserProfileStore {
   }) {
     if (current == null) return;
     current!.productionCapacity = productionCapacity;
-    current!.certifications     = certifications;
-    current!.machinery          = machinery;
+    current!.certifications = certifications;
+    current!.machinery = machinery;
+  }
+
+  void updateFactoryProducts(List<FactoryProductOption> products) {
+    if (current == null) return;
+    current!.factoryProducts = products;
   }
 }

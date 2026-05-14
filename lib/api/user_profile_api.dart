@@ -58,6 +58,9 @@ class UserProfileApi {
       'productionCapacity': profile.productionCapacity,
       'certifications': profile.certifications,
       'machinery': profile.machinery,
+      'factoryProducts': profile.factoryProducts
+          .map((entry) => entry.toJson())
+          .toList(),
       'media': [],
     };
   }
