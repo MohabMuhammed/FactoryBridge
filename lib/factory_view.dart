@@ -5,7 +5,12 @@ import 'models/factory_listing_model.dart';
 import 'chat_conversation_screen.dart';
 import 'api/chat_api.dart';
 import 'api/factory_api.dart';
+import 'api/review_api.dart';
 import 'profile_data_store.dart';
+import 'api/sample_request_api.dart';
+
+
+
 
 class FactoryViewScreen extends StatefulWidget {
   static const routeName = '/factory-view';
@@ -32,11 +37,11 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
   Future<void> _loadData() async {
     await FavoritesManager.instance.loadFavorites();
 
-    // Fetch factory details
     try {
+      final token = UserProfileStore.instance.authToken;
       final details = await FactoryApi.fetchFactoryDetails(
         widget.factory.id,
-        null, // TODO: Add token if authentication is needed
+        token,
       );
       if (mounted) {
         setState(() {
@@ -44,14 +49,14 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
         });
       }
     } catch (e) {
-      // Details failed to load, continue with basic data
+      print('Error loading details: $e');
     }
 
-    // Fetch reviews
     try {
+      final token = UserProfileStore.instance.authToken;
       final reviews = await FactoryApi.fetchFactoryReviews(
         widget.factory.id,
-        null, // TODO: Add token if authentication is needed
+        token,
       );
       if (mounted) {
         setState(() {
@@ -66,12 +71,264 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
     }
   }
 
-  // Get capabilities from factory data
+  // ✅ Request Sample Dialog
+  Future<void> _showRequestSampleDialog() async {
+    final productController = TextEditingController();
+    final notesController = TextEditingController();
+    int quantity = 100;
+
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) => StatefulBuilder(
+        builder: (context, setModalState) => Padding(
+          padding: EdgeInsets.only(
+            left: 20, right: 20, top: 24,
+            bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Request Sample',
+                style: TextStyle(
+                  fontFamily: 'Crimson',
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: productController,
+                decoration: InputDecoration(
+                  hintText: 'Product name',
+                  hintStyle: const TextStyle(fontFamily: 'Crimson'),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: AppColors.primaryBlue),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  const Text('Quantity: ',
+                    style: TextStyle(fontFamily: 'Crimson', fontSize: 15)),
+                  IconButton(
+                    icon: const Icon(Icons.remove_circle_outline),
+                    onPressed: () => setModalState(() {
+                      if (quantity > 1) quantity -= 10;
+                    }),
+                  ),
+                  Text('$quantity',
+                    style: const TextStyle(
+                      fontFamily: 'Crimson',
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.add_circle_outline),
+                    onPressed: () => setModalState(() => quantity += 10),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: notesController,
+                maxLines: 3,
+                decoration: InputDecoration(
+                  hintText: 'Additional notes (optional)',
+                  hintStyle: const TextStyle(fontFamily: 'Crimson'),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: AppColors.primaryBlue),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.buttonBlue,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                  onPressed: () async {
+                    if (productController.text.trim().isEmpty) return;
+                    try {
+                      final token = UserProfileStore.instance.authToken ?? '';
+                      await SampleRequestApi.createRequest(
+                        factoryId: widget.factory.id,
+                        productName: productController.text.trim(),
+                        quantity: quantity,
+                        notes: notesController.text.trim(),
+                        token: token,
+                      );
+                      Navigator.pop(context);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Sample request sent successfully!'),
+                          backgroundColor: Colors.green,
+                        ),
+                      );
+                    } catch (e) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Failed to send request')),
+                      );
+                    }
+                  },
+                  child: const Text('Send Request',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontFamily: 'Crimson',
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ✅ Add Review Dialog
+  Future<void> _showAddReviewDialog() async {
+    double rating = 5;
+    final commentController = TextEditingController();
+
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) => StatefulBuilder(
+        builder: (context, setModalState) => Padding(
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 24,
+            bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Add Review',
+                style: TextStyle(
+                  fontFamily: 'Crimson',
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 16),
+              // Stars
+              Row(
+                children: List.generate(
+                  5,
+                  (i) => IconButton(
+                    icon: Icon(
+                      i < rating ? Icons.star : Icons.star_border,
+                      color: const Color(0xFFFFC107),
+                      size: 32,
+                    ),
+                    onPressed: () => setModalState(() => rating = (i + 1).toDouble()),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              // Comment
+              TextField(
+                controller: commentController,
+                maxLines: 3,
+                decoration: InputDecoration(
+                  hintText: 'Write your review...',
+                  hintStyle: const TextStyle(fontFamily: 'Crimson'),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: Colors.grey.shade300),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: AppColors.primaryBlue),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              // Submit button
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primaryBlue,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                  onPressed: () async {
+                    if (commentController.text.trim().isEmpty) return;
+                    try {
+                      final token = UserProfileStore.instance.authToken ?? '';
+                      final userName =
+                          UserProfileStore.instance.userName ?? 'Anonymous';
+                      await ReviewApi.submitReview(
+                        factoryId: widget.factory.id,
+                        rating: rating,
+                        comment: commentController.text.trim(),
+                        userName: userName,
+                        token: token,
+                      );
+                      Navigator.pop(context);
+                      await _loadData();
+                    } catch (e) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                            content: Text('Failed to submit review')),
+                      );
+                    }
+                  },
+                  child: const Text(
+                    'Submit',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontFamily: 'Crimson',
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   List<String> get _capabilities {
     if (_details != null) {
       return _details!.capabilities;
     }
-    // Fallback to old logic if details not loaded
     final caps = <String>{};
     if (widget.factory.productCategories.isNotEmpty) {
       caps.add(widget.factory.productCategories);
@@ -84,12 +341,10 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
     return caps.toList();
   }
 
-  // Get certifications from factory data
   List<String> get _certifications {
     if (_details != null) {
       return _details!.certifications;
     }
-    // Fallback to old logic
     if (widget.factory.certifications.isNotEmpty) {
       return [widget.factory.certifications];
     }
@@ -140,13 +395,13 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
           width: double.infinity,
           child: (_details?.imageUrl.isNotEmpty ?? false)
               ? _details!.imageUrl.startsWith('http')
-                    ? Image.network(_details!.imageUrl, fit: BoxFit.cover)
-                    : Image.asset(_details!.imageUrl, fit: BoxFit.cover)
+                  ? Image.network(_details!.imageUrl, fit: BoxFit.cover)
+                  : Image.asset(_details!.imageUrl, fit: BoxFit.cover)
               : widget.factory.imageUrl.isEmpty
-              ? Container(color: AppColors.primaryBlue)
-              : widget.factory.imageUrl.startsWith('http')
-              ? Image.network(widget.factory.imageUrl, fit: BoxFit.cover)
-              : Image.asset(widget.factory.imageUrl, fit: BoxFit.cover),
+                  ? Container(color: AppColors.primaryBlue)
+                  : widget.factory.imageUrl.startsWith('http')
+                      ? Image.network(widget.factory.imageUrl, fit: BoxFit.cover)
+                      : Image.asset(widget.factory.imageUrl, fit: BoxFit.cover),
         ),
         Container(
           height: 260,
@@ -205,9 +460,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
+                        horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.18),
                       borderRadius: BorderRadius.circular(20),
@@ -225,20 +478,15 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                           ),
                         ),
                         const SizedBox(width: 4),
-                        const Icon(
-                          Icons.star,
-                          size: 14,
-                          color: Color(0xFFFFC107),
-                        ),
+                        const Icon(Icons.star,
+                            size: 14, color: Color(0xFFFFC107)),
                       ],
                     ),
                   ),
                   const SizedBox(width: 10),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
+                        horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.18),
                       borderRadius: BorderRadius.circular(20),
@@ -271,14 +519,14 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
               icon: Icons.chat_bubble,
               label: 'Contact',
               color: AppColors.primaryBlue,
-              // ✅ وحطها
               onPressed: () {
                 final myId = UserProfileStore.instance.userId ?? '';
                 final conversation = ChatApi.startConversationLocally(
                   myId: myId,
                   otherId: widget.factory.id,
                   otherName: _details?.name ?? widget.factory.factoryName,
-                  otherImageUrl: _details?.imageUrl ?? widget.factory.imageUrl,
+                  otherImageUrl:
+                      _details?.imageUrl ?? widget.factory.imageUrl,
                 );
                 Navigator.pushNamed(
                   context,
@@ -294,7 +542,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
               icon: Icons.inventory_2,
               label: 'Request sample',
               color: AppColors.buttonBlue,
-              onPressed: () {},
+              onPressed: _showRequestSampleDialog,
             ),
           ),
           const SizedBox(width: 12),
@@ -332,7 +580,8 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
     return ElevatedButton(
       style: ElevatedButton.styleFrom(
         backgroundColor: color,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape:
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         padding: const EdgeInsets.symmetric(vertical: 14),
         elevation: 0,
       ),
@@ -369,7 +618,10 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
           ),
         ),
         child: Row(
-          children: [_buildTabItem('Details', 0), _buildTabItem('Reviews', 1)],
+          children: [
+            _buildTabItem('Details', 0),
+            _buildTabItem('Reviews', 1),
+          ],
         ),
       ),
     );
@@ -514,94 +766,119 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
     return Icons.check_circle;
   }
 
+  // ✅ Reviews Tab مع زر Add Review
   Widget _buildReviewsTab() {
     if (_isLoadingReviews) {
       return const Center(
         child: Padding(
           padding: EdgeInsets.all(32),
-          child: CircularProgressIndicator(),
+          child: CircularProgressIndicator(color: AppColors.primaryBlue),
         ),
       );
     }
 
-    if (_reviews.isEmpty) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(32),
-          child: Text(
-            'No reviews yet',
-            style: TextStyle(
-              fontFamily: 'Crimson',
-              fontSize: 16,
-              color: Colors.grey,
+    return Column(
+      children: [
+        // ✅ زر Add Review
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primaryBlue,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              elevation: 0,
+            ),
+            onPressed: _showAddReviewDialog,
+            icon: const Icon(Icons.rate_review, color: Colors.white),
+            label: const Text(
+              'Add Review',
+              style: TextStyle(
+                color: Colors.white,
+                fontFamily: 'Crimson',
+                fontWeight: FontWeight.w700,
+                fontSize: 15,
+              ),
             ),
           ),
         ),
-      );
-    }
-
-    return SingleChildScrollView(
-      child: Column(
-        children: _reviews.map((review) {
-          return Container(
-            margin: const EdgeInsets.only(bottom: 14),
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppColors.lightBackground,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: AppColors.borderGray.withValues(alpha: 0.2),
+        const SizedBox(height: 16),
+        // Reviews list
+        if (_reviews.isEmpty)
+          const Expanded(
+            child: Center(
+              child: Text(
+                'No reviews yet',
+                style: TextStyle(
+                  fontFamily: 'Crimson',
+                  fontSize: 16,
+                  color: Colors.grey,
+                ),
               ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      review.userName,
-                      style: const TextStyle(
-                        fontFamily: 'Crimson',
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15,
-                      ),
+          )
+        else
+          Expanded(
+            child: ListView.builder(
+              itemCount: _reviews.length,
+              itemBuilder: (context, index) {
+                final review = _reviews[index];
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 14),
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppColors.lightBackground,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: AppColors.borderGray.withValues(alpha: 0.2),
                     ),
-                    const Spacer(),
-                    Row(
-                      children: [
-                        Text(
-                          review.rating.toStringAsFixed(1),
-                          style: const TextStyle(
-                            fontFamily: 'Crimson',
-                            fontWeight: FontWeight.w700,
-                            fontSize: 14,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        const Icon(
-                          Icons.star,
-                          color: Color(0xFFFFC107),
-                          size: 16,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  review.comment,
-                  style: const TextStyle(
-                    fontFamily: 'Crimson',
-                    fontSize: 13,
-                    height: 1.6,
-                    color: Colors.black87,
                   ),
-                ),
-              ],
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            review.userName,
+                            style: const TextStyle(
+                              fontFamily: 'Crimson',
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15,
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            review.rating.toStringAsFixed(1),
+                            style: const TextStyle(
+                              fontFamily: 'Crimson',
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          const Icon(Icons.star,
+                              color: Color(0xFFFFC107), size: 16),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        review.comment,
+                        style: const TextStyle(
+                          fontFamily: 'Crimson',
+                          fontSize: 13,
+                          height: 1.6,
+                          color: Colors.black87,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
-          );
-        }).toList(),
-      ),
+          ),
+      ],
     );
   }
 

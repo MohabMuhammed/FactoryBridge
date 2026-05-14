@@ -1,3 +1,5 @@
+import 'package:shared_preferences/shared_preferences.dart';
+
 class UserProfileData {
   final String userType;
   String username;
@@ -82,9 +84,61 @@ class UserProfileStore {
   static final UserProfileStore instance = UserProfileStore._();
   UserProfileData? current;
   String? authToken;
-  String? userId; // ✅ أضفنا userId
+  String? userId;
 
+  String? get userName => current?.displayName;
   bool get isAuthenticated => authToken != null && authToken!.isNotEmpty;
+
+  // ✅ Keys
+  static const _keyToken    = 'auth_token';
+  static const _keyUserId   = 'user_id';
+  static const _keyUserType = 'user_type';
+  static const _keyUsername = 'username';
+  static const _keyEmail    = 'email';
+
+  // ✅ حفظ بيانات الـ session في SharedPreferences
+  Future<void> saveSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (authToken != null)         await prefs.setString(_keyToken,    authToken!);
+    if (userId != null)            await prefs.setString(_keyUserId,   userId!);
+    if (current?.userType != null) await prefs.setString(_keyUserType, current!.userType);
+    if (current?.username != null) await prefs.setString(_keyUsername, current!.username);
+    if (current?.email != null)    await prefs.setString(_keyEmail,    current!.email);
+  }
+
+  // ✅ تحميل الـ session عند فتح الـ app - بيرجع userType لو موجود أو null
+  Future<String?> loadSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    authToken = prefs.getString(_keyToken);
+    userId    = prefs.getString(_keyUserId);
+
+    final userType = prefs.getString(_keyUserType);
+    final username = prefs.getString(_keyUsername) ?? '';
+    final email    = prefs.getString(_keyEmail)    ?? '';
+
+    if (authToken != null && authToken!.isNotEmpty && userType != null) {
+      current = UserProfileData(
+        userType: userType,
+        username: username,
+        email: email,
+      );
+      return userType;
+    }
+    return null;
+  }
+
+  // ✅ مسح الـ session عند الـ logout
+  Future<void> clearSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_keyToken);
+    await prefs.remove(_keyUserId);
+    await prefs.remove(_keyUserType);
+    await prefs.remove(_keyUsername);
+    await prefs.remove(_keyEmail);
+    authToken = null;
+    userId    = null;
+    current   = null;
+  }
 
   void setAuthToken(String? token) {
     authToken = token;
@@ -114,18 +168,16 @@ class UserProfileStore {
     String? productCategories,
   }) {
     if (current == null) return;
-    if (businessName != null) current!.businessName = businessName;
-    if (profileImageUrl != null) current!.profileImageUrl = profileImageUrl;
-    if (location != null) current!.location = location;
-    if (description != null) current!.description = description;
-    if (productCategories != null) {
-      current!.productCategories = productCategories;
-    }
+    if (businessName != null)       current!.businessName = businessName;
+    if (profileImageUrl != null)    current!.profileImageUrl = profileImageUrl;
+    if (location != null)           current!.location = location;
+    if (description != null)        current!.description = description;
+    if (productCategories != null)  current!.productCategories = productCategories;
   }
 
   void updateBrandFields({String? industry, String? contactInfo}) {
     if (current == null) return;
-    current!.industry = industry;
+    current!.industry    = industry;
     current!.contactInfo = contactInfo;
   }
 
@@ -136,7 +188,7 @@ class UserProfileStore {
   }) {
     if (current == null) return;
     current!.productionCapacity = productionCapacity;
-    current!.certifications = certifications;
-    current!.machinery = machinery;
+    current!.certifications     = certifications;
+    current!.machinery          = machinery;
   }
 }

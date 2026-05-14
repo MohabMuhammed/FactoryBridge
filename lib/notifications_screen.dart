@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'constants/colors.dart';
 import 'api/notifications_api.dart';
-
+import 'profile_data_store.dart';
 // ─────────────────────────────────────────────────────────────────────────────
 // NOTIFICATIONS SCREEN
 // ─────────────────────────────────────────────────────────────────────────────
@@ -35,8 +35,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       });
 
       // TODO: Get token from auth provider
-      const String? token = null; // Replace with actual token
-
+final String? token = UserProfileStore.instance.authToken;
       final notifications = await NotificationsApi.fetchNotifications(token);
       if (!mounted) return;
       setState(() {
@@ -59,7 +58,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Future<void> _markAsRead(String notificationId) async {
     try {
       // TODO: Get token from auth provider
-      const String? token = null; // Replace with actual token
+      final String? token = UserProfileStore.instance.authToken;
 
       await NotificationsApi.markAsRead(notificationId, token);
       if (!mounted) return;
@@ -90,7 +89,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Future<void> _markAllAsRead() async {
     try {
       // TODO: Get token from auth provider
-      const String? token = null; // Replace with actual token
+      final String? token = UserProfileStore.instance.authToken;
 
       await NotificationsApi.markAllAsRead(token);
       if (!mounted) return;
@@ -122,8 +121,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Future<void> _deleteNotification(String notificationId) async {
     try {
       // TODO: Get token from auth provider
-      const String? token = null; // Replace with actual token
-
+final String? token = UserProfileStore.instance.authToken;
       await NotificationsApi.deleteNotification(notificationId, token);
       if (!mounted) return;
 

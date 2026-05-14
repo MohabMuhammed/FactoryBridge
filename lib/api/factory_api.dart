@@ -37,22 +37,23 @@ class FactoryApi {
   }
 
   // Fetch factory reviews
-  static Future<List<ReviewModel>> fetchFactoryReviews(
-    String factoryId,
-    String? token,
-  ) async {
-    final url = apiUri('factory/$factoryId/reviews');
-    final response = await http.get(url, headers: _headers(token));
+static Future<List<ReviewModel>> fetchFactoryReviews(
+  String factoryId,
+  String? token,
+) async {
+  // ✅ غير الـ URL ده
+  final url = apiUri('reviews/$factoryId'); // مش factory/$factoryId/reviews
+  final response = await http.get(url, headers: _headers(token));
 
-    if (response.statusCode != 200) {
-      throw Exception('Failed to load reviews: ${response.statusCode}');
-    }
-
-    final body = jsonDecode(response.body) as Map<String, dynamic>;
-    final data = body['data'] as List<dynamic>? ?? [];
-
-    return data.map((json) => ReviewModel.fromJson(json)).toList();
+  if (response.statusCode != 200) {
+    throw Exception('Failed to load reviews: ${response.statusCode}');
   }
+
+  final body = jsonDecode(response.body) as Map<String, dynamic>;
+  final data = body['data'] as List<dynamic>? ?? [];
+
+  return data.map((json) => ReviewModel.fromJson(json)).toList();
+}
 
   // Submit a review (if needed in future)
   static Future<void> submitReview(

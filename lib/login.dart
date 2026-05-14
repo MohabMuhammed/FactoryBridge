@@ -26,9 +26,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
   bool _showPassword = false;
 
-  // فنكشن الربط مع الباك إند
   Future<void> loginUser() async {
-    // تأكدي أن الـ IP صحيح ويقبل الاتصال من المحاكي أو الموبايل
     final url = apiUri('auth/login');
 
     try {
@@ -48,7 +46,7 @@ class _LoginScreenState extends State<LoginScreen> {
       );
 
       if (!mounted) return;
-      Navigator.pop(context); // إغلاق الـ Loading
+      Navigator.pop(context);
 
       final data = jsonDecode(response.body);
 
@@ -88,15 +86,19 @@ class _LoginScreenState extends State<LoginScreen> {
           );
         }
 
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Login successful!')));
+        // ✅ حفظ الـ session عشان المرة الجاية ميطلبش login تاني
+        await UserProfileStore.instance.saveSession();
+
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Login successful!')),
+        );
 
         final targetRoute = userRole == 'factory'
             ? FactoryHomeScreen.routeName
             : userRole == 'brand'
-            ? BrandHomeScreen.routeName
-            : SelectUserScreen.routeName;
+                ? BrandHomeScreen.routeName
+                : SelectUserScreen.routeName;
 
         Navigator.pushNamedAndRemoveUntil(
           context,
@@ -111,9 +113,9 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (e) {
       if (!mounted) return;
       Navigator.pop(context);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text("Error: Connection failed")));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Error: Connection failed")),
+      );
     }
   }
 

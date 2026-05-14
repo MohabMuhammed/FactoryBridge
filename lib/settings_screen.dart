@@ -6,19 +6,15 @@ import 'help_center.dart';
 import 'privacy_security_screen.dart';
 import 'notifications_screen.dart';
 import 'favorites_screen.dart';
-// ─────────────────────────────────────────────────────────────────────────────
-// PROFILE SCREEN
-// ─────────────────────────────────────────────────────────────────────────────
+import 'selectusr.dart';
 
 class SettingsScreen extends StatelessWidget {
   static const routeName = '/settings';
 
   const SettingsScreen({super.key});
 
-  // ── TODO: replace with real user data from backend / auth provider ──
   static const String _fallbackUserName = 'Talia Ahmed';
-  static const String? _fallbackProfileImageUrl =
-      null; // set to network URL when ready
+  static const String? _fallbackProfileImageUrl = null;
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +35,6 @@ class SettingsScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // ── Back button ──
               Padding(
                 padding: const EdgeInsets.only(left: 16, top: 12),
                 child: GestureDetector(
@@ -61,7 +56,6 @@ class SettingsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 20),
 
-              // ── Profile avatar + name ──
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
                 child: Center(
@@ -103,9 +97,7 @@ class SettingsScreen extends StatelessWidget {
                             bottom: 0,
                             right: 0,
                             child: GestureDetector(
-                              onTap: () {
-                                // TODO: open image picker to change profile photo
-                              },
+                              onTap: () {},
                               child: Container(
                                 width: 24,
                                 height: 24,
@@ -139,7 +131,6 @@ class SettingsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 36),
 
-              // ── First box: Profile, Notification, Privacy & Security, Favorites ──
               Padding(
                 padding: const EdgeInsets.only(left: 20, right: 20, top: 10),
                 child: Container(
@@ -203,7 +194,6 @@ class SettingsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 20),
 
-              // ── Second box: About Us, Help & Support, Logout ──
               Padding(
                 padding: const EdgeInsets.only(left: 20, right: 20, top: 10),
                 child: Container(
@@ -217,9 +207,7 @@ class SettingsScreen extends StatelessWidget {
                         context,
                         label: 'About Us',
                         iconPath: 'assets/AboutIcon.png',
-                        onTap: () {
-                          // TODO: navigate to about us screen
-                        },
+                        onTap: () {},
                         topPadding: 20,
                       ),
                       _buildMenuItemInBox(
@@ -256,10 +244,6 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // WIDGETS
-  // ─────────────────────────────────────────────────────────────────────────
-
   Widget _buildMenuItemInBox(
     BuildContext context, {
     required String label,
@@ -284,10 +268,8 @@ class SettingsScreen extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                // Icon on the left
                 Image.asset(iconPath, width: 24, height: 24),
                 const SizedBox(width: 12),
-                // Label in the center
                 Expanded(
                   child: Text(
                     label,
@@ -296,17 +278,16 @@ class SettingsScreen extends StatelessWidget {
                       fontSize: 20,
                       fontWeight: FontWeight.w500,
                       color: isLogout
-                          ? Color.fromARGB(221, 198, 42, 45)
+                          ? const Color.fromARGB(221, 198, 42, 45)
                           : AppColors.iconBlue,
                     ),
                   ),
                 ),
-                // Arrow on the right
                 Icon(
                   Icons.arrow_forward_ios,
                   size: 19,
                   color: isLogout
-                      ? Color.fromARGB(221, 198, 42, 45)
+                      ? const Color.fromARGB(221, 198, 42, 45)
                       : AppColors.iconBlue,
                 ),
               ],
@@ -325,7 +306,6 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  /// Logout confirmation dialog
   void _showLogoutDialog(BuildContext context) {
     showDialog(
       context: context,
@@ -354,14 +334,17 @@ class SettingsScreen extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
-            onPressed: () {
+            onPressed: () async {
               Navigator.pop(ctx);
-              // TODO: clear auth token/session and navigate to selectusr
-              Navigator.pushNamedAndRemoveUntil(
-                context,
-                '/selectusr',
-                (route) => false,
-              );
+              // ✅ مسح الـ session عند الـ logout
+              await UserProfileStore.instance.clearSession();
+              if (context.mounted) {
+                Navigator.pushNamedAndRemoveUntil(
+                  context,
+                  SelectUserScreen.routeName,
+                  (route) => false,
+                );
+              }
             },
             child: const Text(
               'Logout',

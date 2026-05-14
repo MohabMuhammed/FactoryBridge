@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'selectusr.dart';
+import 'brand_home.dart';
+import 'factory_home.dart';
 import 'constants/colors.dart';
+import 'profile_data_store.dart';
 
 class LoadingScreen extends StatefulWidget {
   static const routeName = '/loading';
@@ -25,10 +28,24 @@ class _LoadingScreenState extends State<LoadingScreen>
     )..repeat();
 
     Future.delayed(const Duration(seconds: 4), () {
-      if (mounted) {
-        Navigator.pushReplacementNamed(context, SelectUserScreen.routeName);
-      }
+      if (mounted) _checkSessionAndNavigate();
     });
+  }
+
+  // ✅ نتحقق من الـ session المحفوظة
+  Future<void> _checkSessionAndNavigate() async {
+    final userType = await UserProfileStore.instance.loadSession();
+
+    if (!mounted) return;
+
+    if (userType == 'brand') {
+      Navigator.pushReplacementNamed(context, BrandHomeScreen.routeName);
+    } else if (userType == 'factory') {
+      Navigator.pushReplacementNamed(context, FactoryHomeScreen.routeName);
+    } else {
+      // مفيش session محفوظة → روح لشاشة الاختيار
+      Navigator.pushReplacementNamed(context, SelectUserScreen.routeName);
+    }
   }
 
   @override
