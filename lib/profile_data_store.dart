@@ -24,20 +24,14 @@ class FactoryProductOption {
   factory FactoryProductOption.fromJson(Map<String, dynamic> json) {
     final colors = json['availableColors'];
     List<String> availableColors = const [];
-
-    if (colors != null) {
-      if (colors is List) {
-        availableColors = colors.map((e) => e.toString()).toList();
-      }
+    if (colors != null && colors is List) {
+      availableColors = colors.map((e) => e.toString()).toList();
     }
 
     final sizes = json['availableSizes'];
     List<String> availableSizes = const [];
-
-    if (sizes != null) {
-      if (sizes is List) {
-        availableSizes = sizes.map((e) => e.toString()).toList();
-      }
+    if (sizes != null && sizes is List) {
+      availableSizes = sizes.map((e) => e.toString()).toList();
     }
 
     return FactoryProductOption(
@@ -58,8 +52,8 @@ class FactoryProductOption {
       'price': price,
       'minimumOrder': minimumOrder,
       'details': details,
-      'availableColors': availableColors.isNotEmpty ? availableColors : [],
-      'availableSizes': availableSizes.isNotEmpty ? availableSizes : [],
+      'availableColors': availableColors,
+      'availableSizes': availableSizes,
     };
   }
 
@@ -81,6 +75,8 @@ class UserProfileData {
   String? certifications;
   String? machinery;
   List<FactoryProductOption> factoryProducts;
+  // ✅ NEW: stores factory media URLs returned from backend
+  List<String> mediaUrls;
 
   UserProfileData({
     required this.userType,
@@ -97,9 +93,16 @@ class UserProfileData {
     this.certifications,
     this.machinery,
     this.factoryProducts = const [],
+    this.mediaUrls = const [],
   });
 
   factory UserProfileData.fromJson(Map<String, dynamic> json) {
+    // Parse media array from backend
+    List<String> mediaUrls = [];
+    if (json['media'] is List) {
+      mediaUrls = (json['media'] as List).map((e) => e.toString()).toList();
+    }
+
     return UserProfileData(
       userType: json['userType']?.toString() ?? '',
       username: json['username']?.toString() ?? '',
@@ -108,7 +111,10 @@ class UserProfileData {
           json['businessName']?.toString() ??
           json['brandName']?.toString() ??
           json['factoryName']?.toString(),
-      profileImageUrl: json['profileImageUrl']?.toString(),
+      profileImageUrl:
+          json['profileImageUrl']?.toString() ??
+          json['logo']?.toString() ??
+          (mediaUrls.isNotEmpty ? mediaUrls.first : null),
       location: json['location']?.toString(),
       description: json['description']?.toString(),
       productCategories: json['productCategories']?.toString(),
@@ -128,6 +134,7 @@ class UserProfileData {
                 )
                 .toList()
           : [],
+      mediaUrls: mediaUrls,
     );
   }
 
@@ -146,9 +153,8 @@ class UserProfileData {
       'productionCapacity': productionCapacity,
       'certifications': certifications,
       'machinery': machinery,
-      'factoryProducts': factoryProducts
-          .map((entry) => entry.toJson())
-          .toList(),
+      'factoryProducts': factoryProducts.map((e) => e.toJson()).toList(),
+      'mediaUrls': mediaUrls,
     };
   }
 
@@ -169,7 +175,6 @@ class UserProfileStore {
   String? get userName => current?.displayName;
   bool get isAuthenticated => authToken != null && authToken!.isNotEmpty;
 
-  // ✅ Keys
   static const _keyToken = 'auth_token';
   static const _keyUserId = 'user_id';
   static const _keyUserType = 'user_type';
@@ -186,22 +191,18 @@ class UserProfileStore {
   static const _keyCertifications = 'certifications';
   static const _keyMachinery = 'machinery';
   static const _keyFactoryProducts = 'factory_products';
+  // ✅ NEW key for media URLs
+  static const _keyMediaUrls = 'media_urls';
 
-  // ✅ حفظ بيانات الـ session في SharedPreferences
   Future<void> saveSession() async {
     final prefs = await SharedPreferences.getInstance();
-    if (authToken != null) {
-      await prefs.setString(_keyToken, authToken!);
-    }
-    if (userId != null) {
-      await prefs.setString(_keyUserId, userId!);
-    }
+    if (authToken != null) await prefs.setString(_keyToken, authToken!);
+    if (userId != null) await prefs.setString(_keyUserId, userId!);
 
     if (current != null) {
       await prefs.setString(_keyUserType, current!.userType);
       await prefs.setString(_keyUsername, current!.username);
       await prefs.setString(_keyEmail, current!.email);
-
       if (current!.businessName != null) {
         await prefs.setString(_keyBusinessName, current!.businessName!);
       }
@@ -215,10 +216,7 @@ class UserProfileStore {
         await prefs.setString(_keyDescription, current!.description!);
       }
       if (current!.productCategories != null) {
-        await prefs.setString(
-          _keyProductCategories,
-          current!.productCategories!,
-        );
+        await prefs.setString(_keyProductCategories, current!.productCategories!);
       }
       if (current!.industry != null) {
         await prefs.setString(_keyIndustry, current!.industry!);
@@ -227,10 +225,7 @@ class UserProfileStore {
         await prefs.setString(_keyContactInfo, current!.contactInfo!);
       }
       if (current!.productionCapacity != null) {
-        await prefs.setString(
-          _keyProductionCapacity,
-          current!.productionCapacity!,
-        );
+        await prefs.setString(_keyProductionCapacity, current!.productionCapacity!);
       }
       if (current!.certifications != null) {
         await prefs.setString(_keyCertifications, current!.certifications!);
@@ -238,7 +233,6 @@ class UserProfileStore {
       if (current!.machinery != null) {
         await prefs.setString(_keyMachinery, current!.machinery!);
       }
-
       if (current!.factoryProducts.isNotEmpty) {
         await prefs.setString(
           _keyFactoryProducts,
@@ -247,10 +241,15 @@ class UserProfileStore {
       } else {
         await prefs.remove(_keyFactoryProducts);
       }
+      // ✅ Save media URLs
+      if (current!.mediaUrls.isNotEmpty) {
+        await prefs.setString(_keyMediaUrls, jsonEncode(current!.mediaUrls));
+      } else {
+        await prefs.remove(_keyMediaUrls);
+      }
     }
   }
 
-  // ✅ تحميل الـ session عند فتح الـ app - بيرجع userType لو موجود أو null
   Future<String?> loadSession() async {
     final prefs = await SharedPreferences.getInstance();
     authToken = prefs.getString(_keyToken);
@@ -269,7 +268,8 @@ class UserProfileStore {
     final productionCapacity = prefs.getString(_keyProductionCapacity);
     final certifications = prefs.getString(_keyCertifications);
     final machinery = prefs.getString(_keyMachinery);
-    final factoryProducts = prefs.getString(_keyFactoryProducts);
+    final factoryProductsJson = prefs.getString(_keyFactoryProducts);
+    final mediaUrlsJson = prefs.getString(_keyMediaUrls);
 
     if (authToken != null && authToken!.isNotEmpty && userType != null) {
       current = UserProfileData(
@@ -286,8 +286,8 @@ class UserProfileStore {
         productionCapacity: productionCapacity,
         certifications: certifications,
         machinery: machinery,
-        factoryProducts: factoryProducts != null
-            ? (jsonDecode(factoryProducts) as List)
+        factoryProducts: factoryProductsJson != null
+            ? (jsonDecode(factoryProductsJson) as List)
                   .map(
                     (entry) => FactoryProductOption.fromJson(
                       Map<String, dynamic>.from(entry as Map),
@@ -295,13 +295,16 @@ class UserProfileStore {
                   )
                   .toList()
             : const [],
+        // ✅ Load saved media URLs
+        mediaUrls: mediaUrlsJson != null
+            ? (jsonDecode(mediaUrlsJson) as List).map((e) => e.toString()).toList()
+            : const [],
       );
       return userType;
     }
     return null;
   }
 
-  // ✅ مسح الـ session عند الـ logout
   Future<void> clearSession() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_keyToken);
@@ -320,29 +323,21 @@ class UserProfileStore {
     await prefs.remove(_keyCertifications);
     await prefs.remove(_keyMachinery);
     await prefs.remove(_keyFactoryProducts);
+    await prefs.remove(_keyMediaUrls);
     authToken = null;
     userId = null;
     current = null;
   }
 
-  void setAuthToken(String? token) {
-    authToken = token;
-  }
-
-  void setUserId(String? id) {
-    userId = id;
-  }
+  void setAuthToken(String? token) => authToken = token;
+  void setUserId(String? id) => userId = id;
 
   void initialize({
     required String userType,
     required String username,
     required String email,
   }) {
-    current = UserProfileData(
-      userType: userType,
-      username: username,
-      email: email,
-    );
+    current = UserProfileData(userType: userType, username: username, email: email);
   }
 
   void updateCommonFields({
@@ -352,24 +347,12 @@ class UserProfileStore {
     String? description,
     String? productCategories,
   }) {
-    if (current == null) {
-      return;
-    }
-    if (businessName != null) {
-      current!.businessName = businessName;
-    }
-    if (profileImageUrl != null) {
-      current!.profileImageUrl = profileImageUrl;
-    }
-    if (location != null) {
-      current!.location = location;
-    }
-    if (description != null) {
-      current!.description = description;
-    }
-    if (productCategories != null) {
-      current!.productCategories = productCategories;
-    }
+    if (current == null) return;
+    if (businessName != null) current!.businessName = businessName;
+    if (profileImageUrl != null) current!.profileImageUrl = profileImageUrl;
+    if (location != null) current!.location = location;
+    if (description != null) current!.description = description;
+    if (productCategories != null) current!.productCategories = productCategories;
   }
 
   void updateBrandFields({String? industry, String? contactInfo}) {
@@ -392,5 +375,14 @@ class UserProfileStore {
   void updateFactoryProducts(List<FactoryProductOption> products) {
     if (current == null) return;
     current!.factoryProducts = products;
+  }
+
+  // ✅ NEW: update media URLs after successful upload
+  void updateMediaUrls(List<String> urls) {
+    if (current == null) return;
+    current!.mediaUrls = urls;
+    if (urls.isNotEmpty && current!.profileImageUrl == null) {
+      current!.profileImageUrl = urls.first;
+    }
   }
 }

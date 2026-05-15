@@ -87,6 +87,7 @@ class FactoryDetailModel {
   final String location;
   final List<String> capabilities;
   final List<String> certifications;
+  final List<String> mediaUrls; // ✅ تأكدي من وجود هذا السطر
   final bool isVerified;
   final String verificationStatus;
   final List<FactoryProductOption> factoryProducts;
@@ -101,6 +102,7 @@ class FactoryDetailModel {
     required this.location,
     required this.capabilities,
     required this.certifications,
+    required this.mediaUrls, // ✅ وهنا أيضاً
     required this.isVerified,
     required this.verificationStatus,
     this.factoryProducts = const [],
@@ -113,9 +115,16 @@ class FactoryDetailModel {
           json['name'] as String? ??
           json['factoryName'] as String? ??
           'Unknown Factory',
-      description: json['description'] as String? ?? 'No description available',
-      imageUrl:
-          json['imageUrl'] as String? ?? json['image_url'] as String? ?? '',
+mediaUrls: () {
+  final media = json['media'] ?? json['mediaUrls'];
+  if (media is List) return media.map((e) => e.toString()).toList();
+  return <String>[];
+}(),      description: json['description'] as String? ?? 'No description available',
+      imageUrl: () {
+  final media = json['media'] ?? json['mediaUrls'];
+  if (media is List && media.isNotEmpty) return media[0].toString();
+  return json['imageUrl'] as String? ?? json['logo'] as String? ?? '';
+}(),
       rating: (json['rating'] is num
           ? (json['rating'] as num).toDouble()
           : 0.0),

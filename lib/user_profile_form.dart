@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'dart:io';
+import 'dart:typed_data';
 import 'constants/colors.dart';
 import 'profile_data_store.dart';
 import 'api/user_profile_api.dart';
-import 'dart:io';
 import 'brand_home.dart';
 import 'factory_home.dart';
+import 'package:file_picker/file_picker.dart';
 
 class UserProfileForm extends StatefulWidget {
   static const routeName = '/user-profile-form';
@@ -30,12 +32,16 @@ class _UserProfileFormState extends State<UserProfileForm> {
   String? _selectedIndustry;
   final _contactInfoController = TextEditingController();
   File? _logoFile;
+  Uint8List? _logoBytes;       // ← للـ Web
+  String? _logoFileName;       // ← اسم الملف للعرض
 
   // Factory-specific Fields
   final _productionCapacityController = TextEditingController();
   final _certificationsController = TextEditingController();
   final _machineryController = TextEditingController();
   final List<File> _mediaFiles = [];
+  List<Uint8List>? _mediaBytes;       // ✅ أضيفي هنا
+  List<String>? _mediaFileNames; 
 
   bool _isBrand = false;
   bool _isFactory = false;
@@ -137,6 +143,52 @@ class _UserProfileFormState extends State<UserProfileForm> {
     }
   }
 
+  // ── Pick logo (brand) ──────────────────────────────────────────────────────
+  Future<void> _pickLogo() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.image,
+      allowMultiple: false,
+      withData: true, // ← مهم للـ Web عشان يجيب الـ bytes
+    );
+    if (result != null) {
+      setState(() {
+        _logoBytes = result.files.single.bytes;
+        _logoFileName = result.files.single.name;
+        // للـ Mobile بس (مش شغال على Web)
+        if (result.files.single.path != null) {
+          _logoFile = File(result.files.single.path!);
+        }
+      });
+    }
+  }
+
+  // ── Pick media files (factory) ─────────────────────────────────────────────
+// ✅ صح - يشتغل على Web وMobile
+Future<void> _pickMediaFiles() async {
+  final result = await FilePicker.platform.pickFiles(
+    type: FileType.image,
+    allowMultiple: true,
+    withData: true,
+  );
+  if (result != null) {
+    setState(() {
+      // ✅ امسحي القديم واستبدليه بالجديد
+      _mediaBytes = [];
+      _mediaFileNames = [];
+      _mediaFiles.clear();
+      
+      for (final file in result.files) {
+        if (file.bytes != null) {
+          _mediaBytes!.add(file.bytes!);
+          _mediaFileNames!.add(file.name);
+        } else if (file.path != null) {
+          _mediaFiles.add(File(file.path!));
+        }
+      }
+    });
+  }
+}
+
   Future<void> _submitForm() async {
     if (!_formKey.currentState!.validate()) {
       return;
@@ -154,13 +206,20 @@ class _UserProfileFormState extends State<UserProfileForm> {
       }
 
       _saveProfileData();
-      final profile = UserProfileStore.instance.current!;
-      final savedProfile = await UserProfileApi.saveOrUpdateProfile(
-        profile,
-        token,
-      );
+final profile = UserProfileStore.instance.current!; // ✅ أضيفي السطر ده
+final savedProfile = await UserProfileApi.saveOrUpdateProfile(
+  profile,
+  token,
+  logoFile: _logoFile,
+  logoBytes: _logoBytes,
+  logoFileName: _logoFileName,
+  mediaFiles: _isFactory ? _mediaFiles : null,
+  mediaBytes: _isFactory ? _mediaBytes : null,
+  mediaFileNames: _isFactory ? _mediaFileNames : null,
+);
       UserProfileStore.instance.current = savedProfile;
-
+UserProfileStore.instance.updateMediaUrls(savedProfile.mediaUrls);
+await UserProfileStore.instance.saveSession();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -236,70 +295,47 @@ class _UserProfileFormState extends State<UserProfileForm> {
   Widget _buildSharedFields() {
     return Column(
       children: [
-        // Business Name Field
         _buildTextFormField(
           controller: _businessNameController,
           label: _isBrand ? 'Brand Name' : 'Factory Name',
           hint: _isBrand ? 'Enter your brand name' : 'Enter your factory name',
           validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Name is required';
-            }
-            if (value.length < 2) {
-              return 'Name must be at least 2 characters';
-            }
+            if (value == null || value.isEmpty) return 'Name is required';
+            if (value.length < 2) return 'Name must be at least 2 characters';
             return null;
           },
         ),
         const SizedBox(height: 20),
-
-        // Description Field
         _buildTextFormField(
           controller: _descriptionController,
           label: 'Description',
           hint: 'Describe your ${_isBrand ? 'brand' : 'factory'}',
           maxLines: 4,
           validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Description is required';
-            }
-            if (value.length < 10) {
-              return 'Description must be at least 10 characters';
-            }
+            if (value == null || value.isEmpty) return 'Description is required';
+            if (value.length < 10) return 'Description must be at least 10 characters';
             return null;
           },
         ),
         const SizedBox(height: 20),
-
-        // Location Field
         _buildTextFormField(
           controller: _locationController,
           label: 'Location',
           hint: 'Enter your location',
           validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Location is required';
-            }
+            if (value == null || value.isEmpty) return 'Location is required';
             return null;
           },
         ),
         const SizedBox(height: 20),
-
-        // Product Category Field
         _buildDropdownFormField(
           label: 'Product Category',
           value: _selectedCategory,
           hint: 'Select your category',
           items: kCategoryNames,
-          onChanged: (value) {
-            setState(() {
-              _selectedCategory = value;
-            });
-          },
+          onChanged: (value) => setState(() => _selectedCategory = value),
           validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Product category is required';
-            }
+            if (value == null || value.isEmpty) return 'Product category is required';
             return null;
           },
         ),
@@ -311,52 +347,37 @@ class _UserProfileFormState extends State<UserProfileForm> {
   Widget _buildBrandSpecificFields() {
     return Column(
       children: [
-        // Industry Field
         _buildDropdownFormField(
           label: 'Industry',
           value: _selectedIndustry,
           hint: 'Select your industry',
           items: _industryOptions,
-          onChanged: (value) {
-            setState(() {
-              _selectedIndustry = value;
-            });
-          },
+          onChanged: (value) => setState(() => _selectedIndustry = value),
           validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Industry is required';
-            }
+            if (value == null || value.isEmpty) return 'Industry is required';
             return null;
           },
         ),
         const SizedBox(height: 20),
-
-        // Contact Information Field
         _buildTextFormField(
           controller: _contactInfoController,
           label: 'Contact Information',
           hint: 'Phone, Email, Website, etc.',
           maxLines: 3,
           validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Contact information is required';
-            }
+            if (value == null || value.isEmpty) return 'Contact information is required';
             return null;
           },
         ),
         const SizedBox(height: 20),
 
-        // Logo Upload
+        // ── Logo Upload ──────────────────────────────────────────────────────
         _buildUploadSection(
           title: 'Upload Logo',
           subtitle: 'Choose your brand logo',
-          onTap: () {
-            // TODO: Implement file picker
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Image picker to be implemented')),
-            );
-          },
-          fileName: _logoFile?.path.split('/').last ?? 'No file selected',
+          onTap: _pickLogo,
+          fileName: _logoFileName ?? 'No file selected',
+          previewFile: _logoFile,
         ),
         const SizedBox(height: 20),
       ],
@@ -366,63 +387,47 @@ class _UserProfileFormState extends State<UserProfileForm> {
   Widget _buildFactorySpecificFields() {
     return Column(
       children: [
-        // Production Capacity Field
         _buildTextFormField(
           controller: _productionCapacityController,
           label: 'Production Capacity',
           hint: 'E.g., 1000 units/month',
           validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Production capacity is required';
-            }
+            if (value == null || value.isEmpty) return 'Production capacity is required';
             return null;
           },
         ),
         const SizedBox(height: 20),
-
-        // Certifications Field
         _buildTextFormField(
           controller: _certificationsController,
           label: 'Certifications',
           hint: 'E.g., ISO 9001, ISO 14001, etc.',
           maxLines: 3,
           validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Please list any certifications';
-            }
+            if (value == null || value.isEmpty) return 'Please list any certifications';
             return null;
           },
         ),
         const SizedBox(height: 20),
-
-        // Machinery Field
         _buildTextFormField(
           controller: _machineryController,
           label: 'Machinery',
           hint: 'Describe your machinery and equipment',
           maxLines: 4,
           validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Please describe your machinery';
-            }
+            if (value == null || value.isEmpty) return 'Please describe your machinery';
             return null;
           },
         ),
         const SizedBox(height: 20),
 
-        // Photos/Videos Upload
+        // ── Media Upload ─────────────────────────────────────────────────────
         _buildUploadSection(
           title: 'Upload Photos/Videos',
           subtitle: 'Add factory images and videos',
-          onTap: () {
-            // TODO: Implement multi-file picker
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Media picker to be implemented')),
-            );
-          },
-          fileName: _mediaFiles.isEmpty
-              ? 'No files selected'
-              : '${_mediaFiles.length} file(s) selected',
+          onTap: _pickMediaFiles,
+         fileName: (_mediaBytes == null || _mediaBytes!.isEmpty) && _mediaFiles.isEmpty
+    ? 'No files selected'
+    : '${(_mediaBytes?.length ?? 0) + _mediaFiles.length} file(s) selected',
         ),
         const SizedBox(height: 20),
       ],
@@ -456,17 +461,11 @@ class _UserProfileFormState extends State<UserProfileForm> {
             hintStyle: const TextStyle(color: Color(0xFFB0B0B0), fontSize: 14),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(
-                color: AppColors.borderGray,
-                width: 1.5,
-              ),
+              borderSide: const BorderSide(color: AppColors.borderGray, width: 1.5),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(
-                color: AppColors.buttonBlue,
-                width: 2,
-              ),
+              borderSide: const BorderSide(color: AppColors.buttonBlue, width: 2),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -474,23 +473,15 @@ class _UserProfileFormState extends State<UserProfileForm> {
             ),
             filled: true,
             fillColor: Colors.white,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 18,
-            ),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
           ),
           validator: validator,
           onChanged: onChanged,
           items: items
-              .map(
-                (item) => DropdownMenuItem(
-                  value: item,
-                  child: Text(
-                    item,
-                    style: const TextStyle(color: Colors.black87, fontSize: 14),
-                  ),
-                ),
-              )
+              .map((item) => DropdownMenuItem(
+                    value: item,
+                    child: Text(item, style: const TextStyle(color: Colors.black87, fontSize: 14)),
+                  ))
               .toList(),
         ),
       ],
@@ -526,17 +517,11 @@ class _UserProfileFormState extends State<UserProfileForm> {
             hintStyle: const TextStyle(color: Color(0xFFB0B0B0), fontSize: 14),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(
-                color: AppColors.borderGray,
-                width: 1.5,
-              ),
+              borderSide: const BorderSide(color: AppColors.borderGray, width: 1.5),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(
-                color: AppColors.buttonBlue,
-                width: 2,
-              ),
+              borderSide: const BorderSide(color: AppColors.buttonBlue, width: 2),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -552,11 +537,13 @@ class _UserProfileFormState extends State<UserProfileForm> {
     );
   }
 
+  // ── Upload Section (logo preview + factory media) ──────────────────────────
   Widget _buildUploadSection({
     required String title,
     required String subtitle,
-    required VoidCallback onTap,
+required Future<void> Function() onTap,
     required String fileName,
+    File? previewFile,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -571,8 +558,9 @@ class _UserProfileFormState extends State<UserProfileForm> {
         ),
         const SizedBox(height: 8),
         GestureDetector(
-          onTap: onTap,
-          child: Container(
+// ✅ 
+onTap: () async => await onTap(),          child: Container(
+            width: double.infinity,
             decoration: BoxDecoration(
               border: Border.all(color: AppColors.borderGray, width: 2),
               borderRadius: BorderRadius.circular(12),
@@ -581,28 +569,60 @@ class _UserProfileFormState extends State<UserProfileForm> {
             padding: const EdgeInsets.all(24),
             child: Column(
               children: [
-                Icon(
-                  _isBrand ? Icons.image : Icons.videocam,
-                  color: AppColors.buttonBlue,
-                  size: 40,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  subtitle,
-                  style: const TextStyle(
+                // ── Logo preview ─────────────────────────────────────────────
+                if (_logoBytes != null) ...[
+                  // Web: عرض من الـ bytes
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(60),
+                    child: Image.memory(
+                      _logoBytes!,
+                      width: 80,
+                      height: 80,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Tap to change',
+                    style: TextStyle(color: AppColors.labelGray, fontSize: 11),
+                  ),
+                ] else if (previewFile != null) ...[
+                  // Mobile: عرض من الـ File
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(60),
+                    child: Image.file(
+                      previewFile,
+                      width: 80,
+                      height: 80,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Tap to change',
+                    style: TextStyle(color: AppColors.labelGray, fontSize: 11),
+                  ),
+                ] else ...[
+                  Icon(
+                    _isBrand ? Icons.image : Icons.videocam,
                     color: AppColors.buttonBlue,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
+                    size: 40,
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Tap to upload',
-                  style: const TextStyle(
-                    color: AppColors.labelGray,
-                    fontSize: 12,
+                  const SizedBox(height: 12),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      color: AppColors.buttonBlue,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Tap to upload',
+                    style: TextStyle(color: AppColors.labelGray, fontSize: 12),
+                  ),
+                ],
                 const SizedBox(height: 8),
                 Text(
                   fileName,
@@ -611,6 +631,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
                   ),
+                  textAlign: TextAlign.center,
                 ),
               ],
             ),
@@ -671,9 +692,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          _isBrand
-                              ? '🏷️ Brand Information'
-                              : '🏭 Factory Information',
+                          _isBrand ? '🏷️ Brand Information' : '🏭 Factory Information',
                           style: const TextStyle(
                             color: AppColors.primaryBlue,
                             fontSize: 18,
@@ -694,13 +713,11 @@ class _UserProfileFormState extends State<UserProfileForm> {
                     ),
                   ),
                   const SizedBox(height: 24),
+
                   if (_errorMessage != null) ...[
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                       decoration: BoxDecoration(
                         color: Colors.red.withOpacity(0.08),
                         borderRadius: BorderRadius.circular(12),
@@ -718,10 +735,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
                     const SizedBox(height: 16),
                   ],
 
-                  // Shared Fields
                   _buildSharedFields(),
-
-                  // Brand or Factory Specific Fields
                   if (_isBrand) _buildBrandSpecificFields(),
                   if (_isFactory) _buildFactorySpecificFields(),
 

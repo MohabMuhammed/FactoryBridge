@@ -4,3 +4,4 @@ const String kApiBaseUrl =
 Uri apiUri(String path) {
   return Uri.parse('$kApiBaseUrl/$path');
 }
+

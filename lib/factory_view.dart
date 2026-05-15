@@ -29,6 +29,9 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
   bool _isLoadingReviews = true;
   bool _isLoadingProducts = true;
 
+  // ✅ صور/فيديوهات المصنع من البيكند
+  List<String> _mediaUrls = [];
+
   @override
   void initState() {
     super.initState();
@@ -47,6 +50,8 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
       if (mounted) {
         setState(() {
           _details = details;
+          // ✅ جيب الـ media URLs من الـ details
+_mediaUrls = details?.mediaUrls ?? [];
         });
       }
     } catch (e) {
@@ -67,11 +72,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
       }
     } catch (e) {
       print('Error loading products: $e');
-      if (mounted) {
-        setState(() {
-          _isLoadingProducts = false;
-        });
-      }
+      if (mounted) setState(() => _isLoadingProducts = false);
     }
 
     try {
@@ -87,13 +88,11 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
         });
       }
     } catch (e) {
-      if (mounted) {
-        setState(() => _isLoadingReviews = false);
-      }
+      if (mounted) setState(() => _isLoadingReviews = false);
     }
   }
 
-  // ✅ Request Sample Dialog
+  // ── Request Sample Dialog ────────────────────────────────────────────────────
   Future<void> _showRequestSampleDialog() async {
     final notesController = TextEditingController();
     FactoryProductOption? selectedOption;
@@ -149,15 +148,13 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                   ),
                 ),
                 items: _factoryProducts
-                    .map(
-                      (product) => DropdownMenuItem(
-                        value: product,
-                        child: Text(
-                          '${product.productName} • ${product.unit}',
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    )
+                    .map((product) => DropdownMenuItem(
+                          value: product,
+                          child: Text(
+                            '${product.productName} • ${product.unit}',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ))
                     .toList(),
                 onChanged: (value) => setModalState(() {
                   selectedOption = value;
@@ -179,14 +176,11 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                     ),
                   ),
                   items: selectedOption!.availableColors
-                      .map(
-                        (color) =>
-                            DropdownMenuItem(value: color, child: Text(color)),
-                      )
+                      .map((color) =>
+                          DropdownMenuItem(value: color, child: Text(color)))
                       .toList(),
-                  onChanged: (value) => setModalState(() {
-                    selectedColor = value;
-                  }),
+                  onChanged: (value) =>
+                      setModalState(() => selectedColor = value),
                 ),
                 const SizedBox(height: 12),
               ],
@@ -227,12 +221,10 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                               if (selectedColor != null)
                                 'selectedColor': selectedColor,
                             };
-
                             await SampleRequestApi.createRequest(
                               factoryId: widget.factory.id,
                               productName: selectedOption!.productName,
-                              quantity:
-                                  1, // Sample request - quantity not needed
+                              quantity: 1,
                               notes: notesController.text.trim(),
                               productOption: productOption,
                               token: token,
@@ -240,17 +232,15 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                             Navigator.pop(context);
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
-                                content: Text(
-                                  'Sample request sent successfully!',
-                                ),
+                                content:
+                                    Text('Sample request sent successfully!'),
                                 backgroundColor: AppColors.primaryBlue,
                               ),
                             );
                           } catch (e) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
-                                content: Text('Failed to send request'),
-                              ),
+                                  content: Text('Failed to send request')),
                             );
                           }
                         },
@@ -272,7 +262,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
     );
   }
 
-  // ✅ Make Order Dialog
+  // ── Make Order Dialog ────────────────────────────────────────────────────────
   Future<void> _showMakeOrderDialog() async {
     final quantityController = TextEditingController(text: '1');
     final notesController = TextEditingController();
@@ -330,15 +320,13 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                   ),
                 ),
                 items: _factoryProducts
-                    .map(
-                      (product) => DropdownMenuItem(
-                        value: product,
-                        child: Text(
-                          '${product.productName} • ${product.unit}',
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    )
+                    .map((product) => DropdownMenuItem(
+                          value: product,
+                          child: Text(
+                            '${product.productName} • ${product.unit}',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ))
                     .toList(),
                 onChanged: (value) => setModalState(() {
                   selectedOption = value;
@@ -376,14 +364,11 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                     ),
                   ),
                   items: selectedOption!.availableSizes
-                      .map(
-                        (size) =>
-                            DropdownMenuItem(value: size, child: Text(size)),
-                      )
+                      .map((size) =>
+                          DropdownMenuItem(value: size, child: Text(size)))
                       .toList(),
-                  onChanged: (value) => setModalState(() {
-                    selectedSize = value;
-                  }),
+                  onChanged: (value) =>
+                      setModalState(() => selectedSize = value),
                 ),
                 const SizedBox(height: 12),
               ],
@@ -401,14 +386,11 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                     ),
                   ),
                   items: selectedOption!.availableColors
-                      .map(
-                        (color) =>
-                            DropdownMenuItem(value: color, child: Text(color)),
-                      )
+                      .map((color) =>
+                          DropdownMenuItem(value: color, child: Text(color)))
                       .toList(),
-                  onChanged: (value) => setModalState(() {
-                    selectedColor = value;
-                  }),
+                  onChanged: (value) =>
+                      setModalState(() => selectedColor = value),
                 ),
                 const SizedBox(height: 12),
               ],
@@ -453,7 +435,6 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                             );
                             return;
                           }
-
                           try {
                             final token =
                                 UserProfileStore.instance.authToken ?? '';
@@ -465,7 +446,6 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                               if (selectedColor != null)
                                 'selectedColor': selectedColor,
                             };
-
                             final orderRequest = OrderRequest(
                               factoryId: widget.factory.id,
                               productName: selectedOption!.productName,
@@ -476,7 +456,6 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                               notes: '',
                               productData: productData,
                             );
-
                             await OrderApi.createOrder(orderRequest, token);
                             Navigator.pop(context);
                             ScaffoldMessenger.of(context).showSnackBar(
@@ -512,7 +491,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
     );
   }
 
-  // ✅ Add Review Dialog
+  // ── Add Review Dialog ────────────────────────────────────────────────────────
   Future<void> _showAddReviewDialog() async {
     double rating = 5;
     final commentController = TextEditingController();
@@ -545,7 +524,6 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              // Stars
               Row(
                 children: List.generate(
                   5,
@@ -561,7 +539,6 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              // Comment
               TextField(
                 controller: commentController,
                 maxLines: 3,
@@ -579,7 +556,6 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              // Submit button
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
@@ -608,8 +584,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                     } catch (e) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                          content: Text('Failed to submit review'),
-                        ),
+                            content: Text('Failed to submit review')),
                       );
                     }
                   },
@@ -631,32 +606,28 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
     );
   }
 
+  // ── Helpers ──────────────────────────────────────────────────────────────────
   List<String> get _capabilities {
-    if (_details != null) {
-      return _details!.capabilities;
-    }
+    if (_details != null) return _details!.capabilities;
     final caps = <String>{};
     if (widget.factory.productCategories.isNotEmpty) {
       caps.add(widget.factory.productCategories);
     }
     caps.add('Quality Control');
     caps.add('Export Ready');
-    if (widget.factory.productionCapacity.isNotEmpty) {
-      caps.add('Bulk Orders');
-    }
+    if (widget.factory.productionCapacity.isNotEmpty) caps.add('Bulk Orders');
     return caps.toList();
   }
 
   List<String> get _certifications {
-    if (_details != null) {
-      return _details!.certifications;
-    }
+    if (_details != null) return _details!.certifications;
     if (widget.factory.certifications.isNotEmpty) {
       return [widget.factory.certifications];
     }
     return ['Verification pending'];
   }
 
+  // ── Build ────────────────────────────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -701,13 +672,15 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
           width: double.infinity,
           child: (_details?.imageUrl.isNotEmpty ?? false)
               ? _details!.imageUrl.startsWith('http')
-                    ? Image.network(_details!.imageUrl, fit: BoxFit.cover)
-                    : Image.asset(_details!.imageUrl, fit: BoxFit.cover)
+                  ? Image.network(_details!.imageUrl, fit: BoxFit.cover)
+                  : Image.asset(_details!.imageUrl, fit: BoxFit.cover)
               : widget.factory.imageUrl.isEmpty
-              ? Container(color: AppColors.primaryBlue)
-              : widget.factory.imageUrl.startsWith('http')
-              ? Image.network(widget.factory.imageUrl, fit: BoxFit.cover)
-              : Image.asset(widget.factory.imageUrl, fit: BoxFit.cover),
+                  ? Container(color: AppColors.primaryBlue)
+                  : widget.factory.imageUrl.startsWith('http')
+                      ? Image.network(widget.factory.imageUrl,
+                          fit: BoxFit.cover)
+                      : Image.asset(widget.factory.imageUrl,
+                          fit: BoxFit.cover),
         ),
         Container(
           height: 260,
@@ -766,9 +739,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
+                        horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.18),
                       borderRadius: BorderRadius.circular(20),
@@ -786,20 +757,15 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                           ),
                         ),
                         const SizedBox(width: 4),
-                        const Icon(
-                          Icons.star,
-                          size: 14,
-                          color: Color(0xFFFFC107),
-                        ),
+                        const Icon(Icons.star,
+                            size: 14, color: Color(0xFFFFC107)),
                       ],
                     ),
                   ),
                   const SizedBox(width: 10),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
+                        horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.18),
                       borderRadius: BorderRadius.circular(20),
@@ -838,8 +804,9 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                     final myId = UserProfileStore.instance.userId ?? '';
                     final conversation = ChatApi.startConversationLocally(
                       myId: myId,
-                      otherId: widget.factory.userId, // ← مش widget.factory.id
-                      otherName: _details?.name ?? widget.factory.factoryName,
+                      otherId: widget.factory.userId,
+                      otherName:
+                          _details?.name ?? widget.factory.factoryName,
                       otherImageUrl:
                           _details?.imageUrl ?? widget.factory.imageUrl,
                     );
@@ -889,9 +856,8 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                     color: Colors.black87,
                   ),
                   onPressed: () async {
-                    await FavoritesManager.instance.toggleFavorite(
-                      widget.factory,
-                    );
+                    await FavoritesManager.instance
+                        .toggleFavorite(widget.factory);
                     setState(() {});
                   },
                 ),
@@ -912,7 +878,8 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
     return ElevatedButton(
       style: ElevatedButton.styleFrom(
         backgroundColor: color,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape:
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         padding: const EdgeInsets.symmetric(vertical: 14),
         elevation: 0,
       ),
@@ -945,11 +912,13 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
           color: AppColors.lightBackground,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: AppColors.borderGray.withValues(alpha: 0.3),
-          ),
+              color: AppColors.borderGray.withValues(alpha: 0.3)),
         ),
         child: Row(
-          children: [_buildTabItem('Details', 0), _buildTabItem('Reviews', 1)],
+          children: [
+            _buildTabItem('Details', 0),
+            _buildTabItem('Reviews', 1),
+          ],
         ),
       ),
     );
@@ -993,6 +962,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // ── About factory ──────────────────────────────────────────────────
           const Text(
             'About factory',
             style: TextStyle(
@@ -1012,6 +982,23 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
             ),
           ),
           const SizedBox(height: 20),
+
+          // ✅ ── Factory Photos / Videos ─────────────────────────────────────
+          if (_mediaUrls.isNotEmpty) ...[
+            const Text(
+              'Factory Photos & Videos',
+              style: TextStyle(
+                fontFamily: 'Crimson',
+                fontWeight: FontWeight.w700,
+                fontSize: 16,
+              ),
+            ),
+            const SizedBox(height: 12),
+            _buildMediaGallery(),
+            const SizedBox(height: 20),
+          ],
+
+          // ── Capabilities ───────────────────────────────────────────────────
           const Text(
             'Capabilities',
             style: TextStyle(
@@ -1029,6 +1016,8 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                 .toList(),
           ),
           const SizedBox(height: 20),
+
+          // ── Available Products ─────────────────────────────────────────────
           if (_factoryProducts.isNotEmpty) ...[
             const Text(
               'Available products',
@@ -1046,6 +1035,8 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
             ),
             const SizedBox(height: 20),
           ],
+
+          // ── Factory Details ────────────────────────────────────────────────
           const Text(
             'Factory details',
             style: TextStyle(
@@ -1097,6 +1088,164 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
     );
   }
 
+  // ✅ Media Gallery Widget ────────────────────────────────────────────────────
+  Widget _buildMediaGallery() {
+    return SizedBox(
+      height: 160,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: _mediaUrls.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 10),
+        itemBuilder: (context, index) {
+          final url = _mediaUrls[index];
+          final isVideo = url.contains('.mp4') ||
+              url.contains('.mov') ||
+              url.contains('.avi') ||
+              url.contains('video');
+
+          return GestureDetector(
+            onTap: () => _showMediaFullscreen(index),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: Stack(
+                children: [
+                  // الصورة أو placeholder للفيديو
+                  isVideo
+                      ? Container(
+                          width: 160,
+                          height: 160,
+                          color: Colors.black87,
+                          child: const Icon(
+                            Icons.play_circle_fill,
+                            color: Colors.white,
+                            size: 48,
+                          ),
+                        )
+                      : Image.network(
+                          url,
+                          width: 160,
+                          height: 160,
+                          fit: BoxFit.cover,
+                          loadingBuilder: (context, child, progress) {
+                            if (progress == null) return child;
+                            return Container(
+                              width: 160,
+                              height: 160,
+                              color: AppColors.lightBlue,
+                              child: const Center(
+                                child: CircularProgressIndicator(
+                                  color: AppColors.primaryBlue,
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                            );
+                          },
+                          errorBuilder: (_, __, ___) => Container(
+                            width: 160,
+                            height: 160,
+                            color: AppColors.lightBlue,
+                            child: const Icon(
+                              Icons.broken_image,
+                              color: AppColors.primaryBlue,
+                              size: 32,
+                            ),
+                          ),
+                        ),
+                  // باج للفيديو
+                  if (isVideo)
+                    Positioned(
+                      bottom: 8,
+                      left: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.black54,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Text(
+                          'Video',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontFamily: 'Crimson',
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  // ✅ فتح الصورة full screen عند الضغط عليها
+  void _showMediaFullscreen(int initialIndex) {
+    showDialog(
+      context: context,
+      barrierColor: Colors.black87,
+      builder: (_) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: EdgeInsets.zero,
+        child: Stack(
+          children: [
+            PageView.builder(
+              itemCount: _mediaUrls.length,
+              controller: PageController(initialPage: initialIndex),
+              itemBuilder: (context, index) {
+                final url = _mediaUrls[index];
+                final isVideo = url.contains('.mp4') ||
+                    url.contains('.mov') ||
+                    url.contains('.avi') ||
+                    url.contains('video');
+                return Center(
+                  child: isVideo
+                      ? Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.play_circle_fill,
+                                color: Colors.white, size: 80),
+                            const SizedBox(height: 12),
+                            const Text(
+                              'Video preview not available',
+                              style: TextStyle(
+                                  color: Colors.white70,
+                                  fontFamily: 'Crimson',
+                                  fontSize: 14),
+                            ),
+                          ],
+                        )
+                      : InteractiveViewer(
+                          child: Image.network(url, fit: BoxFit.contain),
+                        ),
+                );
+              },
+            ),
+            Positioned(
+              top: 40,
+              right: 20,
+              child: GestureDetector(
+                onTap: () => Navigator.pop(context),
+                child: Container(
+                  decoration: const BoxDecoration(
+                    color: Colors.black54,
+                    shape: BoxShape.circle,
+                  ),
+                  padding: const EdgeInsets.all(8),
+                  child: const Icon(Icons.close,
+                      color: Colors.white, size: 24),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildProductOptionCard(FactoryProductOption product) {
     return Container(
       width: double.infinity,
@@ -1143,12 +1292,11 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
               spacing: 8,
               runSpacing: 8,
               children: product.availableColors
-                  .map(
-                    (color) => Chip(
-                      label: Text(color),
-                      backgroundColor: AppColors.buttonBlue.withAlpha(20),
-                    ),
-                  )
+                  .map((color) => Chip(
+                        label: Text(color),
+                        backgroundColor:
+                            AppColors.buttonBlue.withAlpha(20),
+                      ))
                   .toList(),
             ),
           ],
@@ -1182,7 +1330,6 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
     return Icons.check_circle;
   }
 
-  // ✅ Reviews Tab مع زر Add Review
   Widget _buildReviewsTab() {
     if (_isLoadingReviews) {
       return const Center(
@@ -1195,7 +1342,6 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
 
     return Column(
       children: [
-        // ✅ زر Add Review
         SizedBox(
           width: double.infinity,
           child: ElevatedButton.icon(
@@ -1221,7 +1367,6 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        // Reviews list
         if (_reviews.isEmpty)
           const Expanded(
             child: Center(
@@ -1248,7 +1393,8 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                     color: AppColors.lightBackground,
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(
-                      color: AppColors.borderGray.withValues(alpha: 0.2),
+                      color:
+                          AppColors.borderGray.withValues(alpha: 0.2),
                     ),
                   ),
                   child: Column(
@@ -1274,11 +1420,8 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                             ),
                           ),
                           const SizedBox(width: 4),
-                          const Icon(
-                            Icons.star,
-                            color: Color(0xFFFFC107),
-                            size: 16,
-                          ),
+                          const Icon(Icons.star,
+                              color: Color(0xFFFFC107), size: 16),
                         ],
                       ),
                       const SizedBox(height: 10),
@@ -1303,7 +1446,8 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
 
   Widget _buildTag(String label, IconData icon) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding:
+          const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: AppColors.lightBlue,
         borderRadius: BorderRadius.circular(14),

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'api_config.dart';
 import '../models/factory_listing_model.dart';
+import 'package:image_picker/image_picker.dart'; // ✅ هذا هو السطر الناقص
 
 class FavoritesApi {
   static Map<String, String> _headers(String? token) {
@@ -64,4 +65,38 @@ class FavoritesApi {
       throw Exception('Failed to remove favorite: ${response.statusCode}');
     }
   }
+  
 }
+
+// ... الأكواد القديمة بتاعة الـ fetchDetails ...
+
+  // ✅ وظيفة رفع اللوجو الجديد (نقلناها هنا)
+Future<String?> uploadFactoryLogo(XFile imageFile, String token) async {
+    try {
+      // اتأكدي إن الـ path ده بيطابق الـ Route اللي في الـ app.js عندك
+      final url = apiUri('factoryProfile/profile'); 
+      var request = http.MultipartRequest('PUT', url);
+
+      request.headers.addAll({
+        'Authorization': 'Bearer $token',
+      });
+
+      request.files.add(
+        await http.MultipartFile.fromPath('logo', imageFile.path),
+      );
+
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+
+      if (response.statusCode == 200) {
+        final body = jsonDecode(response.body);
+        return body['data']['logo'] as String?;
+      } else {
+        print('Upload failed: ${response.statusCode}');
+        return null;
+      }
+    } catch (e) {
+      print('Error uploading logo: $e');
+      return null;
+    }
+  }

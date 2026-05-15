@@ -1,6 +1,7 @@
 class FactoryListingModel {
   final String id;
   final String factoryName;
+  final String logo; // ✅ ضيفي السطر ده
   final String description;
   final String location;
   final String productCategories;
@@ -18,6 +19,7 @@ class FactoryListingModel {
   FactoryListingModel({
      required this.id,
     required this.userId, 
+    required this.logo, // ✅ ضيفيه هنا
     required this.factoryName,
     required this.description,
     this.location = '',
@@ -49,6 +51,7 @@ class FactoryListingModel {
       id: json['_id']?.toString() ?? '',
       userId: json['userId']?.toString() ?? '', // ← أضيف ده
       factoryName: json['factoryName'] ?? '',
+      logo: json['logo'] as String? ?? '', // ✅ يقرأ حقل الـ logo من الـ JSON
       description: json['description'] ?? '',
       location: json['location'] ?? '',
       productCategories: json['productCategories'] ?? '',

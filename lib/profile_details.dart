@@ -3,11 +3,16 @@ import 'constants/colors.dart';
 import 'profile_data_store.dart';
 import 'user_profile_form.dart';
 
-class ProfileDetails extends StatelessWidget {
+class ProfileDetails extends StatefulWidget {
   static const routeName = '/profile-details';
 
   const ProfileDetails({super.key});
 
+  @override
+  State<ProfileDetails> createState() => _ProfileDetailsState();
+}
+
+class _ProfileDetailsState extends State<ProfileDetails> {
   @override
   Widget build(BuildContext context) {
     final profile = UserProfileStore.instance.current;
@@ -39,12 +44,13 @@ class ProfileDetails extends StatelessWidget {
                               vertical: 12,
                             ),
                           ),
-                          onPressed: () {
-                            Navigator.pushNamed(
+                          onPressed: () async {
+                            await Navigator.pushNamed(
                               context,
                               UserProfileForm.routeName,
                               arguments: profile.userType,
                             );
+                            if (mounted) setState(() {});
                           },
                           child: const Text(
                             'Edit Profile',
@@ -105,18 +111,17 @@ class ProfileDetails extends StatelessWidget {
                     color: AppColors.iconBlue.withValues(alpha: 0.15),
                   ),
                   child: ClipOval(
-                    child:
-                        profile.profileImageUrl != null &&
+                    child: profile.profileImageUrl != null &&
                             profile.profileImageUrl!.isNotEmpty
                         ? Image.network(
                             profile.profileImageUrl!,
                             fit: BoxFit.cover,
                             errorBuilder: (context, error, stackTrace) =>
                                 const Icon(
-                                  Icons.person,
-                                  size: 48,
-                                  color: AppColors.iconBlue,
-                                ),
+                              Icons.person,
+                              size: 48,
+                              color: AppColors.iconBlue,
+                            ),
                           )
                         : const Icon(
                             Icons.person,
@@ -129,12 +134,13 @@ class ProfileDetails extends StatelessWidget {
                   bottom: 0,
                   right: 0,
                   child: GestureDetector(
-                    onTap: () {
-                      Navigator.pushNamed(
+                    onTap: () async {
+                      await Navigator.pushNamed(
                         context,
                         UserProfileForm.routeName,
                         arguments: profile.userType,
                       );
+                      if (mounted) setState(() {});
                     },
                     child: Container(
                       width: 28,
@@ -229,7 +235,7 @@ class ProfileDetails extends StatelessWidget {
         children: [
           Text(
             label,
-            style: TextStyle(
+            style: const TextStyle(
               color: AppColors.labelGray,
               fontSize: 13,
               fontWeight: FontWeight.w600,

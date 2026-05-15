@@ -196,7 +196,7 @@ try {
   Future<void> _pickAttachment() async {
     if (_isSending) return;
 
-    final result = await FilePicker.pickFiles(
+final result = await FilePicker.platform.pickFiles(
       type: FileType.any,
       allowMultiple: false,
       withReadStream: true,
