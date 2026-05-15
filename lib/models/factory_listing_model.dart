@@ -16,16 +16,11 @@ class FactoryListingModel {
   final String userId; // ← أضيف ده
 
   FactoryListingModel({
-<<<<<<< HEAD
-     required this.id,
-    required this.userId, 
-    required this.logo, // ✅ ضيفيه هنا
-=======
     required this.id,
     required this.userId,
->>>>>>> 11dd03dc7716c29b917e05720576b5341cd0b0ce
     required this.factoryName,
     required this.description,
+    this.logo = '',
     this.location = '',
     this.productCategories = '',
     required this.imageUrl,
