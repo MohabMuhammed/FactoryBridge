@@ -8,7 +8,7 @@ import 'profile_data_store.dart';
 
 class NotificationsScreen extends StatefulWidget {
   static const routeName = '/notifications';
-const NotificationsScreen({super.key});
+  const NotificationsScreen({super.key});
   @override
   State<NotificationsScreen> createState() => _NotificationsScreenState();
 }
@@ -138,6 +138,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
     final productName = notification.data?['productName'] as String? ?? '';
     final quantity = notification.data?['quantity']?.toString() ?? '';
+    final productOption =
+        notification.data?['productOption'] as Map<String, dynamic>?;
+    final selectedSize = productOption?['selectedSize']?.toString();
+    final selectedColor = productOption?['selectedColor']?.toString();
 
     await showDialog(
       context: context,
@@ -155,6 +159,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           children: [
             _dialogRow('Product', productName),
             _dialogRow('Quantity', '$quantity units'),
+            if (selectedSize != null && selectedSize.isNotEmpty)
+              _dialogRow('Size', selectedSize),
+            if (selectedColor != null && selectedColor.isNotEmpty)
+              _dialogRow('Color', selectedColor),
             _dialogRow('From', 'Brand Account'),
             const SizedBox(height: 8),
             Container(
@@ -232,7 +240,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   ) async {
     try {
       final String? token = UserProfileStore.instance.authToken;
-      await NotificationsApi.updateSampleRequestStatus(requestId, status, token);
+      await NotificationsApi.updateSampleRequestStatus(
+        requestId,
+        status,
+        token,
+      );
       await _markAsRead(notificationId);
 
       if (mounted) {
@@ -243,8 +255,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   ? '✅ Request accepted! Brand has been notified.'
                   : '❌ Request declined. Brand has been notified.',
             ),
-            backgroundColor:
-                status == 'accepted' ? Colors.green[600] : Colors.red[400],
+            backgroundColor: status == 'accepted'
+                ? Colors.green[600]
+                : Colors.red[400],
           ),
         );
       }

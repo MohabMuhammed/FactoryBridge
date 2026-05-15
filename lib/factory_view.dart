@@ -95,8 +95,10 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
 
   // ✅ Request Sample Dialog
   Future<void> _showRequestSampleDialog() async {
+    final parentContext = context;
     final notesController = TextEditingController();
     FactoryProductOption? selectedOption;
+    String? selectedSize;
     String? selectedColor;
 
     if (_factoryProducts.isEmpty) {
@@ -161,10 +163,36 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                     .toList(),
                 onChanged: (value) => setModalState(() {
                   selectedOption = value;
+                  selectedSize = null;
                   selectedColor = null;
                 }),
               ),
               const SizedBox(height: 12),
+              if (selectedOption != null &&
+                  selectedOption!.availableSizes.isNotEmpty) ...[
+                DropdownButtonFormField<String>(
+                  value: selectedSize,
+                  decoration: InputDecoration(
+                    labelText: 'Select size',
+                    filled: true,
+                    fillColor: AppColors.lightBlue.withAlpha(100),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                  items: selectedOption!.availableSizes
+                      .map(
+                        (size) =>
+                            DropdownMenuItem(value: size, child: Text(size)),
+                      )
+                      .toList(),
+                  onChanged: (value) => setModalState(() {
+                    selectedSize = value;
+                  }),
+                ),
+                const SizedBox(height: 12),
+              ],
               if (selectedOption != null &&
                   selectedOption!.availableColors.isNotEmpty) ...[
                 DropdownButtonFormField<String>(
@@ -224,6 +252,8 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                                 UserProfileStore.instance.authToken ?? '';
                             final productOption = {
                               ...selectedOption!.toJson(),
+                              if (selectedSize != null)
+                                'selectedSize': selectedSize,
                               if (selectedColor != null)
                                 'selectedColor': selectedColor,
                             };
@@ -238,7 +268,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                               token: token,
                             );
                             Navigator.pop(context);
-                            ScaffoldMessenger.of(context).showSnackBar(
+                            ScaffoldMessenger.of(parentContext).showSnackBar(
                               const SnackBar(
                                 content: Text(
                                   'Sample request sent successfully!',
@@ -274,6 +304,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
 
   // ✅ Make Order Dialog
   Future<void> _showMakeOrderDialog() async {
+    final parentContext = context;
     final quantityController = TextEditingController(text: '1');
     final notesController = TextEditingController();
     FactoryProductOption? selectedOption;
@@ -445,7 +476,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                           if (quantityText.isEmpty ||
                               int.tryParse(quantityText) == null ||
                               int.parse(quantityText) < 1) {
-                            ScaffoldMessenger.of(context).showSnackBar(
+                            ScaffoldMessenger.of(parentContext).showSnackBar(
                               const SnackBar(
                                 content: Text('Please enter a valid quantity'),
                                 backgroundColor: AppColors.alertRed,
@@ -479,7 +510,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
 
                             await OrderApi.createOrder(orderRequest, token);
                             Navigator.pop(context);
-                            ScaffoldMessenger.of(context).showSnackBar(
+                            ScaffoldMessenger.of(parentContext).showSnackBar(
                               const SnackBar(
                                 content: Text('Order placed successfully!'),
                                 backgroundColor: AppColors.primaryBlue,

@@ -13,11 +13,10 @@ class FactoryListingModel {
   final String machinery;
   final List<String> mediaUrls;
   final String userId; // ← أضيف ده
- 
 
   FactoryListingModel({
-     required this.id,
-    required this.userId, 
+    required this.id,
+    required this.userId,
     required this.factoryName,
     required this.description,
     this.location = '',
