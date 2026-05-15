@@ -51,6 +51,7 @@ class _LoginScreenState extends State<LoginScreen> {
       final data = jsonDecode(response.body);
 
       if (response.statusCode == 200) {
+        print('login response: ${response.body}');
         final token = data['token']?.toString();
         final userRole = data['role']?.toString() ?? 'brand';
         final email =

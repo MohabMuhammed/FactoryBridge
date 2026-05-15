@@ -12,9 +12,12 @@ class FactoryListingModel {
   final String certifications;
   final String machinery;
   final List<String> mediaUrls;
+  final String userId; // ← أضيف ده
+ 
 
   FactoryListingModel({
-    required this.id,
+     required this.id,
+    required this.userId, 
     required this.factoryName,
     required this.description,
     this.location = '',
@@ -44,6 +47,7 @@ class FactoryListingModel {
 
     return FactoryListingModel(
       id: json['_id']?.toString() ?? '',
+      userId: json['userId']?.toString() ?? '', // ← أضيف ده
       factoryName: json['factoryName'] ?? '',
       description: json['description'] ?? '',
       location: json['location'] ?? '',

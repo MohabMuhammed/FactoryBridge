@@ -65,14 +65,16 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
     // استقبال رسالة جديدة
     _socket.on('receive_message', (data) {
-      if (_isDisposed || !mounted) return;
-      final senderId = data['senderId']?.toString() ?? '';
-      final myUserId = UserProfileStore.instance.userId ?? '';
+  if (_isDisposed || !mounted) return;
+  final senderId = data['senderId']?.toString() ?? '';
+  final myUserId = UserProfileStore.instance.userId ?? '';
 
-      // تأكد الرسالة دي بتاعت المحادثة دي
-      final parts = widget.conversation.id.split('_');
-      if (!parts.contains(senderId) && senderId != myUserId) return;
+  // ← متضيفش رسائلك إنت تاني عشان اتضافت محلياً
+  if (senderId == myUserId) return;
 
+  // تأكد الرسالة دي بتاعت المحادثة دي
+  final parts = widget.conversation.id.split('_');
+  if (!parts.contains(senderId)) return;
       final msg = ChatMessageModel(
         id: data['_id']?.toString() ?? DateTime.now().toString(),
         senderId: senderId,
@@ -109,11 +111,16 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   // ============================================================
   // Load messages
   // ============================================================
-  Future<void> _loadMessages() async {
+Future<void> _loadMessages() async {
     setState(() {
       _isLoading = true;
       _error = '';
     });
+
+    // ← أضيف السطرين دول للـ debug
+    final myId = UserProfileStore.instance.userId;
+    print('chatId: ${widget.conversation.id}');
+    print('myId: $myId');
 
     try {
       final token = UserProfileStore.instance.authToken;
@@ -164,19 +171,20 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     _scrollToBottom();
 
     // ابعت عبر Socket (real-time)
-    if (_socketConnected) {
-      _socket.emit('send_message', {
-        'senderId': myId,
-        'receiverId': receiverId,
-        'message': text,
-      });
-    }
+ // ابعت عبر Socket (real-time) للطرف التاني بس
+if (_socketConnected) {
+  _socket.emit('send_message', {
+    'senderId': myId,
+    'receiverId': receiverId,
+    'message': text,
+  });
+}
 
-    // ابعت عبر HTTP (للحفظ في الـ database)
-    try {
-      final token = UserProfileStore.instance.authToken;
-      await ChatApi.sendMessage(widget.conversation.id, text, token);
-    } catch (_) {}
+// ابعت عبر HTTP للحفظ بس - من غير ما تضيف الرسالة تاني
+try {
+  final token = UserProfileStore.instance.authToken;
+  await ChatApi.sendMessage(widget.conversation.id, text, token);
+} catch (_) {}
 
     if (!mounted) return;
     setState(() => _isSending = false);

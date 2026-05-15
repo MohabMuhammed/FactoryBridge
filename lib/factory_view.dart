@@ -838,7 +838,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                     final myId = UserProfileStore.instance.userId ?? '';
                     final conversation = ChatApi.startConversationLocally(
                       myId: myId,
-                      otherId: widget.factory.id,
+                      otherId: widget.factory.userId, // ← مش widget.factory.id
                       otherName: _details?.name ?? widget.factory.factoryName,
                       otherImageUrl:
                           _details?.imageUrl ?? widget.factory.imageUrl,
