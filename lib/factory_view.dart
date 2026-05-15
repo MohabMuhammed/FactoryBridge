@@ -94,8 +94,10 @@ _mediaUrls = details?.mediaUrls ?? [];
 
   // ── Request Sample Dialog ────────────────────────────────────────────────────
   Future<void> _showRequestSampleDialog() async {
+    final parentContext = context;
     final notesController = TextEditingController();
     FactoryProductOption? selectedOption;
+    String? selectedSize;
     String? selectedColor;
 
     if (_factoryProducts.isEmpty) {
@@ -158,10 +160,36 @@ _mediaUrls = details?.mediaUrls ?? [];
                     .toList(),
                 onChanged: (value) => setModalState(() {
                   selectedOption = value;
+                  selectedSize = null;
                   selectedColor = null;
                 }),
               ),
               const SizedBox(height: 12),
+              if (selectedOption != null &&
+                  selectedOption!.availableSizes.isNotEmpty) ...[
+                DropdownButtonFormField<String>(
+                  value: selectedSize,
+                  decoration: InputDecoration(
+                    labelText: 'Select size',
+                    filled: true,
+                    fillColor: AppColors.lightBlue.withAlpha(100),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                  items: selectedOption!.availableSizes
+                      .map(
+                        (size) =>
+                            DropdownMenuItem(value: size, child: Text(size)),
+                      )
+                      .toList(),
+                  onChanged: (value) => setModalState(() {
+                    selectedSize = value;
+                  }),
+                ),
+                const SizedBox(height: 12),
+              ],
               if (selectedOption != null &&
                   selectedOption!.availableColors.isNotEmpty) ...[
                 DropdownButtonFormField<String>(
@@ -218,6 +246,8 @@ _mediaUrls = details?.mediaUrls ?? [];
                                 UserProfileStore.instance.authToken ?? '';
                             final productOption = {
                               ...selectedOption!.toJson(),
+                              if (selectedSize != null)
+                                'selectedSize': selectedSize,
                               if (selectedColor != null)
                                 'selectedColor': selectedColor,
                             };
@@ -230,7 +260,7 @@ _mediaUrls = details?.mediaUrls ?? [];
                               token: token,
                             );
                             Navigator.pop(context);
-                            ScaffoldMessenger.of(context).showSnackBar(
+                            ScaffoldMessenger.of(parentContext).showSnackBar(
                               const SnackBar(
                                 content:
                                     Text('Sample request sent successfully!'),
@@ -264,6 +294,7 @@ _mediaUrls = details?.mediaUrls ?? [];
 
   // ── Make Order Dialog ────────────────────────────────────────────────────────
   Future<void> _showMakeOrderDialog() async {
+    final parentContext = context;
     final quantityController = TextEditingController(text: '1');
     final notesController = TextEditingController();
     FactoryProductOption? selectedOption;
@@ -427,7 +458,7 @@ _mediaUrls = details?.mediaUrls ?? [];
                           if (quantityText.isEmpty ||
                               int.tryParse(quantityText) == null ||
                               int.parse(quantityText) < 1) {
-                            ScaffoldMessenger.of(context).showSnackBar(
+                            ScaffoldMessenger.of(parentContext).showSnackBar(
                               const SnackBar(
                                 content: Text('Please enter a valid quantity'),
                                 backgroundColor: AppColors.alertRed,
@@ -458,7 +489,7 @@ _mediaUrls = details?.mediaUrls ?? [];
                             );
                             await OrderApi.createOrder(orderRequest, token);
                             Navigator.pop(context);
-                            ScaffoldMessenger.of(context).showSnackBar(
+                            ScaffoldMessenger.of(parentContext).showSnackBar(
                               const SnackBar(
                                 content: Text('Order placed successfully!'),
                                 backgroundColor: AppColors.primaryBlue,

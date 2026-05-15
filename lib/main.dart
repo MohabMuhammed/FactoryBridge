@@ -53,7 +53,8 @@ class MyApp extends StatelessWidget {
         },
         BrandHomeScreen.routeName: (_) => const BrandHomeScreen(),
         FactoryHomeScreen.routeName: (_) => const FactoryHomeScreen(),
-        FactoryProductSetupScreen.routeName: (_) => const FactoryProductSetupScreen(),
+        FactoryProductSetupScreen.routeName: (_) =>
+            const FactoryProductSetupScreen(),
         FactoryDashboardScreen.routeName: (_) => const FactoryDashboardScreen(),
         SettingsScreen.routeName: (_) => const SettingsScreen(),
         ProfileDetails.routeName: (_) => const ProfileDetails(),

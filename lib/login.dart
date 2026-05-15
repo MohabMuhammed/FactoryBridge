@@ -91,15 +91,15 @@ class _LoginScreenState extends State<LoginScreen> {
         await UserProfileStore.instance.saveSession();
 
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Login successful!')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Login successful!')));
 
         final targetRoute = userRole == 'factory'
             ? FactoryHomeScreen.routeName
             : userRole == 'brand'
-                ? BrandHomeScreen.routeName
-                : SelectUserScreen.routeName;
+            ? BrandHomeScreen.routeName
+            : SelectUserScreen.routeName;
 
         Navigator.pushNamedAndRemoveUntil(
           context,
@@ -114,9 +114,9 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (e) {
       if (!mounted) return;
       Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Error: Connection failed")),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text("Error: Connection failed")));
     }
   }
 
