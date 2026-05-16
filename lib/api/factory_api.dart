@@ -2,6 +2,22 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'api_config.dart';
 import '../profile_data_store.dart';
+import '../models/review_model.dart';
+
+double _parseFactoryRating(Map<String, dynamic> json) {
+  final ratingValue =
+      json['rating'] ??
+      json['avgRating'] ??
+      json['averageRating'] ??
+      json['ratingAverage'] ??
+      json['factoryRating'] ??
+      json['average_rating'] ??
+      json['rating_average'];
+
+  if (ratingValue is num) return ratingValue.toDouble();
+  if (ratingValue is String) return double.tryParse(ratingValue) ?? 0.0;
+  return 0.0;
+}
 
 class FactoryApi {
   static Map<String, String> _headers(String? token) {
@@ -29,12 +45,30 @@ class FactoryApi {
     }
 
     final body = jsonDecode(response.body) as Map<String, dynamic>;
-    final data = body['data'] as Map<String, dynamic>?;
-    if (data != null) {
-      return FactoryDetailModel.fromJson(data);
+    final data =
+        body['data'] as Map<String, dynamic>? ??
+        body['factory'] as Map<String, dynamic>? ??
+        body;
+    return FactoryDetailModel.fromJson(data);
+  }
+
+  // Fetch current factory profile for the logged-in factory user
+  static Future<FactoryDetailModel?> fetchCurrentFactoryProfile(
+    String? token,
+  ) async {
+    final url = apiUri('factory/profile');
+    final response = await http.get(url, headers: _headers(token));
+
+    if (response.statusCode != 200) {
+      return null;
     }
 
-    return null;
+    final body = jsonDecode(response.body) as Map<String, dynamic>;
+    final data =
+        body['data'] as Map<String, dynamic>? ??
+        body['factory'] as Map<String, dynamic>? ??
+        body;
+    return FactoryDetailModel.fromJson(data);
   }
 
   // Fetch factory reviews
@@ -42,8 +76,7 @@ class FactoryApi {
     String factoryId,
     String? token,
   ) async {
-    // ✅ غير الـ URL ده
-    final url = apiUri('reviews/$factoryId'); // مش factory/$factoryId/reviews
+    final url = apiUri('reviews/$factoryId');
     final response = await http.get(url, headers: _headers(token));
 
     if (response.statusCode != 200) {
@@ -51,28 +84,15 @@ class FactoryApi {
     }
 
     final body = jsonDecode(response.body) as Map<String, dynamic>;
-    final data = body['data'] as List<dynamic>? ?? [];
+    final data =
+        (body['data'] as List<dynamic>?) ??
+        (body['reviews'] as List<dynamic>?) ??
+        (body['data'] is List<dynamic>
+            ? body['data'] as List<dynamic>
+            : null) ??
+        [];
 
     return data.map((json) => ReviewModel.fromJson(json)).toList();
-  }
-
-  // Submit a review (if needed in future)
-  static Future<void> submitReview(
-    String factoryId,
-    double rating,
-    String comment,
-    String token,
-  ) async {
-    final url = apiUri('factory/$factoryId/reviews');
-    final response = await http.post(
-      url,
-      headers: _headers(token),
-      body: jsonEncode({'rating': rating, 'comment': comment}),
-    );
-
-    if (response.statusCode != 201 && response.statusCode != 200) {
-      throw Exception('Failed to submit review: ${response.statusCode}');
-    }
   }
 }
 
@@ -110,24 +130,28 @@ class FactoryDetailModel {
 
   factory FactoryDetailModel.fromJson(Map<String, dynamic> json) {
     return FactoryDetailModel(
-      id: json['id'] as String? ?? json['_id'] as String? ?? '',
+      id:
+          json['id'] as String? ??
+          json['_id'] as String? ??
+          json['factoryId'] as String? ??
+          json['factory_id'] as String? ??
+          '',
       name:
           json['name'] as String? ??
           json['factoryName'] as String? ??
           'Unknown Factory',
-mediaUrls: () {
-  final media = json['media'] ?? json['mediaUrls'];
-  if (media is List) return media.map((e) => e.toString()).toList();
-  return <String>[];
-}(),      description: json['description'] as String? ?? 'No description available',
+      mediaUrls: () {
+        final media = json['media'] ?? json['mediaUrls'];
+        if (media is List) return media.map((e) => e.toString()).toList();
+        return <String>[];
+      }(),
+      description: json['description'] as String? ?? 'No description available',
       imageUrl: () {
-  final media = json['media'] ?? json['mediaUrls'];
-  if (media is List && media.isNotEmpty) return media[0].toString();
-  return json['imageUrl'] as String? ?? json['logo'] as String? ?? '';
-}(),
-      rating: (json['rating'] is num
-          ? (json['rating'] as num).toDouble()
-          : 0.0),
+        final media = json['media'] ?? json['mediaUrls'];
+        if (media is List && media.isNotEmpty) return media[0].toString();
+        return json['imageUrl'] as String? ?? json['logo'] as String? ?? '';
+      }(),
+      rating: _parseFactoryRating(json),
       reviewCount: json['reviewCount'] as int? ?? 0,
       location: json['location'] as String? ?? 'Location not specified',
       capabilities:
@@ -152,40 +176,6 @@ mediaUrls: () {
               )
               .toList() ??
           [],
-    );
-  }
-}
-
-// Review model
-class ReviewModel {
-  final String id;
-  final String userName;
-  final double rating;
-  final String comment;
-  final DateTime createdAt;
-
-  ReviewModel({
-    required this.id,
-    required this.userName,
-    required this.rating,
-    required this.comment,
-    required this.createdAt,
-  });
-
-  factory ReviewModel.fromJson(Map<String, dynamic> json) {
-    return ReviewModel(
-      id: json['id'] as String? ?? json['_id'] as String? ?? '',
-      userName:
-          json['userName'] as String? ??
-          json['user']?['name'] as String? ??
-          'Anonymous',
-      rating: (json['rating'] is num
-          ? (json['rating'] as num).toDouble()
-          : 0.0),
-      comment: json['comment'] as String? ?? '',
-      createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'])
-          : DateTime.now(),
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'api_config.dart';
+import '../models/review_model.dart';
 
 class ReviewApi {
   // Submit a new review
@@ -29,5 +30,28 @@ class ReviewApi {
     if (response.statusCode != 201) {
       throw Exception('Failed to submit review: ${response.statusCode}');
     }
+  }
+
+  // Fetch all reviews for a specific factory
+  static Future<List<ReviewModel>> fetchFactoryReviews(
+    String factoryId,
+    String? token,
+  ) async {
+    final url = apiUri('reviews/$factoryId');
+    final headers = {'Content-Type': 'application/json'};
+    if (token != null) {
+      headers['Authorization'] = 'Bearer $token';
+    }
+
+    final response = await http.get(url, headers: headers);
+
+    if (response.statusCode != 200) {
+      throw Exception('Failed to load reviews: ${response.statusCode}');
+    }
+
+    final body = jsonDecode(response.body) as Map<String, dynamic>;
+    final data = body['data'] as List<dynamic>? ?? [];
+
+    return data.map((json) => ReviewModel.fromJson(json)).toList();
   }
 }

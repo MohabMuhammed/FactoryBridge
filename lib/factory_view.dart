@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'constants/colors.dart';
 import 'favorites_manager.dart';
 import 'models/factory_listing_model.dart';
+import 'models/review_model.dart';
 import 'chat_conversation_screen.dart';
 import 'api/chat_api.dart';
 import 'api/factory_api.dart';
@@ -28,6 +29,8 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
   List<FactoryProductOption> _factoryProducts = [];
   bool _isLoadingReviews = true;
   bool _isLoadingProducts = true;
+  double _averageRating = 0.0;
+  int _totalReviews = 0;
 
   // ✅ صور/فيديوهات المصنع من البيكند
   List<String> _mediaUrls = [];
@@ -82,8 +85,18 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
         token,
       );
       if (mounted) {
+        double avgRating = 0.0;
+        if (reviews.isNotEmpty) {
+          final totalRating = reviews.fold<double>(
+            0.0,
+            (sum, review) => sum + review.rating,
+          );
+          avgRating = totalRating / reviews.length;
+        }
         setState(() {
           _reviews = reviews;
+          _totalReviews = reviews.length;
+          _averageRating = avgRating;
           _isLoadingReviews = false;
         });
       }
@@ -567,26 +580,69 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              Row(
-                children: List.generate(
-                  5,
-                  (i) => IconButton(
-                    icon: Icon(
-                      i < rating ? Icons.star : Icons.star_border,
-                      color: const Color(0xFFFFC107),
-                      size: 32,
-                    ),
-                    onPressed: () =>
-                        setModalState(() => rating = (i + 1).toDouble()),
-                  ),
-                ),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  const starWidth = 40.0;
+                  const starCount = 5;
+                  final totalStarWidth = starWidth * starCount;
+
+                  void updateRating(double dx) {
+                    final value = (dx / totalStarWidth).clamp(0.0, 1.0);
+                    double rawRating = 1 + value * 4;
+                    rawRating = rawRating.clamp(1.0, 5.0);
+                    final halfStep = (rawRating * 2).round() / 2;
+                    setModalState(() => rating = halfStep);
+                  }
+
+                  return Row(
+                    children: [
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTapDown: (details) =>
+                            updateRating(details.localPosition.dx),
+                        onHorizontalDragUpdate: (details) =>
+                            updateRating(details.localPosition.dx),
+                        child: SizedBox(
+                          width: totalStarWidth,
+                          height: 40,
+                          child: Row(
+                            children: List.generate(starCount, (i) {
+                              final icon = (i + 1) <= rating
+                                  ? Icons.star
+                                  : (i + 0.5) <= rating
+                                  ? Icons.star_half
+                                  : Icons.star_border;
+                              return SizedBox(
+                                width: starWidth,
+                                child: Icon(
+                                  icon,
+                                  color: const Color(0xFFFFC107),
+                                  size: 32,
+                                ),
+                              );
+                            }),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Text(
+                        '${rating.toStringAsFixed(1)} / 5',
+                        style: const TextStyle(
+                          fontFamily: 'Crimson',
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: commentController,
                 maxLines: 3,
                 decoration: InputDecoration(
-                  hintText: 'Write your review...',
+                  hintText: 'Write your review (optional)...',
                   hintStyle: const TextStyle(fontFamily: 'Crimson'),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -610,15 +666,15 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
                   onPressed: () async {
-                    if (commentController.text.trim().isEmpty) return;
                     try {
                       final token = UserProfileStore.instance.authToken ?? '';
                       final userName =
                           UserProfileStore.instance.userName ?? 'Anonymous';
+                      final commentText = commentController.text.trim();
                       await ReviewApi.submitReview(
                         factoryId: widget.factory.id,
                         rating: rating,
-                        comment: commentController.text.trim(),
+                        comment: commentText.isEmpty ? ' ' : commentText,
                         userName: userName,
                         token: token,
                       );
@@ -792,7 +848,10 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          (_details?.rating ?? widget.factory.rating)
+                          ((_totalReviews > 0
+                                      ? _averageRating
+                                      : _details?.rating) ??
+                                  widget.factory.rating)
                               .toStringAsFixed(1),
                           style: const TextStyle(
                             color: Colors.white,
@@ -1396,6 +1455,78 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
 
     return Column(
       children: [
+        // ── Average Rating Display ──────────────────────────────────────────
+        if (_totalReviews > 0)
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(bottom: 16),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColors.lightBackground,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: AppColors.borderGray.withValues(alpha: 0.2),
+              ),
+            ),
+            child: Column(
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _averageRating.toStringAsFixed(1),
+                            style: const TextStyle(
+                              fontFamily: 'Crimson',
+                              fontWeight: FontWeight.w700,
+                              fontSize: 28,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              ...List.generate(
+                                5,
+                                (i) => Icon(
+                                  i < _averageRating.floor()
+                                      ? Icons.star
+                                      : (i < _averageRating
+                                            ? Icons.star_half
+                                            : Icons.star_border),
+                                  color: const Color(0xFFFFC107),
+                                  size: 14,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      flex: 3,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            'Based on $_totalReviews ${_totalReviews == 1 ? 'review' : 'reviews'}',
+                            style: const TextStyle(
+                              fontFamily: 'Crimson',
+                              fontSize: 13,
+                              color: Colors.grey,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
         SizedBox(
           width: double.infinity,
           child: ElevatedButton.icon(
@@ -1481,15 +1612,16 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                         ],
                       ),
                       const SizedBox(height: 10),
-                      Text(
-                        review.comment,
-                        style: const TextStyle(
-                          fontFamily: 'Crimson',
-                          fontSize: 13,
-                          height: 1.6,
-                          color: Colors.black87,
+                      if (review.comment.trim().isNotEmpty)
+                        Text(
+                          review.comment.trim(),
+                          style: const TextStyle(
+                            fontFamily: 'Crimson',
+                            fontSize: 13,
+                            height: 1.6,
+                            color: Colors.black87,
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 );

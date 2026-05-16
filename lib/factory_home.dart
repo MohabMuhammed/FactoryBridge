@@ -7,6 +7,7 @@ import 'chat_list_screen.dart';
 import 'factory_product_setup.dart';
 import 'notification_bell.dart';
 import 'api/chat_api.dart';
+import 'api/factory_api.dart';
 import 'profile_data_store.dart';
 
 class ProductionJobModel {
@@ -55,11 +56,41 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
   void initState() {
     super.initState();
     _refreshProductOptions();
+    _loadFactoryRating();
   }
 
   void _refreshProductOptions() {
     _factoryProducts = UserProfileStore.instance.current?.factoryProducts ?? [];
+    _loadFactoryRating();
     if (mounted) setState(() {});
+  }
+
+  Future<void> _loadFactoryRating() async {
+    final token = UserProfileStore.instance.authToken;
+    if (token == null || token.isEmpty) return;
+
+    try {
+      final profile = await FactoryApi.fetchCurrentFactoryProfile(token);
+      if (profile == null) return;
+
+      final reviews = await FactoryApi.fetchFactoryReviews(profile.id, token);
+      final average = reviews.isNotEmpty
+          ? reviews.fold<double>(0.0, (sum, review) => sum + review.rating) /
+                reviews.length
+          : profile.rating;
+
+      if (mounted) {
+        setState(() {
+          _rating = average;
+        });
+      }
+      if (UserProfileStore.instance.current != null) {
+        UserProfileStore.instance.current!.rating = average;
+        await UserProfileStore.instance.saveSession();
+      }
+    } catch (error) {
+      print('Error loading factory rating: $error');
+    }
   }
 
   Future<void> _navigateToProductSetup() async {
@@ -249,7 +280,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
           child: _buildSmallCard(
             title: 'Rating',
             valueWidget: Text(
-              '$_rating',
+              _rating > 0 ? _rating.toStringAsFixed(1) : 'No rating yet',
               style: const TextStyle(
                 fontSize: 20,
                 fontFamily: 'Crimson',
@@ -700,7 +731,11 @@ class _FactoryNavBarState extends State<FactoryNavBar> {
   Widget _buildIcon(int i) {
     final asset = _assetIcons[i];
     if (asset == null) {
-      return const Icon(Icons.dashboard_outlined, size: 24, color: AppColors.iconBlue);
+      return const Icon(
+        Icons.dashboard_outlined,
+        size: 24,
+        color: AppColors.iconBlue,
+      );
     }
     return ColorFiltered(
       colorFilter: const ColorFilter.mode(AppColors.iconBlue, BlendMode.srcIn),
@@ -716,10 +751,14 @@ class _FactoryNavBarState extends State<FactoryNavBar> {
 
   IconData _fallbackIcon(int i) {
     switch (i) {
-      case 0: return Icons.home_outlined;
-      case 2: return Icons.chat_bubble_outline;
-      case 3: return Icons.menu;
-      default: return Icons.circle;
+      case 0:
+        return Icons.home_outlined;
+      case 2:
+        return Icons.chat_bubble_outline;
+      case 3:
+        return Icons.menu;
+      default:
+        return Icons.circle;
     }
   }
 
@@ -730,11 +769,16 @@ class _FactoryNavBarState extends State<FactoryNavBar> {
         Navigator.pushReplacementNamed(context, FactoryHomeScreen.routeName);
         break;
       case 1:
-        Navigator.pushReplacementNamed(context, FactoryDashboardScreen.routeName);
+        Navigator.pushReplacementNamed(
+          context,
+          FactoryDashboardScreen.routeName,
+        );
         break;
       case 2:
-        Navigator.pushNamed(context, ChatListScreen.routeName)
-            .then((_) => _refreshChatCount());
+        Navigator.pushNamed(
+          context,
+          ChatListScreen.routeName,
+        ).then((_) => _refreshChatCount());
         break;
       case 3:
         Navigator.pushNamed(context, SettingsScreen.routeName);

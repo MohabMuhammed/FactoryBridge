@@ -74,6 +74,7 @@ class UserProfileData {
   String? productionCapacity;
   String? certifications;
   String? machinery;
+  double rating;
   List<FactoryProductOption> factoryProducts;
   // ✅ NEW: stores factory media URLs returned from backend
   List<String> mediaUrls;
@@ -92,6 +93,7 @@ class UserProfileData {
     this.productionCapacity,
     this.certifications,
     this.machinery,
+    this.rating = 0.0,
     this.factoryProducts = const [],
     this.mediaUrls = const [],
   });
@@ -125,6 +127,20 @@ class UserProfileData {
       productionCapacity: json['productionCapacity']?.toString(),
       certifications: json['certifications']?.toString(),
       machinery: json['machinery']?.toString(),
+      rating: () {
+        final ratingValue =
+            json['rating'] ??
+            json['avgRating'] ??
+            json['averageRating'] ??
+            json['ratingAverage'] ??
+            json['factoryRating'] ??
+            json['average_rating'] ??
+            json['rating_average'];
+
+        if (ratingValue is num) return ratingValue.toDouble();
+        if (ratingValue is String) return double.tryParse(ratingValue) ?? 0.0;
+        return 0.0;
+      }(),
       factoryProducts: json['factoryProducts'] is List
           ? (json['factoryProducts'] as List)
                 .map(
@@ -153,6 +169,7 @@ class UserProfileData {
       'productionCapacity': productionCapacity,
       'certifications': certifications,
       'machinery': machinery,
+      'rating': rating,
       'factoryProducts': factoryProducts.map((e) => e.toJson()).toList(),
       'mediaUrls': mediaUrls,
     };
@@ -190,6 +207,7 @@ class UserProfileStore {
   static const _keyProductionCapacity = 'production_capacity';
   static const _keyCertifications = 'certifications';
   static const _keyMachinery = 'machinery';
+  static const _keyFactoryRating = 'factory_rating';
   static const _keyFactoryProducts = 'factory_products';
   // ✅ NEW key for media URLs
   static const _keyMediaUrls = 'media_urls';
@@ -216,7 +234,10 @@ class UserProfileStore {
         await prefs.setString(_keyDescription, current!.description!);
       }
       if (current!.productCategories != null) {
-        await prefs.setString(_keyProductCategories, current!.productCategories!);
+        await prefs.setString(
+          _keyProductCategories,
+          current!.productCategories!,
+        );
       }
       if (current!.industry != null) {
         await prefs.setString(_keyIndustry, current!.industry!);
@@ -225,7 +246,10 @@ class UserProfileStore {
         await prefs.setString(_keyContactInfo, current!.contactInfo!);
       }
       if (current!.productionCapacity != null) {
-        await prefs.setString(_keyProductionCapacity, current!.productionCapacity!);
+        await prefs.setString(
+          _keyProductionCapacity,
+          current!.productionCapacity!,
+        );
       }
       if (current!.certifications != null) {
         await prefs.setString(_keyCertifications, current!.certifications!);
@@ -240,6 +264,11 @@ class UserProfileStore {
         );
       } else {
         await prefs.remove(_keyFactoryProducts);
+      }
+      if (current!.rating > 0) {
+        await prefs.setDouble(_keyFactoryRating, current!.rating);
+      } else {
+        await prefs.remove(_keyFactoryRating);
       }
       // ✅ Save media URLs
       if (current!.mediaUrls.isNotEmpty) {
@@ -268,6 +297,7 @@ class UserProfileStore {
     final productionCapacity = prefs.getString(_keyProductionCapacity);
     final certifications = prefs.getString(_keyCertifications);
     final machinery = prefs.getString(_keyMachinery);
+    final rating = prefs.getDouble(_keyFactoryRating) ?? 0.0;
     final factoryProductsJson = prefs.getString(_keyFactoryProducts);
     final mediaUrlsJson = prefs.getString(_keyMediaUrls);
 
@@ -286,6 +316,7 @@ class UserProfileStore {
         productionCapacity: productionCapacity,
         certifications: certifications,
         machinery: machinery,
+        rating: rating,
         factoryProducts: factoryProductsJson != null
             ? (jsonDecode(factoryProductsJson) as List)
                   .map(
@@ -297,7 +328,9 @@ class UserProfileStore {
             : const [],
         // ✅ Load saved media URLs
         mediaUrls: mediaUrlsJson != null
-            ? (jsonDecode(mediaUrlsJson) as List).map((e) => e.toString()).toList()
+            ? (jsonDecode(mediaUrlsJson) as List)
+                  .map((e) => e.toString())
+                  .toList()
             : const [],
       );
       return userType;
@@ -337,7 +370,11 @@ class UserProfileStore {
     required String username,
     required String email,
   }) {
-    current = UserProfileData(userType: userType, username: username, email: email);
+    current = UserProfileData(
+      userType: userType,
+      username: username,
+      email: email,
+    );
   }
 
   void updateCommonFields({
@@ -352,7 +389,8 @@ class UserProfileStore {
     if (profileImageUrl != null) current!.profileImageUrl = profileImageUrl;
     if (location != null) current!.location = location;
     if (description != null) current!.description = description;
-    if (productCategories != null) current!.productCategories = productCategories;
+    if (productCategories != null)
+      current!.productCategories = productCategories;
   }
 
   void updateBrandFields({String? industry, String? contactInfo}) {

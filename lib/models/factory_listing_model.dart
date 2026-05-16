@@ -1,3 +1,19 @@
+double _parseFactoryRating(Map<String, dynamic> json) {
+  final ratingValue =
+      json['rating'] ??
+      json['avgRating'] ??
+      json['averageRating'] ??
+      json['ratingAverage'] ??
+      json['factoryRating'] ??
+      json['average_rating'] ??
+      json['rating_average'];
+
+  if (ratingValue is num) return ratingValue.toDouble();
+  if (ratingValue is String) return double.tryParse(ratingValue) ?? 0.0;
+
+  return 0.0;
+}
+
 class FactoryListingModel {
   final String id;
   final String factoryName;
@@ -55,7 +71,7 @@ class FactoryListingModel {
       location: json['location'] ?? '',
       productCategories: json['productCategories'] ?? '',
       imageUrl: imageUrl,
-      rating: (json['rating'] ?? 0.0).toDouble(),
+      rating: _parseFactoryRating(json),
       isBestSeller: json['isBestSeller'] ?? false,
       isTopDeal: json['isTopDeal'] ?? false,
       productionCapacity: json['productionCapacity'] ?? '',

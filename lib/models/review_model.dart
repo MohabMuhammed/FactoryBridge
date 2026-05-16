@@ -19,7 +19,7 @@ class ReviewModel {
       id: json['_id'],
       userName: json['userName'],
       rating: (json['rating'] as num).toDouble(),
-      comment: json['comment'],
+      comment: json['comment']?.toString() ?? '',
       createdAt: DateTime.parse(json['createdAt']),
     );
   }
