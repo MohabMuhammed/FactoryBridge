@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'api_config.dart';
 import '../profile_data_store.dart';
@@ -37,7 +38,7 @@ class FactoryApi {
     final response = await http.get(url, headers: _headers(token));
 
     if (response.statusCode == 404) {
-      return null; // Factory not found
+      return null;
     }
 
     if (response.statusCode != 200) {
@@ -63,6 +64,8 @@ class FactoryApi {
       return null;
     }
 
+    debugPrint('Profile response: ${response.body}');
+
     final body = jsonDecode(response.body) as Map<String, dynamic>;
     final data =
         body['data'] as Map<String, dynamic>? ??
@@ -80,19 +83,16 @@ class FactoryApi {
     final response = await http.get(url, headers: _headers(token));
 
     if (response.statusCode != 200) {
-      throw Exception('Failed to load reviews: ${response.statusCode}');
+      return [];
     }
 
     final body = jsonDecode(response.body) as Map<String, dynamic>;
-    final data =
-        (body['data'] as List<dynamic>?) ??
-        (body['reviews'] as List<dynamic>?) ??
-        (body['data'] is List<dynamic>
-            ? body['data'] as List<dynamic>
-            : null) ??
-        [];
+    final rawData = body['data'];
+    if (rawData is! List) return [];
 
-    return data.map((json) => ReviewModel.fromJson(json)).toList();
+    return rawData
+        .map((json) => ReviewModel.fromJson(json as Map<String, dynamic>))
+        .toList();
   }
 }
 
@@ -107,7 +107,7 @@ class FactoryDetailModel {
   final String location;
   final List<String> capabilities;
   final List<String> certifications;
-  final List<String> mediaUrls; // ✅ تأكدي من وجود هذا السطر
+  final List<String> mediaUrls;
   final bool isVerified;
   final String verificationStatus;
   final List<FactoryProductOption> factoryProducts;
@@ -122,7 +122,7 @@ class FactoryDetailModel {
     required this.location,
     required this.capabilities,
     required this.certifications,
-    required this.mediaUrls, // ✅ وهنا أيضاً
+    required this.mediaUrls,
     required this.isVerified,
     required this.verificationStatus,
     this.factoryProducts = const [],
@@ -154,16 +154,18 @@ class FactoryDetailModel {
       rating: _parseFactoryRating(json),
       reviewCount: json['reviewCount'] as int? ?? 0,
       location: json['location'] as String? ?? 'Location not specified',
-      capabilities:
-          (json['capabilities'] as List<dynamic>?)
-              ?.map((e) => e.toString())
-              .toList() ??
-          [],
-      certifications:
-          (json['certifications'] as List<dynamic>?)
-              ?.map((e) => e.toString())
-              .toList() ??
-          [],
+      capabilities: () {
+  final c = json['capabilities'];
+  if (c is List) return c.map((e) => e.toString()).toList();
+  if (c is String && c.isNotEmpty) return [c];
+  return <String>[];
+}(),
+certifications: () {
+  final c = json['certifications'];
+  if (c is List) return c.map((e) => e.toString()).toList();
+  if (c is String && c.isNotEmpty) return [c];
+  return <String>[];
+}(),
       isVerified: json['isVerified'] as bool? ?? false,
       verificationStatus:
           json['verificationStatus'] as String? ?? 'Not verified',

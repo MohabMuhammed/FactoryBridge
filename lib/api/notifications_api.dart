@@ -9,7 +9,7 @@ class NotificationModel {
   final String message;
   final DateTime createdAt;
   final bool isRead;
-  final String? type; // e.g., 'order', 'message', 'system'
+final String? type; // 'order' | 'message' | 'system' | 'review'
   final Map<String, dynamic>? data; // Additional data for actions
 
   NotificationModel({

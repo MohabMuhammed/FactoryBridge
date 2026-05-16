@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'constants/colors.dart';
 import 'factory_dashboard.dart';
@@ -8,6 +9,7 @@ import 'factory_product_setup.dart';
 import 'notification_bell.dart';
 import 'api/chat_api.dart';
 import 'api/factory_api.dart';
+import 'api/notifications_api.dart';
 import 'profile_data_store.dart';
 
 class ProductionJobModel {
@@ -31,6 +33,7 @@ class FactoryHomeScreen extends StatefulWidget {
 class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
   double _revenue = 0;
   double _rating = 0;
+  int _newReviewsCount = 0;
   int _activeProductions = 0;
   int _capacityPercent = 0;
   int _totalCapacityUnits = 0;
@@ -74,22 +77,37 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
       if (profile == null) return;
 
       final reviews = await FactoryApi.fetchFactoryReviews(profile.id, token);
+      debugPrint('Reviews: ${reviews.length}');
+
       final average = reviews.isNotEmpty
           ? reviews.fold<double>(0.0, (sum, review) => sum + review.rating) /
-                reviews.length
+              reviews.length
           : profile.rating;
+
+      final notifications = await NotificationsApi.fetchNotifications(
+        token,
+        limit: 100,
+      );
+      debugPrint('Notifications: ${notifications.length}');
+
+      final newReviews = notifications
+          .where((n) => n.type == 'review' && !n.isRead)
+          .length;
+      debugPrint('Review notifs: $newReviews');
 
       if (mounted) {
         setState(() {
           _rating = average;
+          _newReviewsCount = newReviews;
         });
       }
+
       if (UserProfileStore.instance.current != null) {
         UserProfileStore.instance.current!.rating = average;
         await UserProfileStore.instance.saveSession();
       }
     } catch (error) {
-      print('Error loading factory rating: $error');
+      debugPrint('Error loading factory rating: $error');
     }
   }
 
@@ -154,7 +172,6 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
     );
   }
 
-  // ✅ _buildAppBar معدّل بالـ badge
   Widget _buildAppBar() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -288,10 +305,40 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
                 color: Colors.black87,
               ),
             ),
-            trailing: const Icon(
-              Icons.star,
-              size: 36,
-              color: Color(0xFFFFC107),
+            trailing: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                const Icon(
+                  Icons.star,
+                  size: 36,
+                  color: Color(0xFFFFC107),
+                ),
+                if (_newReviewsCount > 0)
+                  Positioned(
+                    right: -6,
+                    top: -6,
+                    child: Container(
+                      padding: const EdgeInsets.all(2),
+                      decoration: const BoxDecoration(
+                        color: Colors.red,
+                        shape: BoxShape.circle,
+                      ),
+                      constraints: const BoxConstraints(
+                        minWidth: 18,
+                        minHeight: 18,
+                      ),
+                      child: Text(
+                        '$_newReviewsCount',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
         ),
