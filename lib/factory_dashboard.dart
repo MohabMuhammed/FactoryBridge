@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'constants/colors.dart';
 import 'factory_home.dart';
 import 'active_requests_screen.dart';
 import 'api/notifications_api.dart';
+import 'notification_bell.dart';
 import 'profile_data_store.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -58,10 +60,22 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen> {
     ),
   ];
 
+  Timer? _countTimer;
+
   @override
   void initState() {
     super.initState();
     _loadActiveRequestsCount();
+    _countTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => _loadActiveRequestsCount(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _countTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _loadActiveRequestsCount() async {
@@ -110,63 +124,67 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen> {
                   _buildAppBar(),
                   const Divider(height: 1, color: Color(0xFFEEEEEE)),
                   Expanded(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 140),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Dashboard',
-                            style: TextStyle(
-                              fontFamily: 'Crimson',
-                              fontWeight: FontWeight.w700,
-                              fontSize: 28,
-                              color: Colors.black87,
+                    child: RefreshIndicator(
+                      onRefresh: _loadActiveRequestsCount,
+                      child: SingleChildScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 140),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Dashboard',
+                              style: TextStyle(
+                                fontFamily: 'Crimson',
+                                fontWeight: FontWeight.w700,
+                                fontSize: 28,
+                                color: Colors.black87,
+                              ),
                             ),
-                          ),
-                          const Text(
-                            "Here's your overview",
-                            style: TextStyle(
-                              fontFamily: 'Crimson',
-                              fontSize: 13,
-                              color: Colors.black45,
+                            const Text(
+                              "Here's your overview",
+                              style: TextStyle(
+                                fontFamily: 'Crimson',
+                                fontSize: 13,
+                                color: Colors.black45,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 20),
-                          _tappableStatCard(
-                            title: 'Incoming requests',
-                            value: _isLoadingCount
-                                ? '...'
-                                : '$_activeRequestsCount',
-                            icon: Icons.receipt_long_outlined,
-                            iconColor: Colors.brown,
-                            onTap: _openActiveRequests,
-                          ),
-                          const SizedBox(height: 14),
-                          _statCard(
-                            title: 'Pending quotes',
-                            value: '$_pendingQuotes',
-                            icon: Icons.attach_money,
-                            iconColor: const Color(0xFF2E7D32),
-                          ),
-                          const SizedBox(height: 14),
-                          _statCard(
-                            title: 'Active orders',
-                            value: '$_activeOrders',
-                            icon: Icons.inventory_2,
-                            iconColor: Colors.purple,
-                          ),
-                          const SizedBox(height: 14),
-                          _statCard(
-                            title: 'Total spending',
-                            value: '\$${_fmt(_totalSpending)}',
-                            icon: Icons.bar_chart,
-                            iconColor: const Color(0xFF2E7D32),
-                            valueFontSize: 28,
-                          ),
-                          const SizedBox(height: 14),
-                          _recentRequestsCard(),
-                        ],
+                            const SizedBox(height: 20),
+                            _tappableStatCard(
+                              title: 'Incoming requests',
+                              value: _isLoadingCount
+                                  ? '...'
+                                  : '$_activeRequestsCount',
+                              icon: Icons.receipt_long_outlined,
+                              iconColor: Colors.brown,
+                              onTap: _openActiveRequests,
+                            ),
+                            const SizedBox(height: 14),
+                            _statCard(
+                              title: 'Pending quotes',
+                              value: '$_pendingQuotes',
+                              icon: Icons.attach_money,
+                              iconColor: const Color(0xFF2E7D32),
+                            ),
+                            const SizedBox(height: 14),
+                            _statCard(
+                              title: 'Active orders',
+                              value: '$_activeOrders',
+                              icon: Icons.inventory_2,
+                              iconColor: Colors.purple,
+                            ),
+                            const SizedBox(height: 14),
+                            _statCard(
+                              title: 'Total spending',
+                              value: '\$${_fmt(_totalSpending)}',
+                              icon: Icons.bar_chart,
+                              iconColor: const Color(0xFF2E7D32),
+                              valueFontSize: 28,
+                            ),
+                            const SizedBox(height: 14),
+                            _recentRequestsCard(),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -202,7 +220,7 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen> {
             ),
           ),
           const Spacer(),
-          const Icon(Icons.notifications_none, size: 26, color: Colors.black87),
+          const NotificationBellWidget(),
         ],
       ),
     );

@@ -27,6 +27,11 @@ class ChatApi {
     return '${ids[0]}_${ids[1]}';
   }
 
+  static Future<int> getTotalUnreadCount(String? token) async {
+    final convos = await fetchConversations(token);
+    return convos.fold<int>(0, (sum, c) => sum + c.unreadCount);
+  }
+
   static Future<List<ChatConversationModel>> fetchConversations(
     String? token,
   ) async {

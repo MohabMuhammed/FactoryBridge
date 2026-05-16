@@ -1,11 +1,12 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'constants/colors.dart';
 import 'factory_dashboard.dart';
 import 'settings_screen.dart';
-import 'notifications_screen.dart';
 import 'chat_list_screen.dart';
 import 'factory_product_setup.dart';
-import 'api/notifications_api.dart';
+import 'notification_bell.dart';
+import 'api/chat_api.dart';
 import 'profile_data_store.dart';
 
 class ProductionJobModel {
@@ -38,9 +39,6 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
 
   List<FactoryProductOption> _factoryProducts = [];
 
-  // ✅ جديد
-  int _unreadCount = 0;
-
   final List<ProductionJobModel> _recentJobs = const [
     ProductionJobModel(
       orderNumber: '123456',
@@ -57,7 +55,6 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
   @override
   void initState() {
     super.initState();
-    _loadUnreadCount(); // ✅ جديد
     _refreshProductOptions();
   }
 
@@ -69,15 +66,6 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
   Future<void> _navigateToProductSetup() async {
     await Navigator.pushNamed(context, FactoryProductSetupScreen.routeName);
     _refreshProductOptions();
-  }
-
-  // ✅ جديد
-  Future<void> _loadUnreadCount() async {
-    try {
-      final token = UserProfileStore.instance.authToken;
-      final count = await NotificationsApi.getUnreadCount(token);
-      if (mounted) setState(() => _unreadCount = count);
-    } catch (_) {}
   }
 
   @override
@@ -95,31 +83,35 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
                   _buildAppBar(),
                   const Divider(height: 1, color: Color(0xFFEEEEEE)),
                   Expanded(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 140),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildProductSetupBanner(),
-                          _buildTopStatsRow(),
-                          const SizedBox(height: 14),
-                          _buildStatCard(
-                            title: 'Incoming requests',
-                            value: '$_incomingRequests',
-                            icon: Icons.description_outlined,
-                          ),
-                          const SizedBox(height: 14),
-                          _buildStatCard(
-                            title: 'Active production',
-                            value: '$_activeProductions',
-                            icon: Icons.inventory_2_outlined,
-                            iconColor: Colors.brown,
-                          ),
-                          const SizedBox(height: 14),
-                          _buildCapacityCard(),
-                          const SizedBox(height: 14),
-                          _buildRecentJobsCard(),
-                        ],
+                    child: RefreshIndicator(
+                      onRefresh: () async => _refreshProductOptions(),
+                      child: SingleChildScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 140),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildProductSetupBanner(),
+                            _buildTopStatsRow(),
+                            const SizedBox(height: 14),
+                            _buildStatCard(
+                              title: 'Incoming requests',
+                              value: '$_incomingRequests',
+                              icon: Icons.description_outlined,
+                            ),
+                            const SizedBox(height: 14),
+                            _buildStatCard(
+                              title: 'Active production',
+                              value: '$_activeProductions',
+                              icon: Icons.inventory_2_outlined,
+                              iconColor: Colors.brown,
+                            ),
+                            const SizedBox(height: 14),
+                            _buildCapacityCard(),
+                            const SizedBox(height: 14),
+                            _buildRecentJobsCard(),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -156,49 +148,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
             ),
           ),
           const Spacer(),
-          Stack(
-            children: [
-              IconButton(
-                icon: const Icon(
-                  Icons.notifications_none,
-                  size: 26,
-                  color: Colors.black87,
-                ),
-                onPressed: () async {
-                  await Navigator.pushNamed(
-                    context,
-                    NotificationsScreen.routeName,
-                  );
-                  _loadUnreadCount(); // ✅ يتحدث لما يرجع
-                },
-              ),
-              if (_unreadCount > 0)
-                Positioned(
-                  right: 6,
-                  top: 6,
-                  child: Container(
-                    padding: const EdgeInsets.all(2),
-                    decoration: const BoxDecoration(
-                      color: Colors.red,
-                      shape: BoxShape.circle,
-                    ),
-                    constraints: const BoxConstraints(
-                      minWidth: 16,
-                      minHeight: 16,
-                    ),
-                    child: Text(
-                      '$_unreadCount',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                ),
-            ],
-          ),
+          const NotificationBellWidget(),
         ],
       ),
     );
@@ -614,17 +564,49 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
       v >= 1000 ? '${(v / 1000).toStringAsFixed(0)},000' : v.toStringAsFixed(0);
 }
 
-// ── FactoryNavBar (unchanged) ──
-class FactoryNavBar extends StatelessWidget {
+// ── FactoryNavBar ──
+class FactoryNavBar extends StatefulWidget {
   final int selectedIndex;
   const FactoryNavBar({super.key, required this.selectedIndex});
 
+  @override
+  State<FactoryNavBar> createState() => _FactoryNavBarState();
+}
+
+class _FactoryNavBarState extends State<FactoryNavBar> {
   static const _assetIcons = [
     'assets/Home Icon.png',
     null,
     'assets/Chat Icon.png',
     'assets/Menu Icon.png',
   ];
+
+  int _chatUnreadCount = 0;
+  Timer? _chatTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshChatCount();
+    _chatTimer = Timer.periodic(
+      const Duration(seconds: 15),
+      (_) => _refreshChatCount(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _chatTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _refreshChatCount() async {
+    try {
+      final token = UserProfileStore.instance.authToken;
+      final count = await ChatApi.getTotalUnreadCount(token);
+      if (mounted) setState(() => _chatUnreadCount = count);
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -636,7 +618,8 @@ class FactoryNavBar extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final cellWidth = constraints.maxWidth / count;
-          final bubbleLeft = cellWidth * (selectedIndex + 0.5) - bubbleSize / 2;
+          final bubbleLeft =
+              cellWidth * (widget.selectedIndex + 0.5) - bubbleSize / 2;
 
           return Container(
             height: 64,
@@ -675,7 +658,7 @@ class FactoryNavBar extends StatelessWidget {
                         onTap: () => _onTap(context, i),
                         child: SizedBox(
                           height: 64,
-                          child: Center(child: _buildIcon(i)),
+                          child: Center(child: _buildIconWithBadge(i)),
                         ),
                       ),
                     );
@@ -689,21 +672,50 @@ class FactoryNavBar extends StatelessWidget {
     );
   }
 
+  Widget _buildIconWithBadge(int i) {
+    final icon = _buildIcon(i);
+    if (i != 2 || _chatUnreadCount == 0) return icon;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        icon,
+        Positioned(
+          right: -8,
+          top: -8,
+          child: Container(
+            padding: const EdgeInsets.all(2),
+            decoration: const BoxDecoration(
+              color: Colors.red,
+              shape: BoxShape.circle,
+            ),
+            constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+            child: Text(
+              '$_chatUnreadCount',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildIcon(int i) {
     final asset = _assetIcons[i];
-    if (asset == null)
-      return Icon(
-        Icons.dashboard_outlined,
-        size: 24,
-        color: AppColors.iconBlue,
-      );
+    if (asset == null) {
+      return const Icon(Icons.dashboard_outlined, size: 24, color: AppColors.iconBlue);
+    }
     return ColorFiltered(
       colorFilter: const ColorFilter.mode(AppColors.iconBlue, BlendMode.srcIn),
       child: Image.asset(
         asset,
         width: 24,
         height: 24,
-        errorBuilder: (_, __, ___) =>
+        errorBuilder: (context, error, stack) =>
             Icon(_fallbackIcon(i), size: 24, color: AppColors.iconBlue),
       ),
     );
@@ -711,31 +723,25 @@ class FactoryNavBar extends StatelessWidget {
 
   IconData _fallbackIcon(int i) {
     switch (i) {
-      case 0:
-        return Icons.home_outlined;
-      case 2:
-        return Icons.chat_bubble_outline;
-      case 3:
-        return Icons.menu;
-      default:
-        return Icons.circle;
+      case 0: return Icons.home_outlined;
+      case 2: return Icons.chat_bubble_outline;
+      case 3: return Icons.menu;
+      default: return Icons.circle;
     }
   }
 
   void _onTap(BuildContext context, int i) {
-    if (i == selectedIndex) return;
+    if (i == widget.selectedIndex) return;
     switch (i) {
       case 0:
         Navigator.pushReplacementNamed(context, FactoryHomeScreen.routeName);
         break;
       case 1:
-        Navigator.pushReplacementNamed(
-          context,
-          FactoryDashboardScreen.routeName,
-        );
+        Navigator.pushReplacementNamed(context, FactoryDashboardScreen.routeName);
         break;
       case 2:
-        Navigator.pushNamed(context, ChatListScreen.routeName);
+        Navigator.pushNamed(context, ChatListScreen.routeName)
+            .then((_) => _refreshChatCount());
         break;
       case 3:
         Navigator.pushNamed(context, SettingsScreen.routeName);

@@ -127,14 +127,18 @@ class _ChatListScreenState extends State<ChatListScreen> {
       );
     }
 
-    return ListView.separated(
-      padding: const EdgeInsets.symmetric(vertical: 16),
-      itemCount: _conversations.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 8),
-      itemBuilder: (context, index) {
-        final conversation = _conversations[index];
-        return _buildConversationRow(conversation);
-      },
+    return RefreshIndicator(
+      onRefresh: _loadConversations,
+      child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        itemCount: _conversations.length,
+        separatorBuilder: (_, i) => const SizedBox(height: 8),
+        itemBuilder: (context, index) {
+          final conversation = _conversations[index];
+          return _buildConversationRow(conversation);
+        },
+      ),
     );
   }
 

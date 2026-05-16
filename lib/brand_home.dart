@@ -10,7 +10,9 @@ import 'settings_screen.dart';
 import 'factory_view.dart';
 import 'chat_list_screen.dart';
 import 'api/api_config.dart';
-import 'notifications_screen.dart';
+import 'api/chat_api.dart';
+import 'notification_bell.dart';
+import 'profile_data_store.dart';
 
 class SupplierProductModel {
   final String name, subtitle, country, countryFlag, manufacturerYears;
@@ -76,6 +78,8 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
   bool _isLoadingSearch = false;
   String _searchError = '';
   Timer? _debounceTimer;
+  Timer? _chatTimer;
+  int _chatUnreadCount = 0;
 
   // ── ✅ API State للـ Recommended و Top Deals ──
   List<FactoryListingModel> _recommendedFactories = [];
@@ -96,6 +100,19 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
     // ✅ جيب البيانات من الـ API عند فتح الشاشة
     _fetchRecommended();
     _fetchTopDeals();
+    _refreshChatCount();
+    _chatTimer = Timer.periodic(
+      const Duration(seconds: 15),
+      (_) => _refreshChatCount(),
+    );
+  }
+
+  Future<void> _refreshChatCount() async {
+    try {
+      final token = UserProfileStore.instance.authToken;
+      final count = await ChatApi.getTotalUnreadCount(token);
+      if (mounted) setState(() => _chatUnreadCount = count);
+    } catch (_) {}
   }
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -291,6 +308,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
   void dispose() {
     _searchController.dispose();
     _debounceTimer?.cancel();
+    _chatTimer?.cancel();
     super.dispose();
   }
 
@@ -611,16 +629,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                 ],
               ),
               const Spacer(),
-              IconButton(
-                icon: const Icon(
-                  Icons.notifications_none,
-                  size: 26,
-                  color: Colors.black87,
-                ),
-                onPressed: () {
-                  Navigator.pushNamed(context, NotificationsScreen.routeName);
-                },
-              ),
+              const NotificationBellWidget(),
             ],
           ),
         ],
@@ -1148,6 +1157,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
       await Navigator.pushNamed(context, ChatListScreen.routeName);
       if (!mounted) return;
       setState(() => _selectedNavIndex = 0);
+      _refreshChatCount();
       return;
     }
     if (index == 3) {
@@ -1210,16 +1220,46 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                         child: SizedBox(
                           height: 64,
                           child: Center(
-                            child: ColorFiltered(
-                              colorFilter: const ColorFilter.mode(
-                                AppColors.iconBlue,
-                                BlendMode.srcIn,
-                              ),
-                              child: Image.asset(
-                                iconAssets[i],
-                                width: 24,
-                                height: 24,
-                              ),
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                ColorFiltered(
+                                  colorFilter: const ColorFilter.mode(
+                                    AppColors.iconBlue,
+                                    BlendMode.srcIn,
+                                  ),
+                                  child: Image.asset(
+                                    iconAssets[i],
+                                    width: 24,
+                                    height: 24,
+                                  ),
+                                ),
+                                if (i == 2 && _chatUnreadCount > 0)
+                                  Positioned(
+                                    right: -8,
+                                    top: -8,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(2),
+                                      decoration: const BoxDecoration(
+                                        color: Colors.red,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      constraints: const BoxConstraints(
+                                        minWidth: 16,
+                                        minHeight: 16,
+                                      ),
+                                      child: Text(
+                                        '$_chatUnreadCount',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                        textAlign: TextAlign.center,
+                                      ),
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
                         ),
