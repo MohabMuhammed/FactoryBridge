@@ -51,7 +51,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
         setState(() {
           _details = details;
           // ✅ جيب الـ media URLs من الـ details
-_mediaUrls = details?.mediaUrls ?? [];
+          _mediaUrls = details?.mediaUrls ?? [];
         });
       }
     } catch (e) {
@@ -150,13 +150,15 @@ _mediaUrls = details?.mediaUrls ?? [];
                   ),
                 ),
                 items: _factoryProducts
-                    .map((product) => DropdownMenuItem(
-                          value: product,
-                          child: Text(
-                            '${product.productName} • ${product.unit}',
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ))
+                    .map(
+                      (product) => DropdownMenuItem(
+                        value: product,
+                        child: Text(
+                          '${product.productName} • ${product.unit}',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    )
                     .toList(),
                 onChanged: (value) => setModalState(() {
                   selectedOption = value;
@@ -204,8 +206,10 @@ _mediaUrls = details?.mediaUrls ?? [];
                     ),
                   ),
                   items: selectedOption!.availableColors
-                      .map((color) =>
-                          DropdownMenuItem(value: color, child: Text(color)))
+                      .map(
+                        (color) =>
+                            DropdownMenuItem(value: color, child: Text(color)),
+                      )
                       .toList(),
                   onChanged: (value) =>
                       setModalState(() => selectedColor = value),
@@ -262,15 +266,17 @@ _mediaUrls = details?.mediaUrls ?? [];
                             Navigator.pop(context);
                             ScaffoldMessenger.of(parentContext).showSnackBar(
                               const SnackBar(
-                                content:
-                                    Text('Sample request sent successfully!'),
+                                content: Text(
+                                  'Sample request sent successfully!',
+                                ),
                                 backgroundColor: AppColors.primaryBlue,
                               ),
                             );
                           } catch (e) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
-                                  content: Text('Failed to send request')),
+                                content: Text('Failed to send request'),
+                              ),
                             );
                           }
                         },
@@ -351,13 +357,15 @@ _mediaUrls = details?.mediaUrls ?? [];
                   ),
                 ),
                 items: _factoryProducts
-                    .map((product) => DropdownMenuItem(
-                          value: product,
-                          child: Text(
-                            '${product.productName} • ${product.unit}',
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ))
+                    .map(
+                      (product) => DropdownMenuItem(
+                        value: product,
+                        child: Text(
+                          '${product.productName} • ${product.unit}',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    )
                     .toList(),
                 onChanged: (value) => setModalState(() {
                   selectedOption = value;
@@ -395,8 +403,10 @@ _mediaUrls = details?.mediaUrls ?? [];
                     ),
                   ),
                   items: selectedOption!.availableSizes
-                      .map((size) =>
-                          DropdownMenuItem(value: size, child: Text(size)))
+                      .map(
+                        (size) =>
+                            DropdownMenuItem(value: size, child: Text(size)),
+                      )
                       .toList(),
                   onChanged: (value) =>
                       setModalState(() => selectedSize = value),
@@ -417,8 +427,10 @@ _mediaUrls = details?.mediaUrls ?? [];
                     ),
                   ),
                   items: selectedOption!.availableColors
-                      .map((color) =>
-                          DropdownMenuItem(value: color, child: Text(color)))
+                      .map(
+                        (color) =>
+                            DropdownMenuItem(value: color, child: Text(color)),
+                      )
                       .toList(),
                   onChanged: (value) =>
                       setModalState(() => selectedColor = value),
@@ -615,7 +627,8 @@ _mediaUrls = details?.mediaUrls ?? [];
                     } catch (e) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                            content: Text('Failed to submit review')),
+                          content: Text('Failed to submit review'),
+                        ),
                       );
                     }
                   },
@@ -703,15 +716,13 @@ _mediaUrls = details?.mediaUrls ?? [];
           width: double.infinity,
           child: (_details?.imageUrl.isNotEmpty ?? false)
               ? _details!.imageUrl.startsWith('http')
-                  ? Image.network(_details!.imageUrl, fit: BoxFit.cover)
-                  : Image.asset(_details!.imageUrl, fit: BoxFit.cover)
+                    ? Image.network(_details!.imageUrl, fit: BoxFit.cover)
+                    : Image.asset(_details!.imageUrl, fit: BoxFit.cover)
               : widget.factory.imageUrl.isEmpty
-                  ? Container(color: AppColors.primaryBlue)
-                  : widget.factory.imageUrl.startsWith('http')
-                      ? Image.network(widget.factory.imageUrl,
-                          fit: BoxFit.cover)
-                      : Image.asset(widget.factory.imageUrl,
-                          fit: BoxFit.cover),
+              ? Container(color: AppColors.primaryBlue)
+              : widget.factory.imageUrl.startsWith('http')
+              ? Image.network(widget.factory.imageUrl, fit: BoxFit.cover)
+              : Image.asset(widget.factory.imageUrl, fit: BoxFit.cover),
         ),
         Container(
           height: 260,
@@ -770,7 +781,9 @@ _mediaUrls = details?.mediaUrls ?? [];
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 6),
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.18),
                       borderRadius: BorderRadius.circular(20),
@@ -788,15 +801,20 @@ _mediaUrls = details?.mediaUrls ?? [];
                           ),
                         ),
                         const SizedBox(width: 4),
-                        const Icon(Icons.star,
-                            size: 14, color: Color(0xFFFFC107)),
+                        const Icon(
+                          Icons.star,
+                          size: 14,
+                          color: Color(0xFFFFC107),
+                        ),
                       ],
                     ),
                   ),
                   const SizedBox(width: 10),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 6),
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.18),
                       borderRadius: BorderRadius.circular(20),
@@ -836,8 +854,7 @@ _mediaUrls = details?.mediaUrls ?? [];
                     final conversation = ChatApi.startConversationLocally(
                       myId: myId,
                       otherId: widget.factory.userId,
-                      otherName:
-                          _details?.name ?? widget.factory.factoryName,
+                      otherName: _details?.name ?? widget.factory.factoryName,
                       otherImageUrl:
                           _details?.imageUrl ?? widget.factory.imageUrl,
                     );
@@ -887,8 +904,9 @@ _mediaUrls = details?.mediaUrls ?? [];
                     color: Colors.black87,
                   ),
                   onPressed: () async {
-                    await FavoritesManager.instance
-                        .toggleFavorite(widget.factory);
+                    await FavoritesManager.instance.toggleFavorite(
+                      widget.factory,
+                    );
                     setState(() {});
                   },
                 ),
@@ -909,8 +927,7 @@ _mediaUrls = details?.mediaUrls ?? [];
     return ElevatedButton(
       style: ElevatedButton.styleFrom(
         backgroundColor: color,
-        shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         padding: const EdgeInsets.symmetric(vertical: 14),
         elevation: 0,
       ),
@@ -943,13 +960,11 @@ _mediaUrls = details?.mediaUrls ?? [];
           color: AppColors.lightBackground,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-              color: AppColors.borderGray.withValues(alpha: 0.3)),
+            color: AppColors.borderGray.withValues(alpha: 0.3),
+          ),
         ),
         child: Row(
-          children: [
-            _buildTabItem('Details', 0),
-            _buildTabItem('Reviews', 1),
-          ],
+          children: [_buildTabItem('Details', 0), _buildTabItem('Reviews', 1)],
         ),
       ),
     );
@@ -1129,7 +1144,8 @@ _mediaUrls = details?.mediaUrls ?? [];
         separatorBuilder: (_, __) => const SizedBox(width: 10),
         itemBuilder: (context, index) {
           final url = _mediaUrls[index];
-          final isVideo = url.contains('.mp4') ||
+          final isVideo =
+              url.contains('.mp4') ||
               url.contains('.mov') ||
               url.contains('.avi') ||
               url.contains('video');
@@ -1189,7 +1205,9 @@ _mediaUrls = details?.mediaUrls ?? [];
                       left: 8,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.black54,
                           borderRadius: BorderRadius.circular(8),
@@ -1228,7 +1246,8 @@ _mediaUrls = details?.mediaUrls ?? [];
               controller: PageController(initialPage: initialIndex),
               itemBuilder: (context, index) {
                 final url = _mediaUrls[index];
-                final isVideo = url.contains('.mp4') ||
+                final isVideo =
+                    url.contains('.mp4') ||
                     url.contains('.mov') ||
                     url.contains('.avi') ||
                     url.contains('video');
@@ -1237,15 +1256,19 @@ _mediaUrls = details?.mediaUrls ?? [];
                       ? Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.play_circle_fill,
-                                color: Colors.white, size: 80),
+                            const Icon(
+                              Icons.play_circle_fill,
+                              color: Colors.white,
+                              size: 80,
+                            ),
                             const SizedBox(height: 12),
                             const Text(
                               'Video preview not available',
                               style: TextStyle(
-                                  color: Colors.white70,
-                                  fontFamily: 'Crimson',
-                                  fontSize: 14),
+                                color: Colors.white70,
+                                fontFamily: 'Crimson',
+                                fontSize: 14,
+                              ),
                             ),
                           ],
                         )
@@ -1266,8 +1289,7 @@ _mediaUrls = details?.mediaUrls ?? [];
                     shape: BoxShape.circle,
                   ),
                   padding: const EdgeInsets.all(8),
-                  child: const Icon(Icons.close,
-                      color: Colors.white, size: 24),
+                  child: const Icon(Icons.close, color: Colors.white, size: 24),
                 ),
               ),
             ),
@@ -1323,11 +1345,12 @@ _mediaUrls = details?.mediaUrls ?? [];
               spacing: 8,
               runSpacing: 8,
               children: product.availableColors
-                  .map((color) => Chip(
-                        label: Text(color),
-                        backgroundColor:
-                            AppColors.buttonBlue.withAlpha(20),
-                      ))
+                  .map(
+                    (color) => Chip(
+                      label: Text(color),
+                      backgroundColor: AppColors.buttonBlue.withAlpha(20),
+                    ),
+                  )
                   .toList(),
             ),
           ],
@@ -1424,8 +1447,7 @@ _mediaUrls = details?.mediaUrls ?? [];
                     color: AppColors.lightBackground,
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(
-                      color:
-                          AppColors.borderGray.withValues(alpha: 0.2),
+                      color: AppColors.borderGray.withValues(alpha: 0.2),
                     ),
                   ),
                   child: Column(
@@ -1451,8 +1473,11 @@ _mediaUrls = details?.mediaUrls ?? [];
                             ),
                           ),
                           const SizedBox(width: 4),
-                          const Icon(Icons.star,
-                              color: Color(0xFFFFC107), size: 16),
+                          const Icon(
+                            Icons.star,
+                            color: Color(0xFFFFC107),
+                            size: 16,
+                          ),
                         ],
                       ),
                       const SizedBox(height: 10),
@@ -1477,8 +1502,7 @@ _mediaUrls = details?.mediaUrls ?? [];
 
   Widget _buildTag(String label, IconData icon) {
     return Container(
-      padding:
-          const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: AppColors.lightBlue,
         borderRadius: BorderRadius.circular(14),

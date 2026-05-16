@@ -17,6 +17,7 @@ import 'factory_view.dart';
 import 'models/factory_listing_model.dart';
 import 'privacy_security_screen.dart';
 import 'notifications_screen.dart';
+import 'active_requests_screen.dart';
 import 'favorites_screen.dart';
 import 'chat_list_screen.dart';
 import 'chat_conversation_screen.dart';
@@ -80,6 +81,7 @@ class MyApp extends StatelessWidget {
         ResetPasswordScreen.routeName: (_) => const ResetPasswordScreen(),
         PrivacySecurityScreen.routeName: (_) => const PrivacySecurityScreen(),
         NotificationsScreen.routeName: (_) => const NotificationsScreen(),
+        IncomingRequestsScreen.routeName: (_) => const IncomingRequestsScreen(),
       },
     );
   }

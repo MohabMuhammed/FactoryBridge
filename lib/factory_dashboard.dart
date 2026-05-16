@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'constants/colors.dart';
 import 'factory_home.dart';
+import 'active_requests_screen.dart';
+import 'api/notifications_api.dart';
+import 'profile_data_store.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // MODELS
@@ -23,12 +26,19 @@ class RecentRequestModel {
 // FACTORY DASHBOARD SCREEN
 // ─────────────────────────────────────────────────────────────────────────────
 
-class FactoryDashboardScreen extends StatelessWidget {
+class FactoryDashboardScreen extends StatefulWidget {
   static const routeName = '/factory-dashboard';
   const FactoryDashboardScreen({super.key});
 
-  // TODO: replace with API call — GET /factory/dashboard
-  static const int _activeRequests = 3;
+  @override
+  State<FactoryDashboardScreen> createState() => _FactoryDashboardScreenState();
+}
+
+class _FactoryDashboardScreenState extends State<FactoryDashboardScreen> {
+  int _activeRequestsCount = 0;
+  bool _isLoadingCount = true;
+
+  // TODO: replace remaining stats with API — GET /factory/dashboard
   static const int _pendingQuotes = 2;
   static const int _activeOrders = 1;
   static const double _totalSpending = 12600;
@@ -47,6 +57,43 @@ class FactoryDashboardScreen extends StatelessWidget {
       deadline: '30/6/2026',
     ),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadActiveRequestsCount();
+  }
+
+  Future<void> _loadActiveRequestsCount() async {
+    try {
+      final token = UserProfileStore.instance.authToken;
+      final notifications = await NotificationsApi.fetchNotifications(
+        token,
+        limit: 100,
+      );
+      final count = notifications
+          .where(
+            (n) =>
+                n.title == 'New Sample Request' &&
+                !n.isRead &&
+                n.data?['requestId'] != null,
+          )
+          .length;
+      if (mounted) {
+        setState(() {
+          _activeRequestsCount = count;
+          _isLoadingCount = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _isLoadingCount = false);
+    }
+  }
+
+  Future<void> _openActiveRequests() async {
+    await Navigator.pushNamed(context, IncomingRequestsScreen.routeName);
+    _loadActiveRequestsCount();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -78,7 +125,7 @@ class FactoryDashboardScreen extends StatelessWidget {
                             ),
                           ),
                           const Text(
-                            "Here's you overview",
+                            "Here's your overview",
                             style: TextStyle(
                               fontFamily: 'Crimson',
                               fontSize: 13,
@@ -86,11 +133,14 @@ class FactoryDashboardScreen extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 20),
-                          _statCard(
-                            title: 'Active requests',
-                            value: '$_activeRequests',
+                          _tappableStatCard(
+                            title: 'Incoming requests',
+                            value: _isLoadingCount
+                                ? '...'
+                                : '$_activeRequestsCount',
                             icon: Icons.receipt_long_outlined,
                             iconColor: Colors.brown,
+                            onTap: _openActiveRequests,
                           ),
                           const SizedBox(height: 14),
                           _statCard(
@@ -135,7 +185,6 @@ class FactoryDashboardScreen extends StatelessWidget {
     );
   }
 
-  // ── App Bar ──
   Widget _buildAppBar() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -159,7 +208,69 @@ class FactoryDashboardScreen extends StatelessWidget {
     );
   }
 
-  // ── Stat Card ──
+  // Tappable variant for Active Requests — shows chevron and navigates
+  Widget _tappableStatCard({
+    required String title,
+    required String value,
+    required IconData icon,
+    Color iconColor = Colors.black87,
+    double valueFontSize = 36,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFEEEEEE)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontFamily: 'Crimson',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 17,
+                    color: Colors.black87,
+                  ),
+                ),
+                const Spacer(),
+                const Icon(
+                  Icons.arrow_forward_ios,
+                  size: 14,
+                  color: Colors.black38,
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  value,
+                  style: TextStyle(
+                    fontFamily: 'Crimson',
+                    fontWeight: FontWeight.w700,
+                    fontSize: valueFontSize,
+                    color: Colors.black87,
+                  ),
+                ),
+                Icon(icon, size: 42, color: iconColor),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   static Widget _statCard({
     required String title,
     required String value,
@@ -208,7 +319,6 @@ class FactoryDashboardScreen extends StatelessWidget {
     );
   }
 
-  // ── Recent production requests ──
   static Widget _recentRequestsCard() {
     return Container(
       width: double.infinity,
@@ -276,7 +386,7 @@ class FactoryDashboardScreen extends StatelessWidget {
               ],
             ),
             TextButton(
-              onPressed: () {}, // TODO: navigate to request detail
+              onPressed: () {},
               child: const Text(
                 'View',
                 style: TextStyle(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'constants/colors.dart';
 import 'api/notifications_api.dart';
 import 'profile_data_store.dart';
+import 'active_requests_screen.dart';
 // ─────────────────────────────────────────────────────────────────────────────
 // NOTIFICATIONS SCREEN
 // ─────────────────────────────────────────────────────────────────────────────
@@ -131,145 +132,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
   }
 
-  // ─── NEW: Show accept/decline dialog for sample requests ───────────────────
-  Future<void> _showSampleRequestDialog(NotificationModel notification) async {
-    final requestId = notification.data?['requestId'] as String?;
-    if (requestId == null) return;
-
-    final productName = notification.data?['productName'] as String? ?? '';
-    final quantity = notification.data?['quantity']?.toString() ?? '';
-    final productOption =
-        notification.data?['productOption'] as Map<String, dynamic>?;
-    final selectedSize = productOption?['selectedSize']?.toString();
-    final selectedColor = productOption?['selectedColor']?.toString();
-
-    await showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Row(
-          children: [
-            Icon(Icons.inventory_2_outlined, color: AppColors.buttonBlue),
-            const SizedBox(width: 8),
-            const Text('Sample Request'),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _dialogRow('Product', productName),
-            _dialogRow('Quantity', '$quantity units'),
-            if (selectedSize != null && selectedSize.isNotEmpty)
-              _dialogRow('Size', selectedSize),
-            if (selectedColor != null && selectedColor.isNotEmpty)
-              _dialogRow('Color', selectedColor),
-            _dialogRow('From', 'Brand Account'),
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: Colors.orange[50],
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                'Pending',
-                style: TextStyle(color: Colors.orange[700], fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        actionsAlignment: MainAxisAlignment.spaceEvenly,
-        actions: [
-          TextButton.icon(
-            icon: const Icon(Icons.close, color: Colors.red),
-            label: const Text('Decline', style: TextStyle(color: Colors.red)),
-            onPressed: () async {
-              Navigator.pop(ctx);
-              await _respondToRequest(requestId, 'rejected', notification.id);
-            },
-          ),
-          ElevatedButton.icon(
-            icon: const Icon(Icons.check),
-            label: const Text('Accept'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.buttonBlue,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-            onPressed: () async {
-              Navigator.pop(ctx);
-              await _respondToRequest(requestId, 'accepted', notification.id);
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ─── NEW: Helper row widget for the dialog ─────────────────────────────────
-  Widget _dialogRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 80,
-            child: Text(
-              label,
-              style: TextStyle(color: Colors.grey[600], fontSize: 13),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ─── NEW: Send accept/reject to backend ────────────────────────────────────
-  Future<void> _respondToRequest(
-    String requestId,
-    String status,
-    String notificationId,
-  ) async {
-    try {
-      final String? token = UserProfileStore.instance.authToken;
-      await NotificationsApi.updateSampleRequestStatus(
-        requestId,
-        status,
-        token,
-      );
-      await _markAsRead(notificationId);
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              status == 'accepted'
-                  ? '✅ Request accepted! Brand has been notified.'
-                  : '❌ Request declined. Brand has been notified.',
-            ),
-            backgroundColor: status == 'accepted'
-                ? Colors.green[600]
-                : Colors.red[400],
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to update request status')),
-        );
-      }
-    }
-  }
-  // ──────────────────────────────────────────────────────────────────────────
 
   String _formatTimeAgo(DateTime dateTime) {
     final now = DateTime.now();
@@ -473,14 +335,22 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           ),
         ),
         child: InkWell(
-          onTap: () {
-            if (!notification.isRead) {
+          onTap: () async {
+            final isSampleRequest =
+                notification.title == 'New Sample Request' &&
+                notification.data?['requestId'] != null;
+            // Don't auto-mark sample requests as read — they stay "unread"
+            // until the factory actually accepts or declines in the
+            // Incoming Requests screen.
+            if (!notification.isRead && !isSampleRequest) {
               _markAsRead(notification.id);
             }
-            // ─── NEW: فتح dialog لو كانت sample request ───────────────────
-            if (notification.title == 'New Sample Request' &&
-                notification.data?['requestId'] != null) {
-              _showSampleRequestDialog(notification);
+            if (isSampleRequest) {
+              await Navigator.pushNamed(
+                context,
+                IncomingRequestsScreen.routeName,
+              );
+              _loadNotifications();
             }
           },
           child: Row(
@@ -544,20 +414,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       ),
                     ),
 
-                    // ─── NEW: Tap hint for sample requests ────────────────
-                    if (notification.title == 'New Sample Request' &&
-                        notification.data?['requestId'] != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Text(
-                          'Tap to accept or decline',
-                          style: TextStyle(
-                            color: AppColors.buttonBlue,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
                   ],
                 ),
               ),
