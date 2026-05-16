@@ -172,13 +172,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
     // ابعت عبر Socket (real-time)
     // ابعت عبر Socket (real-time) للطرف التاني بس
-    if (_socketConnected) {
-      _socket.emit('send_message', {
-        'senderId': myId,
-        'receiverId': receiverId,
-        'message': text,
-      });
-    }
+  
 
     // ابعت عبر HTTP للحفظ بس - من غير ما تضيف الرسالة تاني
     try {
