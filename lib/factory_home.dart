@@ -30,7 +30,6 @@ class FactoryHomeScreen extends StatefulWidget {
 class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
   double _revenue = 0;
   double _rating = 0;
-  int _incomingRequests = 0;
   int _activeProductions = 0;
   int _capacityPercent = 0;
   int _totalCapacityUnits = 0;
@@ -93,12 +92,6 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
                           children: [
                             _buildProductSetupBanner(),
                             _buildTopStatsRow(),
-                            const SizedBox(height: 14),
-                            _buildStatCard(
-                              title: 'Incoming requests',
-                              value: '$_incomingRequests',
-                              icon: Icons.description_outlined,
-                            ),
                             const SizedBox(height: 14),
                             _buildStatCard(
                               title: 'Active production',
