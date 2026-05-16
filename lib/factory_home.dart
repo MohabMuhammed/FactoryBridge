@@ -11,6 +11,7 @@ import 'api/chat_api.dart';
 import 'api/factory_api.dart';
 import 'api/notifications_api.dart';
 import 'profile_data_store.dart';
+import 'services/chat_unread_notifier.dart';
 
 class ProductionJobModel {
   final String orderNumber;
@@ -81,7 +82,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
 
       final average = reviews.isNotEmpty
           ? reviews.fold<double>(0.0, (sum, review) => sum + review.rating) /
-              reviews.length
+                reviews.length
           : profile.rating;
 
       final notifications = await NotificationsApi.fetchNotifications(
@@ -308,11 +309,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
             trailing: Stack(
               clipBehavior: Clip.none,
               children: [
-                const Icon(
-                  Icons.star,
-                  size: 36,
-                  color: Color(0xFFFFC107),
-                ),
+                const Icon(Icons.star, size: 36, color: Color(0xFFFFC107)),
                 if (_newReviewsCount > 0)
                   Positioned(
                     right: -6,
@@ -654,11 +651,21 @@ class _FactoryNavBarState extends State<FactoryNavBar> {
 
   int _chatUnreadCount = 0;
   Timer? _chatTimer;
+  VoidCallback? _chatListener;
 
   @override
   void initState() {
     super.initState();
     _refreshChatCount();
+    // listen to shared notifier for immediate updates when available
+    _chatListener = () {
+      if (!mounted) return;
+      setState(
+        () => _chatUnreadCount = ChatUnreadNotifier.instance.count.value,
+      );
+    };
+    ChatUnreadNotifier.instance.count.addListener(_chatListener!);
+    ChatUnreadNotifier.instance.refresh();
     _chatTimer = Timer.periodic(
       const Duration(seconds: 15),
       (_) => _refreshChatCount(),
@@ -668,6 +675,9 @@ class _FactoryNavBarState extends State<FactoryNavBar> {
   @override
   void dispose() {
     _chatTimer?.cancel();
+    if (_chatListener != null) {
+      ChatUnreadNotifier.instance.count.removeListener(_chatListener!);
+    }
     super.dispose();
   }
 

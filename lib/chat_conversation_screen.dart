@@ -5,6 +5,7 @@ import 'constants/colors.dart';
 import 'api/chat_api.dart';
 import 'models/chat_models.dart';
 import 'profile_data_store.dart';
+import 'services/chat_unread_notifier.dart';
 
 const String kSocketUrl =
     'https://factorybridge-backend-production-5b48.up.railway.app';
@@ -29,6 +30,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   bool _isSending = false;
   bool _isOtherTyping = false;
   bool _isDisposed = false;
+  bool _hasUnreadMessages = false;
+  int _initialUnreadCount = 0;
 
   late io.Socket _socket;
   bool _socketConnected = false;
@@ -36,8 +39,18 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   @override
   void initState() {
     super.initState();
+    _initialUnreadCount = widget.conversation.unreadCount;
+    _hasUnreadMessages = _initialUnreadCount > 0;
     _loadMessages();
     _connectSocket();
+  }
+
+  Future<bool> _handleWillPop() async {
+    if (_initialUnreadCount > 0) {
+      Navigator.of(context).pop(true);
+      return false;
+    }
+    return true;
   }
 
   // ============================================================
@@ -131,6 +144,16 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         _isLoading = false;
       });
       _scrollToBottom();
+
+      if (_hasUnreadMessages) {
+        final ok = await ChatApi.markConversationAsRead(
+          widget.conversation.id,
+          token,
+        );
+        _hasUnreadMessages = false;
+        // trigger shared notifier refresh so navbars/listeners update immediately
+        await ChatUnreadNotifier.instance.refresh();
+      }
     } catch (e) {
       if (!mounted) return;
       final is404 = e.toString().contains('404');
@@ -172,7 +195,6 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
     // ابعت عبر Socket (real-time)
     // ابعت عبر Socket (real-time) للطرف التاني بس
-  
 
     // ابعت عبر HTTP للحفظ بس - من غير ما تضيف الرسالة تاني
     try {
@@ -190,7 +212,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   Future<void> _pickAttachment() async {
     if (_isSending) return;
 
-final result = await FilePicker.platform.pickFiles(
+    final result = await FilePicker.platform.pickFiles(
       type: FileType.any,
       allowMultiple: false,
       withReadStream: true,
@@ -256,26 +278,29 @@ final result = await FilePicker.platform.pickFiles(
   // ============================================================
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.lightBlue,
-      appBar: AppBar(
-        backgroundColor: AppColors.primaryBlue,
-        centerTitle: true,
-        title: Text(
-          widget.conversation.participantName,
-          style: const TextStyle(
-            fontFamily: 'Crimson',
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
+    return WillPopScope(
+      onWillPop: _handleWillPop,
+      child: Scaffold(
+        backgroundColor: AppColors.lightBlue,
+        appBar: AppBar(
+          backgroundColor: AppColors.primaryBlue,
+          centerTitle: true,
+          title: Text(
+            widget.conversation.participantName,
+            style: const TextStyle(
+              fontFamily: 'Crimson',
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            ),
           ),
         ),
-      ),
-      body: Column(
-        children: [
-          Expanded(child: _buildConversationBody()),
-          _buildMessageInput(),
-        ],
+        body: Column(
+          children: [
+            Expanded(child: _buildConversationBody()),
+            _buildMessageInput(),
+          ],
+        ),
       ),
     );
   }

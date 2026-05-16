@@ -13,6 +13,7 @@ import 'api/api_config.dart';
 import 'api/chat_api.dart';
 import 'notification_bell.dart';
 import 'profile_data_store.dart';
+import 'services/chat_unread_notifier.dart';
 
 class SupplierProductModel {
   final String name, subtitle, country, countryFlag, manufacturerYears;
@@ -80,6 +81,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
   Timer? _debounceTimer;
   Timer? _chatTimer;
   int _chatUnreadCount = 0;
+  VoidCallback? _chatListener;
 
   // ── ✅ API State للـ Recommended و Top Deals ──
   List<FactoryListingModel> _recommendedFactories = [];
@@ -101,6 +103,15 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
     _fetchRecommended();
     _fetchTopDeals();
     _refreshChatCount();
+    // listen to shared notifier for immediate updates
+    _chatListener = () {
+      if (!mounted) return;
+      setState(
+        () => _chatUnreadCount = ChatUnreadNotifier.instance.count.value,
+      );
+    };
+    ChatUnreadNotifier.instance.count.addListener(_chatListener!);
+    ChatUnreadNotifier.instance.refresh();
     _chatTimer = Timer.periodic(
       const Duration(seconds: 15),
       (_) => _refreshChatCount(),
@@ -309,6 +320,9 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
     _searchController.dispose();
     _debounceTimer?.cancel();
     _chatTimer?.cancel();
+    if (_chatListener != null) {
+      ChatUnreadNotifier.instance.count.removeListener(_chatListener!);
+    }
     super.dispose();
   }
 

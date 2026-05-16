@@ -4,6 +4,7 @@ import 'api/chat_api.dart';
 import 'models/chat_models.dart';
 import 'profile_data_store.dart';
 import 'chat_conversation_screen.dart';
+import 'services/chat_unread_notifier.dart';
 
 class ChatListScreen extends StatefulWidget {
   static const routeName = '/chat-list';
@@ -145,12 +146,41 @@ class _ChatListScreenState extends State<ChatListScreen> {
   Widget _buildConversationRow(ChatConversationModel conversation) {
     final formattedTime = _formatTime(conversation.lastUpdated);
     return GestureDetector(
-      onTap: () {
-        Navigator.pushNamed(
-          context,
-          ChatConversationScreen.routeName,
-          arguments: conversation,
-        );
+      onTap: () async {
+        final viewed =
+            await Navigator.pushNamed(
+                  context,
+                  ChatConversationScreen.routeName,
+                  arguments: conversation,
+                )
+                as bool?;
+
+        if (viewed == true && conversation.unreadCount > 0) {
+          final updatedConversations = List<ChatConversationModel>.from(
+            _conversations,
+          );
+          updatedConversations[_conversations.indexOf(
+            conversation,
+          )] = ChatConversationModel(
+            id: conversation.id,
+            title: conversation.title,
+            lastMessage: conversation.lastMessage,
+            lastUpdated: conversation.lastUpdated,
+            unreadCount: 0,
+            participantName: conversation.participantName,
+            participantImageUrl: conversation.participantImageUrl,
+          );
+          if (!mounted) return;
+          setState(() {
+            _conversations = updatedConversations;
+          });
+          // update shared unread notifier so navbar and other listeners refresh
+          ChatUnreadNotifier.instance.refresh();
+        }
+
+        if (viewed == true) {
+          await _loadConversations();
+        }
       },
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 16),

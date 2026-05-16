@@ -32,16 +32,16 @@ class _UserProfileFormState extends State<UserProfileForm> {
   String? _selectedIndustry;
   final _contactInfoController = TextEditingController();
   File? _logoFile;
-  Uint8List? _logoBytes;       // ← للـ Web
-  String? _logoFileName;       // ← اسم الملف للعرض
+  Uint8List? _logoBytes; // ← للـ Web
+  String? _logoFileName; // ← اسم الملف للعرض
 
   // Factory-specific Fields
   final _productionCapacityController = TextEditingController();
   final _certificationsController = TextEditingController();
   final _machineryController = TextEditingController();
   final List<File> _mediaFiles = [];
-  List<Uint8List>? _mediaBytes;       // ✅ أضيفي هنا
-  List<String>? _mediaFileNames; 
+  List<Uint8List>? _mediaBytes; // ✅ أضيفي هنا
+  List<String>? _mediaFileNames;
 
   bool _isBrand = false;
   bool _isFactory = false;
@@ -163,31 +163,31 @@ class _UserProfileFormState extends State<UserProfileForm> {
   }
 
   // ── Pick media files (factory) ─────────────────────────────────────────────
-// ✅ صح - يشتغل على Web وMobile
-Future<void> _pickMediaFiles() async {
-  final result = await FilePicker.platform.pickFiles(
-    type: FileType.image,
-    allowMultiple: true,
-    withData: true,
-  );
-  if (result != null) {
-    setState(() {
-      // ✅ امسحي القديم واستبدليه بالجديد
-      _mediaBytes = [];
-      _mediaFileNames = [];
-      _mediaFiles.clear();
-      
-      for (final file in result.files) {
-        if (file.bytes != null) {
-          _mediaBytes!.add(file.bytes!);
-          _mediaFileNames!.add(file.name);
-        } else if (file.path != null) {
-          _mediaFiles.add(File(file.path!));
+  // ✅ صح - يشتغل على Web وMobile
+  Future<void> _pickMediaFiles() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.image,
+      allowMultiple: true,
+      withData: true,
+    );
+    if (result != null) {
+      setState(() {
+        // ✅ امسحي القديم واستبدليه بالجديد
+        _mediaBytes = [];
+        _mediaFileNames = [];
+        _mediaFiles.clear();
+
+        for (final file in result.files) {
+          if (file.bytes != null) {
+            _mediaBytes!.add(file.bytes!);
+            _mediaFileNames!.add(file.name);
+          } else if (file.path != null) {
+            _mediaFiles.add(File(file.path!));
+          }
         }
-      }
-    });
+      });
+    }
   }
-}
 
   Future<void> _submitForm() async {
     if (!_formKey.currentState!.validate()) {
@@ -206,20 +206,20 @@ Future<void> _pickMediaFiles() async {
       }
 
       _saveProfileData();
-final profile = UserProfileStore.instance.current!; // ✅ أضيفي السطر ده
-final savedProfile = await UserProfileApi.saveOrUpdateProfile(
-  profile,
-  token,
-  logoFile: _logoFile,
-  logoBytes: _logoBytes,
-  logoFileName: _logoFileName,
-  mediaFiles: _isFactory ? _mediaFiles : null,
-  mediaBytes: _isFactory ? _mediaBytes : null,
-  mediaFileNames: _isFactory ? _mediaFileNames : null,
-);
+      final profile = UserProfileStore.instance.current!; // ✅ أضيفي السطر ده
+      final savedProfile = await UserProfileApi.saveOrUpdateProfile(
+        profile,
+        token,
+        logoFile: _logoFile,
+        logoBytes: _logoBytes,
+        logoFileName: _logoFileName,
+        mediaFiles: _isFactory ? _mediaFiles : null,
+        mediaBytes: _isFactory ? _mediaBytes : null,
+        mediaFileNames: _isFactory ? _mediaFileNames : null,
+      );
       UserProfileStore.instance.current = savedProfile;
-UserProfileStore.instance.updateMediaUrls(savedProfile.mediaUrls);
-await UserProfileStore.instance.saveSession();
+      UserProfileStore.instance.updateMediaUrls(savedProfile.mediaUrls);
+      await UserProfileStore.instance.saveSession();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -312,8 +312,10 @@ await UserProfileStore.instance.saveSession();
           hint: 'Describe your ${_isBrand ? 'brand' : 'factory'}',
           maxLines: 4,
           validator: (value) {
-            if (value == null || value.isEmpty) return 'Description is required';
-            if (value.length < 10) return 'Description must be at least 10 characters';
+            if (value == null || value.isEmpty)
+              return 'Description is required';
+            if (value.length < 10)
+              return 'Description must be at least 10 characters';
             return null;
           },
         ),
@@ -335,7 +337,8 @@ await UserProfileStore.instance.saveSession();
           items: kCategoryNames,
           onChanged: (value) => setState(() => _selectedCategory = value),
           validator: (value) {
-            if (value == null || value.isEmpty) return 'Product category is required';
+            if (value == null || value.isEmpty)
+              return 'Product category is required';
             return null;
           },
         ),
@@ -365,7 +368,8 @@ await UserProfileStore.instance.saveSession();
           hint: 'Phone, Email, Website, etc.',
           maxLines: 3,
           validator: (value) {
-            if (value == null || value.isEmpty) return 'Contact information is required';
+            if (value == null || value.isEmpty)
+              return 'Contact information is required';
             return null;
           },
         ),
@@ -392,7 +396,8 @@ await UserProfileStore.instance.saveSession();
           label: 'Production Capacity',
           hint: 'E.g., 1000 units/month',
           validator: (value) {
-            if (value == null || value.isEmpty) return 'Production capacity is required';
+            if (value == null || value.isEmpty)
+              return 'Production capacity is required';
             return null;
           },
         ),
@@ -403,7 +408,8 @@ await UserProfileStore.instance.saveSession();
           hint: 'E.g., ISO 9001, ISO 14001, etc.',
           maxLines: 3,
           validator: (value) {
-            if (value == null || value.isEmpty) return 'Please list any certifications';
+            if (value == null || value.isEmpty)
+              return 'Please list any certifications';
             return null;
           },
         ),
@@ -414,7 +420,8 @@ await UserProfileStore.instance.saveSession();
           hint: 'Describe your machinery and equipment',
           maxLines: 4,
           validator: (value) {
-            if (value == null || value.isEmpty) return 'Please describe your machinery';
+            if (value == null || value.isEmpty)
+              return 'Please describe your machinery';
             return null;
           },
         ),
@@ -425,9 +432,11 @@ await UserProfileStore.instance.saveSession();
           title: 'Upload Photos/Videos',
           subtitle: 'Add factory images and videos',
           onTap: _pickMediaFiles,
-         fileName: (_mediaBytes == null || _mediaBytes!.isEmpty) && _mediaFiles.isEmpty
-    ? 'No files selected'
-    : '${(_mediaBytes?.length ?? 0) + _mediaFiles.length} file(s) selected',
+          fileName:
+              (_mediaBytes == null || _mediaBytes!.isEmpty) &&
+                  _mediaFiles.isEmpty
+              ? 'No files selected'
+              : '${(_mediaBytes?.length ?? 0) + _mediaFiles.length} file(s) selected',
         ),
         const SizedBox(height: 20),
       ],
@@ -461,11 +470,17 @@ await UserProfileStore.instance.saveSession();
             hintStyle: const TextStyle(color: Color(0xFFB0B0B0), fontSize: 14),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.borderGray, width: 1.5),
+              borderSide: const BorderSide(
+                color: AppColors.borderGray,
+                width: 1.5,
+              ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.buttonBlue, width: 2),
+              borderSide: const BorderSide(
+                color: AppColors.buttonBlue,
+                width: 2,
+              ),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -473,15 +488,23 @@ await UserProfileStore.instance.saveSession();
             ),
             filled: true,
             fillColor: Colors.white,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 18,
+            ),
           ),
           validator: validator,
           onChanged: onChanged,
           items: items
-              .map((item) => DropdownMenuItem(
-                    value: item,
-                    child: Text(item, style: const TextStyle(color: Colors.black87, fontSize: 14)),
-                  ))
+              .map(
+                (item) => DropdownMenuItem(
+                  value: item,
+                  child: Text(
+                    item,
+                    style: const TextStyle(color: Colors.black87, fontSize: 14),
+                  ),
+                ),
+              )
               .toList(),
         ),
       ],
@@ -517,11 +540,17 @@ await UserProfileStore.instance.saveSession();
             hintStyle: const TextStyle(color: Color(0xFFB0B0B0), fontSize: 14),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.borderGray, width: 1.5),
+              borderSide: const BorderSide(
+                color: AppColors.borderGray,
+                width: 1.5,
+              ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.buttonBlue, width: 2),
+              borderSide: const BorderSide(
+                color: AppColors.buttonBlue,
+                width: 2,
+              ),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -541,7 +570,7 @@ await UserProfileStore.instance.saveSession();
   Widget _buildUploadSection({
     required String title,
     required String subtitle,
-required Future<void> Function() onTap,
+    required Future<void> Function() onTap,
     required String fileName,
     File? previewFile,
   }) {
@@ -558,8 +587,9 @@ required Future<void> Function() onTap,
         ),
         const SizedBox(height: 8),
         GestureDetector(
-// ✅ 
-onTap: () async => await onTap(),          child: Container(
+          // ✅
+          onTap: () async => await onTap(),
+          child: Container(
             width: double.infinity,
             decoration: BoxDecoration(
               border: Border.all(color: AppColors.borderGray, width: 2),
@@ -692,7 +722,9 @@ onTap: () async => await onTap(),          child: Container(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          _isBrand ? '🏷️ Brand Information' : '🏭 Factory Information',
+                          _isBrand
+                              ? '🏷️ Brand Information'
+                              : '🏭 Factory Information',
                           style: const TextStyle(
                             color: AppColors.primaryBlue,
                             fontSize: 18,
@@ -717,7 +749,10 @@ onTap: () async => await onTap(),          child: Container(
                   if (_errorMessage != null) ...[
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.red.withOpacity(0.08),
                         borderRadius: BorderRadius.circular(12),
