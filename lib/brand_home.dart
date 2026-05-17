@@ -58,10 +58,6 @@ const List<String> kCategoryNames = [
   'Tools',
 ];
 
-// ─────────────────────────────────────────────────────────────────────────────
-// SCREEN
-// ─────────────────────────────────────────────────────────────────────────────
-
 class BrandHomeScreen extends StatefulWidget {
   static const routeName = '/brand-home';
   const BrandHomeScreen({super.key});
@@ -73,7 +69,6 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
   int _selectedNavIndex = 0;
   final TextEditingController _searchController = TextEditingController();
 
-  // ── Search State ──
   List<FactoryListingModel> _searchResults = [];
   bool _isSearching = false;
   bool _isLoadingSearch = false;
@@ -83,13 +78,38 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
   int _chatUnreadCount = 0;
   VoidCallback? _chatListener;
 
-  // ── ✅ API State للـ Recommended و Top Deals ──
   List<FactoryListingModel> _recommendedFactories = [];
   List<FactoryListingModel> _topDeals = [];
   bool _isLoadingRecommended = true;
   bool _isLoadingTopDeals = true;
   String _recommendedError = '';
   String _topDealsError = '';
+
+  // ── Filter state ──────────────────────────────────────────────
+  String? _selectedCategory;
+
+  // بيفلتر الـ recommended بناءً على الـ category المختارة
+  // productCategories ممكن يكون "Fabric Materials, Tools" فبنستخدم contains
+  List<FactoryListingModel> get _filteredRecommended {
+    if (_selectedCategory == null) return _recommendedFactories;
+    return _recommendedFactories
+        .where((f) =>
+            f.productCategories
+                .toLowerCase()
+                .contains(_selectedCategory!.toLowerCase()))
+        .toList();
+  }
+
+  List<FactoryListingModel> get _filteredTopDeals {
+    if (_selectedCategory == null) return _topDeals;
+    return _topDeals
+        .where((f) =>
+            f.productCategories
+                .toLowerCase()
+                .contains(_selectedCategory!.toLowerCase()))
+        .toList();
+  }
+  // ─────────────────────────────────────────────────────────────
 
   @override
   void initState() {
@@ -98,17 +118,13 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
       if (!mounted) return;
       setState(() {});
     });
-
-    // ✅ جيب البيانات من الـ API عند فتح الشاشة
     _fetchRecommended();
     _fetchTopDeals();
     _refreshChatCount();
-    // listen to shared notifier for immediate updates
     _chatListener = () {
       if (!mounted) return;
-      setState(
-        () => _chatUnreadCount = ChatUnreadNotifier.instance.count.value,
-      );
+      setState(() =>
+          _chatUnreadCount = ChatUnreadNotifier.instance.count.value);
     };
     ChatUnreadNotifier.instance.count.addListener(_chatListener!);
     ChatUnreadNotifier.instance.refresh();
@@ -122,34 +138,34 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
     try {
       final token = UserProfileStore.instance.authToken;
       final count = await ChatApi.getTotalUnreadCount(token);
-      if (mounted) setState(() => _chatUnreadCount = count);
+      if (mounted) {
+        if (count > ChatUnreadNotifier.instance.count.value) {
+          ChatUnreadNotifier.instance.count.value = count;
+          setState(() => _chatUnreadCount = count);
+        } else {
+          setState(() =>
+              _chatUnreadCount = ChatUnreadNotifier.instance.count.value);
+        }
+      }
     } catch (_) {}
   }
-
-  // ─────────────────────────────────────────────────────────────────────────
-  // ✅ API CALLS
-  // ─────────────────────────────────────────────────────────────────────────
 
   Future<void> _fetchRecommended() async {
     setState(() {
       _isLoadingRecommended = true;
       _recommendedError = '';
     });
-
     try {
       final uri = apiUri('factory/recommended');
       final response = await http
           .get(uri, headers: {'Content-Type': 'application/json'})
           .timeout(const Duration(seconds: 15));
-
       if (!mounted) return;
-
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(response.body);
         setState(() {
-          _recommendedFactories = data
-              .map((e) => FactoryListingModel.fromJson(e))
-              .toList();
+          _recommendedFactories =
+              data.map((e) => FactoryListingModel.fromJson(e)).toList();
           _isLoadingRecommended = false;
         });
       } else {
@@ -172,19 +188,17 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
       _isLoadingTopDeals = true;
       _topDealsError = '';
     });
-
     try {
       final uri = apiUri('factory/top-deals');
       final response = await http
           .get(uri, headers: {'Content-Type': 'application/json'})
           .timeout(const Duration(seconds: 15));
-
       if (!mounted) return;
-
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(response.body);
         setState(() {
-          _topDeals = data.map((e) => FactoryListingModel.fromJson(e)).toList();
+          _topDeals =
+              data.map((e) => FactoryListingModel.fromJson(e)).toList();
           _isLoadingTopDeals = false;
         });
       } else {
@@ -206,45 +220,34 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
     await Future.wait([_fetchRecommended(), _fetchTopDeals()]);
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-
   static const _categories = [
     CategoryItem(
-      name: 'Fabric Materials',
-      imagePath: 'assets/Fabric Materials.png',
-    ),
+        name: 'Fabric Materials', imagePath: 'assets/Fabric Materials.png'),
     CategoryItem(
-      name: 'Garment Accessories',
-      imagePath: 'assets/Garment Accessories.png',
-    ),
+        name: 'Garment Accessories',
+        imagePath: 'assets/Garment Accessories.png'),
     CategoryItem(
-      name: 'Footwear Materials',
-      imagePath: 'assets/Footwear Materials.png',
-    ),
-    CategoryItem(name: 'Bag Materials', imagePath: 'assets/Bag Materials.png'),
+        name: 'Footwear Materials',
+        imagePath: 'assets/Footwear Materials.png'),
     CategoryItem(
-      name: 'Printing Supplies',
-      imagePath: 'assets/Printing Supplies.png',
-    ),
+        name: 'Bag Materials', imagePath: 'assets/Bag Materials.png'),
     CategoryItem(
-      name: 'Home Materials',
-      imagePath: 'assets/Home Materials.png',
-    ),
+        name: 'Printing Supplies',
+        imagePath: 'assets/Printing Supplies.png'),
     CategoryItem(
-      name: 'Decor Materials',
-      imagePath: 'assets/Decor Materials.png',
-    ),
-    CategoryItem(name: 'Equipments', imagePath: 'assets/Equipments.jpg'),
+        name: 'Home Materials', imagePath: 'assets/Home Materials.png'),
+    CategoryItem(
+        name: 'Decor Materials', imagePath: 'assets/Decor Materials.png'),
+    CategoryItem(
+        name: 'Equipments', imagePath: 'assets/Equipments.jpg'),
     CategoryItem(name: 'Cosmetics', imagePath: 'assets/Cosmetics.jpg'),
     CategoryItem(
-      name: 'Handmade Supplies',
-      imagePath: 'assets/Handmade Supplies.jpg',
-    ),
+        name: 'Handmade Supplies',
+        imagePath: 'assets/Handmade Supplies.jpg'),
     CategoryItem(name: 'Packaging', imagePath: 'assets/Packaging.jpg'),
     CategoryItem(name: 'Tools', imagePath: 'assets/Tools.jpg'),
   ];
 
-  // ── Search Logic ──
   Future<void> _performSearch(String query) async {
     if (query.trim().isEmpty) {
       setState(() {
@@ -255,30 +258,33 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
       });
       return;
     }
-
     setState(() {
       _isSearching = true;
       _isLoadingSearch = true;
       _searchError = '';
     });
-
     try {
-      final uri = apiUri(
-        'factory/search-factories',
-      ).replace(queryParameters: {'q': query.trim()});
-
+      final uri = apiUri('factory/search-factories')
+          .replace(queryParameters: {'q': query.trim()});
       final response = await http
           .get(uri, headers: {'Content-Type': 'application/json'})
           .timeout(const Duration(seconds: 15));
-
       if (!mounted) return;
-
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(response.body);
+        final all = data.map((e) => FactoryListingModel.fromJson(e)).toList();
+
+        // ✅ لو في category filter محدد، فلتر النتايج بيه
+        final filtered = _selectedCategory == null
+            ? all
+            : all
+                .where((f) => f.productCategories
+                    .toLowerCase()
+                    .contains(_selectedCategory!.toLowerCase()))
+                .toList();
+
         setState(() {
-          _searchResults = data
-              .map((e) => FactoryListingModel.fromJson(e))
-              .toList();
+          _searchResults = filtered;
           _isLoadingSearch = false;
           _searchError = '';
         });
@@ -299,9 +305,8 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
 
   void _onSearchChanged(String value) {
     _debounceTimer?.cancel();
-    _debounceTimer = Timer(const Duration(milliseconds: 500), () {
-      _performSearch(value);
-    });
+    _debounceTimer =
+        Timer(const Duration(milliseconds: 500), () => _performSearch(value));
   }
 
   void _clearSearch() {
@@ -314,6 +319,126 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
       _isLoadingSearch = false;
     });
   }
+
+  // ── Filter sheet ──────────────────────────────────────────────
+  void _openFilterSheet() {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => StatefulBuilder(
+        builder: (ctx, setModalState) => Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Text(
+                    'Filter by Category',
+                    style: TextStyle(
+                      fontFamily: 'Crimson',
+                      fontWeight: FontWeight.w700,
+                      fontSize: 20,
+                      color: Colors.black87,
+                    ),
+                  ),
+                  const Spacer(),
+                  // زر Clear All لو في category متفلترة
+                  if (_selectedCategory != null)
+                    GestureDetector(
+                      onTap: () {
+                        setModalState(() {});
+                        setState(() => _selectedCategory = null);
+                        Navigator.pop(context);
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: Colors.red.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: const Text(
+                          'Clear All',
+                          style: TextStyle(
+                            fontFamily: 'Crimson',
+                            fontSize: 13,
+                            color: Colors.red,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Flexible(
+                child: GridView.builder(
+                  shrinkWrap: true,
+                  gridDelegate:
+                      const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3,
+                    crossAxisSpacing: 10,
+                    mainAxisSpacing: 10,
+                    childAspectRatio: 2.5,
+                  ),
+                  itemCount: kCategoryNames.length,
+                  itemBuilder: (_, i) {
+                    final isSelected =
+                        _selectedCategory == kCategoryNames[i];
+                    return GestureDetector(
+                      onTap: () {
+                        // لو نفس الـ category اتضغطت تاني → clear
+                        final newVal =
+                            isSelected ? null : kCategoryNames[i];
+                        setModalState(() {});
+                        setState(() => _selectedCategory = newVal);
+                        Navigator.pop(context);
+                      },
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? AppColors.primaryBlue
+                              : AppColors.lightBlue,
+                          borderRadius: BorderRadius.circular(12),
+                          border: isSelected
+                              ? Border.all(
+                                  color: AppColors.primaryBlue, width: 2)
+                              : null,
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          kCategoryNames[i],
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: 'Crimson',
+                            fontSize: 11,
+                            color: isSelected
+                                ? Colors.white
+                                : Colors.black87,
+                            fontWeight: isSelected
+                                ? FontWeight.w700
+                                : FontWeight.normal,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+  // ─────────────────────────────────────────────────────────────
 
   @override
   void dispose() {
@@ -350,6 +475,13 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                           children: [
                             const SizedBox(height: 14),
                             _buildSearchBar(),
+                            // ── Active filter chip ──────────────
+                            if (_selectedCategory != null &&
+                                !_isSearching) ...[
+                              const SizedBox(height: 10),
+                              _buildActiveFilterChip(),
+                            ],
+                            // ───────────────────────────────────
                             const SizedBox(height: 18),
                             if (_isSearching) ...[
                               _buildSearchResultsSection(),
@@ -358,22 +490,39 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                               const SizedBox(height: 20),
                               _buildCategoriesSection(),
                               const SizedBox(height: 20),
-                              _buildSectionHeader('Recommend For You'),
+                              // ── Section header يتغير لو في filter ──
+                              _buildSectionHeader(
+                                _selectedCategory != null
+                                    ? 'Recommend For You  ·  $_selectedCategory'
+                                    : 'Recommend For You',
+                              ),
                               const SizedBox(height: 12),
                               _buildHorizontalCardsOrState(
                                 isLoading: _isLoadingRecommended,
                                 error: _recommendedError,
-                                list: _recommendedFactories,
+                                // ← الفلترة هنا
+                                list: _filteredRecommended,
                                 onRetry: _fetchRecommended,
+                                emptyMessage: _selectedCategory != null
+                                    ? 'No recommended factories for "$_selectedCategory".'
+                                    : 'No factories found.',
                               ),
                               const SizedBox(height: 20),
-                              _buildSectionHeader('Top deals'),
+                              _buildSectionHeader(
+                                _selectedCategory != null
+                                    ? 'Top Deals  ·  $_selectedCategory'
+                                    : 'Top deals',
+                              ),
                               const SizedBox(height: 12),
                               _buildHorizontalCardsOrState(
                                 isLoading: _isLoadingTopDeals,
                                 error: _topDealsError,
-                                list: _topDeals,
+                                // ← الفلترة هنا
+                                list: _filteredTopDeals,
                                 onRetry: _fetchTopDeals,
+                                emptyMessage: _selectedCategory != null
+                                    ? 'No top deals for "$_selectedCategory".'
+                                    : 'No factories found.',
                               ),
                             ],
                           ],
@@ -396,24 +545,66 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // ✅ Widget بيعرض Loading / Error / Cards
-  // ─────────────────────────────────────────────────────────────────────────
+  // ── Active filter chip تحت الـ search bar ────────────────────
+  Widget _buildActiveFilterChip() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding:
+                const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: AppColors.primaryBlue.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                  color: AppColors.primaryBlue.withValues(alpha: 0.35)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.filter_alt_rounded,
+                    size: 14, color: AppColors.primaryBlue),
+                const SizedBox(width: 5),
+                Text(
+                  _selectedCategory!,
+                  style: const TextStyle(
+                    fontFamily: 'Crimson',
+                    fontSize: 13,
+                    color: AppColors.primaryBlue,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                GestureDetector(
+                  onTap: () => setState(() => _selectedCategory = null),
+                  child: const Icon(Icons.close_rounded,
+                      size: 15, color: AppColors.primaryBlue),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+  // ─────────────────────────────────────────────────────────────
+
   Widget _buildHorizontalCardsOrState({
     required bool isLoading,
     required String error,
     required List<FactoryListingModel> list,
     required VoidCallback onRetry,
+    String emptyMessage = 'No factories found.',
   }) {
     if (isLoading) {
       return const SizedBox(
-        height: 300,
-        child: Center(
-          child: CircularProgressIndicator(color: AppColors.primaryBlue),
-        ),
-      );
+          height: 300,
+          child: Center(
+              child: CircularProgressIndicator(
+                  color: AppColors.primaryBlue)));
     }
-
     if (error.isNotEmpty) {
       return SizedBox(
         height: 300,
@@ -421,64 +612,56 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(
-                Icons.wifi_off_rounded,
-                size: 40,
-                color: Colors.black38,
-              ),
+              const Icon(Icons.wifi_off_rounded,
+                  size: 40, color: Colors.black38),
               const SizedBox(height: 8),
-              Text(
-                error,
-                style: const TextStyle(
-                  fontFamily: 'Crimson',
-                  fontSize: 14,
-                  color: Colors.black54,
-                ),
-              ),
+              Text(error,
+                  style: const TextStyle(
+                      fontFamily: 'Crimson',
+                      fontSize: 14,
+                      color: Colors.black54)),
               const SizedBox(height: 12),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryBlue,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
+                    backgroundColor: AppColors.primaryBlue,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10))),
                 onPressed: onRetry,
-                child: const Text(
-                  'Retry',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontFamily: 'Crimson',
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+                child: const Text('Retry',
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontFamily: 'Crimson',
+                        fontWeight: FontWeight.w700)),
               ),
             ],
           ),
         ),
       );
     }
-
     if (list.isEmpty) {
-      return const SizedBox(
+      return SizedBox(
         height: 300,
         child: Center(
-          child: Text(
-            'No factories found.',
-            style: TextStyle(
-              fontFamily: 'Crimson',
-              fontSize: 15,
-              color: Colors.black54,
-            ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.search_off_rounded,
+                  size: 40, color: Colors.black38),
+              const SizedBox(height: 8),
+              Text(emptyMessage,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      fontFamily: 'Crimson',
+                      fontSize: 15,
+                      color: Colors.black54)),
+            ],
           ),
         ),
       );
     }
-
     return _buildHorizontalCards(list);
   }
 
-  // ── Search Results Section ──
   Widget _buildSearchResultsSection() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -488,81 +671,82 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
           Padding(
             padding: const EdgeInsets.only(bottom: 14),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  _isLoadingSearch
-                      ? 'Searching...'
-                      : _searchError.isNotEmpty
-                      ? 'Error'
-                      : '${_searchResults.length} result${_searchResults.length != 1 ? 's' : ''} found',
-                  style: const TextStyle(
-                    fontFamily: 'Crimson',
-                    fontWeight: FontWeight.w700,
-                    fontSize: 20,
-                    color: Colors.black87,
-                  ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _isLoadingSearch
+                          ? 'Searching...'
+                          : _searchError.isNotEmpty
+                              ? 'Error'
+                              : '${_searchResults.length} result${_searchResults.length != 1 ? 's' : ''} found',
+                      style: const TextStyle(
+                          fontFamily: 'Crimson',
+                          fontWeight: FontWeight.w700,
+                          fontSize: 20,
+                          color: Colors.black87),
+                    ),
+                    // ✅ يوضح للـ user إن الـ search محصور في category معينة
+                    if (_selectedCategory != null)
+                      Text(
+                        'in "$_selectedCategory"',
+                        style: const TextStyle(
+                            fontFamily: 'Crimson',
+                            fontSize: 13,
+                            color: AppColors.primaryBlue,
+                            fontWeight: FontWeight.w600),
+                      ),
+                  ],
                 ),
                 const Spacer(),
                 GestureDetector(
                   onTap: _clearSearch,
-                  child: const Text(
-                    'Clear',
-                    style: TextStyle(
-                      fontFamily: 'Crimson',
-                      fontSize: 14,
-                      color: AppColors.primaryBlue,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                  child: const Text('Clear',
+                      style: TextStyle(
+                          fontFamily: 'Crimson',
+                          fontSize: 14,
+                          color: AppColors.primaryBlue,
+                          fontWeight: FontWeight.w600)),
                 ),
               ],
             ),
           ),
           if (_isLoadingSearch)
             const Center(
-              child: Padding(
-                padding: EdgeInsets.symmetric(vertical: 40),
-                child: CircularProgressIndicator(color: AppColors.primaryBlue),
-              ),
-            )
+                child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 40),
+                    child: CircularProgressIndicator(
+                        color: AppColors.primaryBlue)))
           else if (_searchError.isNotEmpty)
             Center(
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 40),
                 child: Column(
                   children: [
-                    const Icon(
-                      Icons.wifi_off_rounded,
-                      size: 48,
-                      color: Colors.black38,
-                    ),
+                    const Icon(Icons.wifi_off_rounded,
+                        size: 48, color: Colors.black38),
                     const SizedBox(height: 12),
-                    Text(
-                      _searchError,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontFamily: 'Crimson',
-                        fontSize: 15,
-                        color: Colors.black54,
-                      ),
-                    ),
+                    Text(_searchError,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                            fontFamily: 'Crimson',
+                            fontSize: 15,
+                            color: Colors.black54)),
                     const SizedBox(height: 16),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primaryBlue,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      onPressed: () => _performSearch(_searchController.text),
-                      child: const Text(
-                        'Retry',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontFamily: 'Crimson',
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                          backgroundColor: AppColors.primaryBlue,
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10))),
+                      onPressed: () =>
+                          _performSearch(_searchController.text),
+                      child: const Text('Retry',
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontFamily: 'Crimson',
+                              fontWeight: FontWeight.w700)),
                     ),
                   ],
                 ),
@@ -574,21 +758,15 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                 padding: EdgeInsets.symmetric(vertical: 40),
                 child: Column(
                   children: [
-                    Icon(
-                      Icons.search_off_rounded,
-                      size: 48,
-                      color: Colors.black38,
-                    ),
+                    Icon(Icons.search_off_rounded,
+                        size: 48, color: Colors.black38),
                     SizedBox(height: 12),
-                    Text(
-                      'No factories found.\nTry a different keyword.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontFamily: 'Crimson',
-                        fontSize: 15,
-                        color: Colors.black54,
-                      ),
-                    ),
+                    Text('No factories found.\nTry a different keyword.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                            fontFamily: 'Crimson',
+                            fontSize: 15,
+                            color: Colors.black54)),
                   ],
                 ),
               ),
@@ -597,61 +775,50 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
             GridView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: 14,
-                mainAxisSpacing: 14,
-                childAspectRatio: 185 / 300,
-              ),
+              gridDelegate:
+                  const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 14,
+                      mainAxisSpacing: 14,
+                      childAspectRatio: 185 / 300),
               itemCount: _searchResults.length,
-              itemBuilder: (_, i) => _buildListingCard(_searchResults, i),
+              itemBuilder: (_, i) =>
+                  _buildListingCard(_searchResults, i),
             ),
         ],
       ),
     );
   }
 
-  // ── Top Bar ──
   Widget _buildTopBar() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'FactoryBridge',
-                    style: TextStyle(
+              Text('FactoryBridge',
+                  style: TextStyle(
                       fontFamily: 'Lobster',
                       fontSize: 28,
                       color: AppColors.primaryBlue,
-                      fontWeight: FontWeight.w400,
-                    ),
-                  ),
-                  Text(
-                    'Bridging Factories to Fashion',
-                    style: TextStyle(
+                      fontWeight: FontWeight.w400)),
+              Text('Bridging Factories to Fashion',
+                  style: TextStyle(
                       fontFamily: 'Lobster',
                       fontSize: 12,
-                      color: AppColors.primaryBlue.withValues(alpha: 0.75),
-                    ),
-                  ),
-                ],
-              ),
-              const Spacer(),
-              const NotificationBellWidget(),
+                      color:
+                          AppColors.primaryBlue.withValues(alpha: 0.75))),
             ],
           ),
+          const Spacer(),
+          const NotificationBellWidget(),
         ],
       ),
     );
   }
 
-  // ── Search Bar ──
   Widget _buildSearchBar() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -665,10 +832,9 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                 borderRadius: BorderRadius.circular(30),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColors.cardShadow,
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
-                  ),
+                      color: AppColors.cardShadow,
+                      blurRadius: 6,
+                      offset: const Offset(0, 2))
                 ],
               ),
               child: TextField(
@@ -676,67 +842,80 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                 decoration: InputDecoration(
                   hintText: 'Search here',
                   hintStyle: const TextStyle(
-                    color: AppColors.labelGray,
-                    fontSize: 15,
-                  ),
-                  prefixIcon: const Icon(
-                    Icons.search,
-                    color: AppColors.labelGray,
-                  ),
+                      color: AppColors.labelGray, fontSize: 15),
+                  prefixIcon:
+                      const Icon(Icons.search, color: AppColors.labelGray),
                   suffixIcon: _isSearching
                       ? GestureDetector(
                           onTap: _clearSearch,
-                          child: const Icon(
-                            Icons.close,
-                            color: AppColors.labelGray,
-                            size: 20,
-                          ),
-                        )
+                          child: const Icon(Icons.close,
+                              color: AppColors.labelGray, size: 20))
                       : null,
                   border: InputBorder.none,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                  contentPadding:
+                      const EdgeInsets.symmetric(vertical: 14),
                 ),
                 onChanged: _onSearchChanged,
               ),
             ),
           ),
           const SizedBox(width: 12),
-          Container(
-            width: 50,
-            height: 50,
-            decoration: BoxDecoration(
-              color: AppColors.primaryBlue,
-              borderRadius: BorderRadius.circular(25),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.cardShadow,
-                  blurRadius: 6,
-                  offset: const Offset(0, 2),
+          // ── Filter button مع active indicator ────────────────
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                width: 50,
+                height: 50,
+                decoration: BoxDecoration(
+                  // لون أغمق شوية لما في filter active
+                  color: _selectedCategory != null
+                      ? AppColors.primaryBlue.withValues(alpha: 0.75)
+                      : AppColors.primaryBlue,
+                  borderRadius: BorderRadius.circular(25),
+                  boxShadow: [
+                    BoxShadow(
+                        color: AppColors.cardShadow,
+                        blurRadius: 6,
+                        offset: const Offset(0, 2))
+                  ],
                 ),
-              ],
-            ),
-            child: IconButton(
-              icon: const Icon(Icons.filter_list, color: Colors.white),
-              onPressed: () {
-                // TODO: open filter panel
-              },
-            ),
+                child: IconButton(
+                  icon: const Icon(Icons.filter_list, color: Colors.white),
+                  onPressed: _openFilterSheet,
+                ),
+              ),
+              // Dot indicator برتقالي لما في category متفلترة
+              if (_selectedCategory != null)
+                Positioned(
+                  right: 1,
+                  top: 1,
+                  child: Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: Colors.amber.shade600,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 1.5),
+                    ),
+                  ),
+                ),
+            ],
           ),
+          // ─────────────────────────────────────────────────────
         ],
       ),
     );
   }
 
-  // ── Promo Banner ──
   Widget _buildPromoBanner() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Container(
         height: 170,
         decoration: BoxDecoration(
-          color: const Color(0xFF1A1A1A),
-          borderRadius: BorderRadius.circular(20),
-        ),
+            color: const Color(0xFF1A1A1A),
+            borderRadius: BorderRadius.circular(20)),
         clipBehavior: Clip.hardEdge,
         child: Stack(
           children: [
@@ -747,19 +926,18 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
               width: 195,
               child: Row(
                 children: [
-                  Expanded(child: Container(color: const Color(0xFF8A8A8A))),
                   Expanded(
-                    child: Column(
-                      children: [
-                        Expanded(
-                          child: Container(color: const Color(0xFFCC3333)),
-                        ),
-                        Expanded(
-                          child: Container(color: const Color(0xFF2A2A2A)),
-                        ),
-                      ],
-                    ),
-                  ),
+                      child:
+                          Container(color: const Color(0xFF8A8A8A))),
+                  Expanded(
+                      child: Column(children: [
+                    Expanded(
+                        child:
+                            Container(color: const Color(0xFFCC3333))),
+                    Expanded(
+                        child:
+                            Container(color: const Color(0xFF2A2A2A))),
+                  ])),
                 ],
               ),
             ),
@@ -774,46 +952,34 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Unlock\n50% off',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontFamily: 'Crimson',
-                        fontWeight: FontWeight.w700,
-                        height: 1.2,
-                      ),
-                    ),
+                    const Text('Unlock\n50% off',
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 22,
+                            fontFamily: 'Crimson',
+                            fontWeight: FontWeight.w700,
+                            height: 1.2)),
                     const SizedBox(height: 4),
-                    const Text(
-                      'when you orders of\n200+ units',
-                      style: TextStyle(
-                        color: Color(0xFFFF6B6B),
-                        fontSize: 11,
-                        fontFamily: 'Crimson',
-                      ),
-                    ),
+                    const Text('when you orders of\n200+ units',
+                        style: TextStyle(
+                            color: Color(0xFFFF6B6B),
+                            fontSize: 11,
+                            fontFamily: 'Crimson')),
                     const SizedBox(height: 10),
                     GestureDetector(
                       onTap: () {},
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 6,
-                        ),
+                            horizontal: 14, vertical: 6),
                         decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: const Text(
-                          'Shop Now',
-                          style: TextStyle(
-                            color: Colors.black,
-                            fontFamily: 'Crimson',
-                            fontWeight: FontWeight.w700,
-                            fontSize: 12,
-                          ),
-                        ),
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(20)),
+                        child: const Text('Shop Now',
+                            style: TextStyle(
+                                color: Colors.black,
+                                fontFamily: 'Crimson',
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12)),
                       ),
                     ),
                   ],
@@ -826,7 +992,6 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
     );
   }
 
-  // ── Categories ──
   Widget _buildCategoriesSection() {
     final half = _categories.length ~/ 2;
     return Column(
@@ -847,53 +1012,67 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
         itemCount: items.length,
         itemBuilder: (_, i) {
           final cat = items[i];
+          final isActive = _selectedCategory == cat.name;
           return GestureDetector(
-            onTap: () {
-              Navigator.pushNamed(
-                context,
-                CategoryResultsScreen.routeName,
-                arguments: cat.name,
-              );
-            },
+            // الـ category icons في الهوم لسه بيروحوا لـ CategoryResultsScreen
+            onTap: () => Navigator.pushNamed(
+                context, CategoryResultsScreen.routeName,
+                arguments: cat.name),
             child: SizedBox(
               width: 86,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: Image.asset(
-                      cat.imagePath,
-                      width: 70,
-                      height: 70,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
-                        width: 70,
-                        height: 70,
-                        decoration: BoxDecoration(
-                          color: AppColors.primaryBlue.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: const Icon(
-                          Icons.image,
-                          color: AppColors.primaryBlue,
-                          size: 28,
+                  Stack(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: Image.asset(
+                          cat.imagePath,
+                          width: 70,
+                          height: 70,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Container(
+                            width: 70,
+                            height: 70,
+                            decoration: BoxDecoration(
+                                color: AppColors.primaryBlue
+                                    .withValues(alpha: 0.2),
+                                borderRadius: BorderRadius.circular(16)),
+                            child: const Icon(Icons.image,
+                                color: AppColors.primaryBlue, size: 28),
+                          ),
                         ),
                       ),
-                    ),
+                      // highlight لو هي الـ category المتفلترة
+                      if (isActive)
+                        Positioned.fill(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(16),
+                            child: Container(
+                              color: AppColors.primaryBlue
+                                  .withValues(alpha: 0.3),
+                              child: const Icon(Icons.check_rounded,
+                                  color: Colors.white, size: 28),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                   const SizedBox(height: 5),
-                  Text(
-                    cat.name,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontFamily: 'Crimson',
-                      fontSize: 10,
-                      color: Colors.black87,
-                    ),
-                  ),
+                  Text(cat.name,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontFamily: 'Crimson',
+                          fontSize: 10,
+                          color: isActive
+                              ? AppColors.primaryBlue
+                              : Colors.black87,
+                          fontWeight: isActive
+                              ? FontWeight.w700
+                              : FontWeight.normal)),
                 ],
               ),
             ),
@@ -903,23 +1082,18 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
     );
   }
 
-  // ── Section Header ──
   Widget _buildSectionHeader(String title) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Text(
-        title,
-        style: const TextStyle(
-          fontFamily: 'Crimson',
-          fontWeight: FontWeight.w700,
-          fontSize: 22,
-          color: Colors.black87,
-        ),
-      ),
+      child: Text(title,
+          style: const TextStyle(
+              fontFamily: 'Crimson',
+              fontWeight: FontWeight.w700,
+              fontSize: 22,
+              color: Colors.black87)),
     );
   }
 
-  // ── Horizontal Cards ──
   Widget _buildHorizontalCards(List<FactoryListingModel> list) {
     return SizedBox(
       height: 300,
@@ -943,10 +1117,9 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: AppColors.cardShadow,
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
+              color: AppColors.cardShadow,
+              blurRadius: 8,
+              offset: const Offset(0, 2))
         ],
       ),
       child: Column(
@@ -955,50 +1128,33 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
           Stack(
             children: [
               ClipRRect(
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(16),
-                ),
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(16)),
                 child: item.imageUrl.isEmpty
                     ? Container(
                         height: 145,
                         color: const Color(0xFFD4C4B0),
-                        child: const Icon(
-                          Icons.image,
-                          color: Colors.white54,
-                          size: 40,
-                        ),
-                      )
+                        child: const Icon(Icons.image,
+                            color: Colors.white54, size: 40))
                     : item.imageUrl.startsWith('http')
-                    ? Image.network(
-                        item.imageUrl,
-                        height: 145,
-                        width: double.infinity,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
-                          height: 145,
-                          color: const Color(0xFFD4C4B0),
-                          child: const Icon(
-                            Icons.image,
-                            color: Colors.white54,
-                            size: 40,
-                          ),
-                        ),
-                      )
-                    : Image.asset(
-                        item.imageUrl,
-                        height: 145,
-                        width: double.infinity,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
-                          height: 145,
-                          color: const Color(0xFFD4C4B0),
-                          child: const Icon(
-                            Icons.image,
-                            color: Colors.white54,
-                            size: 40,
-                          ),
-                        ),
-                      ),
+                        ? Image.network(item.imageUrl,
+                            height: 145,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Container(
+                                height: 145,
+                                color: const Color(0xFFD4C4B0),
+                                child: const Icon(Icons.image,
+                                    color: Colors.white54, size: 40)))
+                        : Image.asset(item.imageUrl,
+                            height: 145,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Container(
+                                height: 145,
+                                color: const Color(0xFFD4C4B0),
+                                child: const Icon(Icons.image,
+                                    color: Colors.white54, size: 40))),
               ),
               if (item.isBestSeller)
                 Positioned(
@@ -1006,22 +1162,16 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                   left: 10,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
+                        horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: Colors.black,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: const Text(
-                      'BestFactory',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontFamily: 'Crimson',
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                        color: Colors.black,
+                        borderRadius: BorderRadius.circular(20)),
+                    child: const Text('BestFactory',
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontFamily: 'Crimson',
+                            fontWeight: FontWeight.w700)),
                   ),
                 ),
               Positioned(
@@ -1029,21 +1179,22 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                 right: 8,
                 child: GestureDetector(
                   onTap: () async {
-                    await FavoritesManager.instance.toggleFavorite(item);
+                    await FavoritesManager.instance
+                        .toggleFavorite(item);
                     setState(() {});
                   },
                   child: Container(
                     width: 30,
                     height: 30,
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.85),
-                      shape: BoxShape.circle,
-                    ),
+                        color: Colors.white.withValues(alpha: 0.85),
+                        shape: BoxShape.circle),
                     child: Icon(
-                      isFavorite ? Icons.favorite : Icons.favorite_border,
-                      size: 16,
-                      color: isFavorite ? Colors.red : Colors.black54,
-                    ),
+                        isFavorite
+                            ? Icons.favorite
+                            : Icons.favorite_border,
+                        size: 16,
+                        color: isFavorite ? Colors.red : Colors.black54),
                   ),
                 ),
               ),
@@ -1052,33 +1203,25 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                 left: 8,
                 child: Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 3,
-                  ),
+                      horizontal: 6, vertical: 3),
                   decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(color: AppColors.cardShadow, blurRadius: 4),
-                    ],
-                  ),
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: [
+                        BoxShadow(
+                            color: AppColors.cardShadow, blurRadius: 4)
+                      ]),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        item.rating.toString(),
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
-                        ),
-                      ),
+                      Text(item.rating.toString(),
+                          style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black87)),
                       const SizedBox(width: 2),
-                      const Icon(
-                        Icons.star,
-                        size: 12,
-                        color: Color(0xFFB5451B),
-                      ),
+                      const Icon(Icons.star,
+                          size: 12, color: Color(0xFFB5451B)),
                     ],
                   ),
                 ),
@@ -1091,66 +1234,48 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    item.factoryName,
-                    style: const TextStyle(
-                      fontFamily: 'Crimson',
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                      color: Colors.black87,
-                    ),
-                  ),
+                  Text(item.factoryName,
+                      style: const TextStyle(
+                          fontFamily: 'Crimson',
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                          color: Colors.black87)),
                   const SizedBox(height: 4),
                   Expanded(
-                    child: Text(
-                      item.description,
-                      maxLines: 4,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontFamily: 'Crimson',
-                        fontSize: 11,
-                        color: Colors.black54,
-                      ),
-                    ),
-                  ),
+                      child: Text(item.description,
+                          maxLines: 4,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontFamily: 'Crimson',
+                              fontSize: 11,
+                              color: Colors.black54))),
                   const SizedBox(height: 8),
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primaryBlue,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: 9),
-                        elevation: 0,
-                      ),
-                      onPressed: () {
-                        Navigator.pushNamed(
-                          context,
-                          FactoryViewScreen.routeName,
-                          arguments: item,
-                        );
-                      },
+                          backgroundColor: AppColors.primaryBlue,
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10)),
+                          padding:
+                              const EdgeInsets.symmetric(vertical: 9),
+                          elevation: 0),
+                      onPressed: () => Navigator.pushNamed(
+                          context, FactoryViewScreen.routeName,
+                          arguments: item),
                       child: const Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            'View',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontFamily: 'Crimson',
-                              fontWeight: FontWeight.w700,
-                              fontSize: 15,
-                            ),
-                          ),
+                          Text('View',
+                              style: TextStyle(
+                                  color: Colors.white,
+                                  fontFamily: 'Crimson',
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 15)),
                           SizedBox(width: 4),
-                          Icon(
-                            Icons.arrow_forward,
-                            size: 14,
-                            color: Colors.white,
-                          ),
+                          Icon(Icons.arrow_forward,
+                              size: 14, color: Colors.white),
                         ],
                       ),
                     ),
@@ -1164,7 +1289,6 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
     );
   }
 
-  // ── Floating Nav Bar ──
   Future<void> _handleNavTap(int index) async {
     setState(() => _selectedNavIndex = index);
     if (index == 2) {
@@ -1186,7 +1310,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
       'assets/Home Icon.png',
       'assets/Search Icon.png',
       'assets/Chat Icon.png',
-      'assets/Menu Icon.png',
+      'assets/Menu Icon.png'
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
@@ -1203,10 +1327,9 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
               borderRadius: BorderRadius.circular(40),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.10),
-                  blurRadius: 20,
-                  offset: const Offset(0, 4),
-                ),
+                    color: Colors.black.withValues(alpha: 0.10),
+                    blurRadius: 20,
+                    offset: const Offset(0, 4))
               ],
             ),
             child: Stack(
@@ -1219,11 +1342,9 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                   width: bubbleSize,
                   height: bubbleSize,
                   child: Container(
-                    decoration: const BoxDecoration(
-                      color: AppColors.lightBlue,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
+                      decoration: const BoxDecoration(
+                          color: AppColors.lightBlue,
+                          shape: BoxShape.circle)),
                 ),
                 Row(
                   children: List.generate(iconAssets.length, (i) {
@@ -1239,14 +1360,9 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                               children: [
                                 ColorFiltered(
                                   colorFilter: const ColorFilter.mode(
-                                    AppColors.iconBlue,
-                                    BlendMode.srcIn,
-                                  ),
-                                  child: Image.asset(
-                                    iconAssets[i],
-                                    width: 24,
-                                    height: 24,
-                                  ),
+                                      AppColors.iconBlue, BlendMode.srcIn),
+                                  child: Image.asset(iconAssets[i],
+                                      width: 24, height: 24),
                                 ),
                                 if (i == 2 && _chatUnreadCount > 0)
                                   Positioned(
@@ -1255,22 +1371,16 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                                     child: Container(
                                       padding: const EdgeInsets.all(2),
                                       decoration: const BoxDecoration(
-                                        color: Colors.red,
-                                        shape: BoxShape.circle,
-                                      ),
+                                          color: Colors.red,
+                                          shape: BoxShape.circle),
                                       constraints: const BoxConstraints(
-                                        minWidth: 16,
-                                        minHeight: 16,
-                                      ),
-                                      child: Text(
-                                        '$_chatUnreadCount',
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                        textAlign: TextAlign.center,
-                                      ),
+                                          minWidth: 16, minHeight: 16),
+                                      child: Text('$_chatUnreadCount',
+                                          style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.bold),
+                                          textAlign: TextAlign.center),
                                     ),
                                   ),
                               ],

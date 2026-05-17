@@ -37,7 +37,9 @@ class _ChatListScreenState extends State<ChatListScreen> {
       final data = await ChatApi.fetchConversations(token);
       if (!mounted) return;
       setState(() {
-        _conversations = data;
+        _conversations = data
+            .where((c) => c.participantName != 'FactoryBridge Support')
+            .toList();
         _isLoading = false;
       });
     } catch (e) {
@@ -147,40 +149,34 @@ class _ChatListScreenState extends State<ChatListScreen> {
     final formattedTime = _formatTime(conversation.lastUpdated);
     return GestureDetector(
       onTap: () async {
-        final viewed =
-            await Navigator.pushNamed(
-                  context,
-                  ChatConversationScreen.routeName,
-                  arguments: conversation,
-                )
-                as bool?;
+        setState(() {
+          final idx = _conversations.indexOf(conversation);
+          if (idx != -1) {
+            _conversations[idx] = ChatConversationModel(
+              id: conversation.id,
+              title: conversation.title,
+              lastMessage: conversation.lastMessage,
+              lastUpdated: conversation.lastUpdated,
+              unreadCount: 0,
+              participantName: conversation.participantName,
+              participantImageUrl: conversation.participantImageUrl,
+            );
+          }
+        });
 
-        if (viewed == true && conversation.unreadCount > 0) {
-          final updatedConversations = List<ChatConversationModel>.from(
-            _conversations,
-          );
-          updatedConversations[_conversations.indexOf(
-            conversation,
-          )] = ChatConversationModel(
-            id: conversation.id,
-            title: conversation.title,
-            lastMessage: conversation.lastMessage,
-            lastUpdated: conversation.lastUpdated,
-            unreadCount: 0,
-            participantName: conversation.participantName,
-            participantImageUrl: conversation.participantImageUrl,
-          );
-          if (!mounted) return;
-          setState(() {
-            _conversations = updatedConversations;
-          });
-          // update shared unread notifier so navbar and other listeners refresh
-          ChatUnreadNotifier.instance.refresh();
-        }
+        await Navigator.pushNamed(
+          context,
+          ChatConversationScreen.routeName,
+          arguments: conversation,
+        );
 
-        if (viewed == true) {
-          await _loadConversations();
-        }
+        final currentCount = ChatUnreadNotifier.instance.count.value;
+        final idx = _conversations.indexOf(conversation);
+        final unread = idx != -1
+            ? _conversations[idx].unreadCount
+            : conversation.unreadCount;
+        ChatUnreadNotifier.instance.count.value =
+            (currentCount - unread).clamp(0, currentCount);
       },
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 16),

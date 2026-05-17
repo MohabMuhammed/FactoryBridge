@@ -650,7 +650,6 @@ class _FactoryNavBarState extends State<FactoryNavBar> {
   ];
 
   int _chatUnreadCount = 0;
-  Timer? _chatTimer;
   VoidCallback? _chatListener;
 
   @override
@@ -666,28 +665,24 @@ class _FactoryNavBarState extends State<FactoryNavBar> {
     };
     ChatUnreadNotifier.instance.count.addListener(_chatListener!);
     ChatUnreadNotifier.instance.refresh();
-    _chatTimer = Timer.periodic(
-      const Duration(seconds: 15),
-      (_) => _refreshChatCount(),
-    );
+  
   }
 
   @override
   void dispose() {
-    _chatTimer?.cancel();
     if (_chatListener != null) {
       ChatUnreadNotifier.instance.count.removeListener(_chatListener!);
     }
     super.dispose();
   }
 
-  Future<void> _refreshChatCount() async {
-    try {
-      final token = UserProfileStore.instance.authToken;
-      final count = await ChatApi.getTotalUnreadCount(token);
-      if (mounted) setState(() => _chatUnreadCount = count);
-    } catch (_) {}
-  }
+Future<void> _refreshChatCount() async {
+  try {
+    final token = UserProfileStore.instance.authToken;
+    final count = await ChatApi.getTotalUnreadCount(token);
+    if (mounted) setState(() => _chatUnreadCount = count);
+  } catch (_) {}
+}
 
   @override
   Widget build(BuildContext context) {

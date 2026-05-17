@@ -43,6 +43,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     _hasUnreadMessages = _initialUnreadCount > 0;
     _loadMessages();
     _connectSocket();
+  
   }
 
   Future<bool> _handleWillPop() async {
@@ -152,8 +153,10 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         );
         _hasUnreadMessages = false;
         // trigger shared notifier refresh so navbars/listeners update immediately
-        await ChatUnreadNotifier.instance.refresh();
-      }
+// مش بنسأل السيرفر - بنطرح الرقم مباشرة
+final current = ChatUnreadNotifier.instance.count.value;
+ChatUnreadNotifier.instance.count.value = 
+    (current - _initialUnreadCount).clamp(0, current);     }
     } catch (e) {
       if (!mounted) return;
       final is404 = e.toString().contains('404');
