@@ -7,6 +7,7 @@ import 'privacy_security_screen.dart';
 import 'notifications_screen.dart';
 import 'favorites_screen.dart';
 import 'selectusr.dart';
+import 'about_us.dart';
 
 class SettingsScreen extends StatelessWidget {
   static const routeName = '/settings';
@@ -207,7 +208,13 @@ class SettingsScreen extends StatelessWidget {
                         context,
                         label: 'About Us',
                         iconPath: 'assets/AboutIcon.png',
-                        onTap: () {},
+                       onTap: () {
+                       Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                        builder: (context) => const AboutFactoryBridgePage(),
+                       ),
+                       ); },
                         topPadding: 20,
                       ),
                       _buildMenuItemInBox(
