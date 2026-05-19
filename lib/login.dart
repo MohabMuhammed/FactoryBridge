@@ -87,7 +87,7 @@ class _LoginScreenState extends State<LoginScreen> {
           );
         }
 
-        // ✅ حفظ الـ session عشان المرة الجاية ميطلبش login تاني
+        // ✅ Save the session so the user won't need to log in next time
         await UserProfileStore.instance.saveSession();
 
         if (!mounted) return;

@@ -5,7 +5,6 @@ import 'constants/colors.dart';
 import 'profile_data_store.dart';
 import 'api/user_profile_api.dart';
 
-
 class FactoryProductSetupScreen extends StatefulWidget {
   static const routeName = '/factory-product-setup';
   const FactoryProductSetupScreen({super.key});
@@ -15,8 +14,7 @@ class FactoryProductSetupScreen extends StatefulWidget {
       _FactoryProductSetupScreenState();
 }
 
-class _FactoryProductSetupScreenState
-    extends State<FactoryProductSetupScreen> {
+class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
   final _formKey = GlobalKey<FormState>();
   late List<FactoryProductOption> _products;
   late String _factoryCategory;
@@ -122,50 +120,54 @@ class _FactoryProductSetupScreenState
   }
 
   // ── Save ─────────────────────────────────────────────────────────────────────
-    Future<void> _saveProducts() async {
+  Future<void> _saveProducts() async {
     final validProducts = _products.where((p) => p.isValid).toList();
     if (validProducts.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please add at least one product with a name and price.'),
+          content: Text(
+            'Please add at least one product with a name and price.',
+          ),
           backgroundColor: Colors.redAccent,
         ),
       );
       return;
     }
- 
+
     if (!(_formKey.currentState?.validate() ?? false)) return;
- 
+
     setState(() => _isSaving = true);
     try {
       UserProfileStore.instance.updateFactoryProducts(validProducts);
       await UserProfileStore.instance.saveSession();
- 
+
       final token = UserProfileStore.instance.authToken;
       final profile = UserProfileStore.instance.current;
- 
+
       if (token != null && profile != null) {
-        // ✅ بنبعت:
-        //    - الملفات الجديدة (mediaFiles)
-        //    - الـ URLs القديمة اللي المستخدم محذفهاش (existingMediaUrls)
-        //    عشان البيكند يدمج الاتنين مع بعض
+        // ✅ We send:
+        //    - new files (mediaFiles)
+        //    - existing URLs the user didn't delete (existingMediaUrls)
+        //    so the backend can merge both
         final updatedProfile = await UserProfileApi.saveOrUpdateProfile(
           profile,
           token,
-          mediaFiles: _selectedMediaFiles.isNotEmpty ? _selectedMediaFiles : null,
-          existingMediaUrls: _existingMediaUrls, // ✅ ده الإضافة الجديدة
+          mediaFiles: _selectedMediaFiles.isNotEmpty
+              ? _selectedMediaFiles
+              : null,
+          existingMediaUrls: _existingMediaUrls, // ✅ this is the new addition
         );
- 
-        // ✅ تحديث الـ store بالـ URLs الجديدة اللي رجعت من البيكند
+
+        // ✅ Update the store with the new URLs returned from the backend
         UserProfileStore.instance.updateMediaUrls(updatedProfile.mediaUrls);
         await UserProfileStore.instance.saveSession();
- 
+
         setState(() {
           _existingMediaUrls = List.from(updatedProfile.mediaUrls);
           _selectedMediaFiles.clear();
         });
       }
- 
+
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -187,7 +189,6 @@ class _FactoryProductSetupScreenState
       if (mounted) setState(() => _isSaving = false);
     }
   }
- 
 
   // ── Build ────────────────────────────────────────────────────────────────────
   @override
@@ -218,7 +219,11 @@ class _FactoryProductSetupScreenState
               const SizedBox(height: 8),
               const Text(
                 'Add your products, materials or production options. Buyers will see what you manufacture and how you price each item.',
-                style: TextStyle(fontSize: 13, color: Colors.black54, height: 1.45),
+                style: TextStyle(
+                  fontSize: 13,
+                  color: Colors.black54,
+                  height: 1.45,
+                ),
               ),
               const SizedBox(height: 16),
               Expanded(
@@ -276,7 +281,8 @@ class _FactoryProductSetupScreenState
                                     onChanged: (v) => product.productName = v,
                                     validator: (value) {
                                       if (value != null &&
-                                          value.trim().isNotEmpty) return null;
+                                          value.trim().isNotEmpty)
+                                        return null;
                                       if (product.price.trim().isNotEmpty) {
                                         return 'Name is required for this item';
                                       }
@@ -403,7 +409,8 @@ class _FactoryProductSetupScreenState
 
   // ── Media Section Widget ──────────────────────────────────────────────────
   Widget _buildMediaSection() {
-    final hasAny = _existingMediaUrls.isNotEmpty || _selectedMediaFiles.isNotEmpty;
+    final hasAny =
+        _existingMediaUrls.isNotEmpty || _selectedMediaFiles.isNotEmpty;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -440,8 +447,10 @@ class _FactoryProductSetupScreenState
                           width: 100,
                           height: 100,
                           color: Colors.grey.shade200,
-                          child: const Icon(Icons.broken_image,
-                              color: Colors.grey),
+                          child: const Icon(
+                            Icons.broken_image,
+                            color: Colors.grey,
+                          ),
                         ),
                       ),
                     ),
@@ -456,8 +465,11 @@ class _FactoryProductSetupScreenState
                             shape: BoxShape.circle,
                           ),
                           padding: const EdgeInsets.all(2),
-                          child: const Icon(Icons.close,
-                              color: Colors.white, size: 14),
+                          child: const Icon(
+                            Icons.close,
+                            color: Colors.white,
+                            size: 14,
+                          ),
                         ),
                       ),
                     ),
@@ -500,8 +512,11 @@ class _FactoryProductSetupScreenState
                             shape: BoxShape.circle,
                           ),
                           padding: const EdgeInsets.all(2),
-                          child: const Icon(Icons.close,
-                              color: Colors.white, size: 14),
+                          child: const Icon(
+                            Icons.close,
+                            color: Colors.white,
+                            size: 14,
+                          ),
                         ),
                       ),
                     ),
@@ -511,7 +526,9 @@ class _FactoryProductSetupScreenState
                       left: 4,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 5, vertical: 2),
+                          horizontal: 5,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.buttonBlue.withOpacity(0.85),
                           borderRadius: BorderRadius.circular(4),
@@ -539,14 +556,14 @@ class _FactoryProductSetupScreenState
             decoration: BoxDecoration(
               color: AppColors.lightBlue.withAlpha(80),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: AppColors.buttonBlue.withOpacity(0.2),
-              ),
+              border: Border.all(color: AppColors.buttonBlue.withOpacity(0.2)),
             ),
             child: Column(
               children: [
                 Icon(
-                  hasAny ? Icons.add_photo_alternate_outlined : Icons.videocam_outlined,
+                  hasAny
+                      ? Icons.add_photo_alternate_outlined
+                      : Icons.videocam_outlined,
                   color: AppColors.buttonBlue,
                   size: 32,
                 ),
@@ -675,14 +692,16 @@ class _FactoryProductSetupScreenState
             const Text(
               'Available Colors / Finishes',
               style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.black87),
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: Colors.black87,
+              ),
             ),
             if (product.availableColors.isNotEmpty)
-              Text('${product.availableColors.length}',
-                  style:
-                      const TextStyle(fontSize: 13, color: Colors.black54)),
+              Text(
+                '${product.availableColors.length}',
+                style: const TextStyle(fontSize: 13, color: Colors.black54),
+              ),
           ],
         ),
         const SizedBox(height: 8),
@@ -696,9 +715,10 @@ class _FactoryProductSetupScreenState
             child: const Text(
               'No colors added yet. Add colors to offer variety to buyers.',
               style: TextStyle(
-                  fontSize: 13,
-                  color: Colors.black54,
-                  fontStyle: FontStyle.italic),
+                fontSize: 13,
+                color: Colors.black54,
+                fontStyle: FontStyle.italic,
+              ),
             ),
           )
         else
@@ -708,14 +728,14 @@ class _FactoryProductSetupScreenState
             children: product.availableColors
                 .map(
                   (color) => Chip(
-                    label: Text(color,
-                        style: const TextStyle(fontSize: 12)),
+                    label: Text(color, style: const TextStyle(fontSize: 12)),
                     deleteIcon: const Icon(Icons.close, size: 16),
                     onDeleted: () =>
                         setState(() => product.availableColors.remove(color)),
                     backgroundColor: AppColors.lightBlue.withAlpha(120),
                     side: BorderSide(
-                        color: AppColors.buttonBlue.withOpacity(0.3)),
+                      color: AppColors.buttonBlue.withOpacity(0.3),
+                    ),
                   ),
                 )
                 .toList(),
@@ -726,10 +746,10 @@ class _FactoryProductSetupScreenState
           child: OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: 12),
-              side:
-                  BorderSide(color: AppColors.buttonBlue.withOpacity(0.3)),
+              side: BorderSide(color: AppColors.buttonBlue.withOpacity(0.3)),
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12)),
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
             onPressed: () => _showAddColorDialog(product),
             icon: const Icon(Icons.add, size: 18),
@@ -761,8 +781,9 @@ class _FactoryProductSetupScreenState
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel')),
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
           TextButton(
             onPressed: () {
               final v = controller.text.trim();
@@ -785,15 +806,19 @@ class _FactoryProductSetupScreenState
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text('Available Sizes',
-                style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.black87)),
+            const Text(
+              'Available Sizes',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: Colors.black87,
+              ),
+            ),
             if (product.availableSizes.isNotEmpty)
-              Text('${product.availableSizes.length}',
-                  style:
-                      const TextStyle(fontSize: 13, color: Colors.black54)),
+              Text(
+                '${product.availableSizes.length}',
+                style: const TextStyle(fontSize: 13, color: Colors.black54),
+              ),
           ],
         ),
         const SizedBox(height: 8),
@@ -807,9 +832,10 @@ class _FactoryProductSetupScreenState
             child: const Text(
               'No sizes added yet.',
               style: TextStyle(
-                  fontSize: 13,
-                  color: Colors.black54,
-                  fontStyle: FontStyle.italic),
+                fontSize: 13,
+                color: Colors.black54,
+                fontStyle: FontStyle.italic,
+              ),
             ),
           )
         else
@@ -819,14 +845,14 @@ class _FactoryProductSetupScreenState
             children: product.availableSizes
                 .map(
                   (size) => Chip(
-                    label: Text(size,
-                        style: const TextStyle(fontSize: 12)),
+                    label: Text(size, style: const TextStyle(fontSize: 12)),
                     deleteIcon: const Icon(Icons.close, size: 16),
                     onDeleted: () =>
                         setState(() => product.availableSizes.remove(size)),
                     backgroundColor: AppColors.lightBlue.withAlpha(120),
                     side: BorderSide(
-                        color: AppColors.buttonBlue.withOpacity(0.3)),
+                      color: AppColors.buttonBlue.withOpacity(0.3),
+                    ),
                   ),
                 )
                 .toList(),
@@ -837,10 +863,10 @@ class _FactoryProductSetupScreenState
           child: OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: 12),
-              side:
-                  BorderSide(color: AppColors.buttonBlue.withOpacity(0.3)),
+              side: BorderSide(color: AppColors.buttonBlue.withOpacity(0.3)),
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12)),
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
             onPressed: () => _showAddSizeDialog(product),
             icon: const Icon(Icons.add, size: 18),
@@ -867,8 +893,9 @@ class _FactoryProductSetupScreenState
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel')),
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
           TextButton(
             onPressed: () {
               final s = controller.text.trim();
@@ -887,15 +914,20 @@ class _FactoryProductSetupScreenState
   // ── Category helpers (unchanged) ─────────────────────────────────────────
   List<String> _unitsForCategory(String category) {
     final lower = category.toLowerCase();
-    if (lower.contains('fabric')) return ['per meter', 'per yard', 'per roll', 'per kg'];
+    if (lower.contains('fabric'))
+      return ['per meter', 'per yard', 'per roll', 'per kg'];
     if (lower.contains('footwear')) return ['per pair', 'per piece', 'per set'];
     if (lower.contains('bag')) return ['per piece', 'per set', 'per batch'];
-    if (lower.contains('home')) return ['per unit', 'per meter', 'per square meter'];
+    if (lower.contains('home'))
+      return ['per unit', 'per meter', 'per square meter'];
     if (lower.contains('decor')) return ['per piece', 'per set', 'per design'];
-    if (lower.contains('cosmetics')) return ['per unit', 'per box', 'per batch'];
-    if (lower.contains('packaging')) return ['per piece', 'per bundle', 'per lot'];
+    if (lower.contains('cosmetics'))
+      return ['per unit', 'per box', 'per batch'];
+    if (lower.contains('packaging'))
+      return ['per piece', 'per bundle', 'per lot'];
     if (lower.contains('tools')) return ['per piece', 'per set', 'per kit'];
-    if (lower.contains('equipment')) return ['per set', 'per machine', 'per unit'];
+    if (lower.contains('equipment'))
+      return ['per set', 'per machine', 'per unit'];
     return ['per unit', 'per piece', 'per set'];
   }
 
@@ -928,12 +960,15 @@ class _FactoryProductSetupScreenState
   String _colorHint() {
     final lower = _factoryCategory.toLowerCase();
     if (lower.contains('fabric')) return 'e.g. navy, ivory, printed floral';
-    if (lower.contains('bag')) return 'e.g. black leather, tan, metallic finish';
+    if (lower.contains('bag'))
+      return 'e.g. black leather, tan, metallic finish';
     if (lower.contains('footwear')) return 'e.g. white, black, matte finish';
     if (lower.contains('home')) return 'e.g. beige, emerald, textured finish';
     if (lower.contains('decor')) return 'e.g. gold, rose gold, marble';
-    if (lower.contains('cosmetics')) return 'e.g. matte black, glossy white, rose gold';
-    if (lower.contains('packaging')) return 'e.g. kraft brown, glossy white, printed';
+    if (lower.contains('cosmetics'))
+      return 'e.g. matte black, glossy white, rose gold';
+    if (lower.contains('packaging'))
+      return 'e.g. kraft brown, glossy white, printed';
     return 'e.g. navy, black, mixed colors';
   }
 
@@ -941,13 +976,15 @@ class _FactoryProductSetupScreenState
     final lower = _factoryCategory.toLowerCase();
     if (lower.contains('fabric')) return 'e.g. cotton canvas, denim, satin';
     if (lower.contains('footwear')) return 'e.g. sole rubber, shoe lining';
-    if (lower.contains('bag')) return 'e.g. leather bag body, zipper, strap hardware';
+    if (lower.contains('bag'))
+      return 'e.g. leather bag body, zipper, strap hardware';
     if (lower.contains('home')) return 'e.g. curtain fabric, sofa upholstery';
     if (lower.contains('decor')) return 'e.g. cushion cover, wall hanging';
     if (lower.contains('cosmetics')) return 'e.g. packaging box, label sticker';
     if (lower.contains('packaging')) return 'e.g. carton box, bubble wrap';
     if (lower.contains('tools')) return 'e.g. cutting mat, measuring tape';
-    if (lower.contains('equipment')) return 'e.g. press machine, cutting equipment';
+    if (lower.contains('equipment'))
+      return 'e.g. press machine, cutting equipment';
     return 'e.g. Cotton fabric, zipper, foam sheet';
   }
 
@@ -960,7 +997,8 @@ class _FactoryProductSetupScreenState
         lower.contains('clothing')) {
       return 'e.g. XS, S, M, L, XL, XXL';
     }
-    if (lower.contains('accessories')) return 'e.g. one size, small, medium, large';
+    if (lower.contains('accessories'))
+      return 'e.g. one size, small, medium, large';
     return 'e.g. small, medium, large or custom dimensions';
   }
 }

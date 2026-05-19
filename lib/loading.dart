@@ -33,7 +33,7 @@ class _LoadingScreenState extends State<LoadingScreen>
     });
   }
 
-  // ✅ نتحقق من الـ session المحفوظة
+  // ✅ Check the saved session
   Future<void> _checkSessionAndNavigate() async {
     final userType = await UserProfileStore.instance.loadSession();
 
@@ -74,7 +74,7 @@ class _LoadingScreenState extends State<LoadingScreen>
       if (!mounted) return;
       Navigator.pushReplacementNamed(context, FactoryHomeScreen.routeName);
     } else {
-      // مفيش session محفوظة → روح لشاشة الاختيار
+      // No saved session → navigate to the selection screen
       if (!mounted) return;
       Navigator.pushReplacementNamed(context, SelectUserScreen.routeName);
     }

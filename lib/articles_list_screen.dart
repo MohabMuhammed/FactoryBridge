@@ -40,7 +40,7 @@ class ArticlesListScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // رأس الـ category
+            // Category header
             Row(
               children: [
                 Container(
@@ -94,7 +94,7 @@ class ArticlesListScreen extends StatelessWidget {
             const SizedBox(height: 8),
             const Divider(height: 1),
 
-            // قائمة المقالات
+            // List of articles
             Expanded(
               child: ListView.separated(
                 padding: const EdgeInsets.only(top: 8, bottom: 24),

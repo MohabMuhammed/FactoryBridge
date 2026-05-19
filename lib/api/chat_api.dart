@@ -21,17 +21,18 @@ class ChatApi {
     return headers;
   }
 
-  // ✅ عمل chatId من userId بتاعك + userId بتاع الطرف التاني
+  // ✅ Create chatId from your userId + the other user's userId
   static String makeChatId(String myId, String otherId) {
     final ids = [myId, otherId]..sort();
     return '${ids[0]}_${ids[1]}';
   }
-static Future<int> getTotalUnreadCount(String? token) async {
-  final convos = await fetchConversations(token);
-  return convos
-      .where((c) => c.participantName != 'FactoryBridge Support')
-      .fold<int>(0, (sum, c) => sum + c.unreadCount);
-}
+
+  static Future<int> getTotalUnreadCount(String? token) async {
+    final convos = await fetchConversations(token);
+    return convos
+        .where((c) => c.participantName != 'FactoryBridge Support')
+        .fold<int>(0, (sum, c) => sum + c.unreadCount);
+  }
 
   static Future<List<ChatConversationModel>> fetchConversations(
     String? token,
@@ -72,7 +73,7 @@ static Future<int> getTotalUnreadCount(String? token) async {
     }
   }
 
-  // ✅ تم التصحيح: بيكال chats/$chatId/messages
+  // ✅ Fixed: calls chats/$chatId/messages
   static Future<List<ChatMessageModel>> fetchMessages(
     String chatId,
     String? token,
@@ -96,9 +97,9 @@ static Future<int> getTotalUnreadCount(String? token) async {
         .toList();
   }
 
-  // ✅ مفيش startConversation في الـ backend
-  // المحادثة بتبدأ أوتوماتيك مع أول رسالة
-  // الفانكشن دي دلوقتي بتعمل ChatConversationModel محلياً من غير API call
+  // ✅ No startConversation in the backend
+  // Conversation starts automatically with the first message
+  // This function now builds a ChatConversationModel locally without an API call
   static ChatConversationModel startConversationLocally({
     required String myId,
     required String otherId,
@@ -117,7 +118,7 @@ static Future<int> getTotalUnreadCount(String? token) async {
     });
   }
 
-  // ✅ تم التصحيح: بيبعت 'message' مش 'content'
+  // ✅ Fixed: sends 'message' not 'content'
   static Future<ChatMessageModel> sendMessage(
     String chatId,
     String content,
@@ -129,7 +130,7 @@ static Future<int> getTotalUnreadCount(String? token) async {
     final response = await http.post(
       url,
       headers: _headers(token),
-      body: jsonEncode({'message': content}), // ✅ 'message' مش 'content'
+      body: jsonEncode({'message': content}), // ✅ 'message' not 'content'
     );
 
     if (response.statusCode != 200 && response.statusCode != 201) {

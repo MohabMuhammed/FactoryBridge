@@ -20,22 +20,29 @@ class ReviewModel {
     if (json['user'] != null) {
       final userValue = json['user'];
       if (userValue is Map<String, dynamic>) {
-        return userValue['_id']?.toString() ?? userValue['id']?.toString() ?? '';
+        return userValue['_id']?.toString() ??
+            userValue['id']?.toString() ??
+            '';
       }
       return userValue.toString();
     }
     return '';
   }
 
-  // تحويل البيانات من JSON لـ Model
+  // Convert data from JSON to the model
   factory ReviewModel.fromJson(Map<String, dynamic> json) {
     return ReviewModel(
       id: json['_id']?.toString() ?? json['id']?.toString() ?? '',
       userId: _parseUserId(json),
-      userName: json['userName']?.toString() ?? json['username']?.toString() ?? 'Anonymous',
+      userName:
+          json['userName']?.toString() ??
+          json['username']?.toString() ??
+          'Anonymous',
       rating: (json['rating'] as num).toDouble(),
       comment: json['comment']?.toString() ?? '',
-      createdAt: DateTime.parse(json['createdAt']?.toString() ?? DateTime.now().toIso8601String()),
+      createdAt: DateTime.parse(
+        json['createdAt']?.toString() ?? DateTime.now().toIso8601String(),
+      ),
     );
   }
 }

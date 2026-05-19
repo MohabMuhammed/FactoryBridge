@@ -59,7 +59,7 @@ class _ChatScreenState extends State<ChatScreen> {
       _scrollToBottom();
     });
 
-    // مؤشر "AI is typing..." من السيرفر
+    // Server 'AI is typing...' indicator
     _socket.on('ai_typing', (data) {
       if (!mounted) return;
       setState(() => _isAiTyping = data['typing'] == true);

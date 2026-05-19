@@ -30,8 +30,8 @@ class HelpCategory {
   });
 }
 
-// ============ كل المقالات في مكان واحد ============
-// لو عايزة تضيفي/تعدلي مقال، عدّلي هنا فقط
+// ============ All help articles in one place ============
+// If you want to add or edit an article, modify it here only
 
 final List<HelpCategory> kHelpCategories = [
   HelpCategory(

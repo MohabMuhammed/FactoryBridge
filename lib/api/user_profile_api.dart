@@ -74,19 +74,19 @@ class UserProfileApi {
     List<File>? mediaFiles,
     List<Uint8List>? mediaBytes,
     List<String>? mediaFileNames,
-    // ✅ القديمة اللي المستخدم محذفهاش — بنبعتها للـ backend
+    // ✅ Existing media URLs (user didn't delete) — send them to the backend
     List<String>? existingMediaUrls,
   }) async {
     final request = http.MultipartRequest(method, url)
       ..headers['Authorization'] = 'Bearer $token'
       ..fields.addAll(fields);
 
-    // ✅ بنبعت الـ URLs القديمة للـ backend كـ JSON string
+    // ✅ Send existing URLs to backend as a JSON string
     if (existingMediaUrls != null && existingMediaUrls.isNotEmpty) {
       request.fields['existingMediaUrls'] = jsonEncode(existingMediaUrls);
     }
 
-    // الملفات الجديدة
+    // New files
     if (mediaFiles != null) {
       for (final file in mediaFiles) {
         request.files.add(
@@ -144,7 +144,7 @@ class UserProfileApi {
   }
 
   // ── Parse response ─────────────────────────────────────────────────────────
-  // ✅ الإصلاح الأساسي: بنمرر الـ media array من الـ response
+  // ✅ Core fix: pass the media array from the response
 static UserProfileData _parseResponse(
   http.Response response,
   UserProfileData original,
@@ -152,7 +152,7 @@ static UserProfileData _parseResponse(
   final body = jsonDecode(response.body) as Map<String, dynamic>;
   final data = body['data'] as Map<String, dynamic>?;
   if (data != null) {
-    // ✅ جيبي الـ media array
+    // ✅ Get the media array
     List<String> mediaUrls = [];
     if (data['media'] is List) {
       mediaUrls = (data['media'] as List).map((e) => e.toString()).toList();
@@ -167,7 +167,7 @@ static UserProfileData _parseResponse(
           data['logo']?.toString().isNotEmpty == true
               ? data['logo']
               : mediaUrls.isNotEmpty
-                  ? mediaUrls.first  // ✅ أول صورة من الـ media
+                  ? mediaUrls.first  // ✅ First image from the media
                   : original.profileImageUrl,
     });
   }
@@ -231,7 +231,7 @@ static UserProfileData _parseResponse(
     List<File>? mediaFiles,
     List<Uint8List>? mediaBytes,
     List<String>? mediaFileNames,
-    // ✅ بنمرر القديمة عشان البيكند يدمجها مع الجديدة
+    // ✅ Pass existing ones so backend can merge with new ones
     List<String>? existingMediaUrls,
   }) async {
     final url = apiUri('${profile.userType}/profile');
@@ -246,11 +246,11 @@ static UserProfileData _parseResponse(
         mediaFiles: mediaFiles,
         mediaBytes: mediaBytes,
         mediaFileNames: mediaFileNames,
-// لو فيه صور جديدة، ابعت قائمة فاضية عشان تستبدل القديمة
+// If there are new images, send an empty list to replace the old ones
 existingMediaUrls: (mediaFiles != null && mediaFiles.isNotEmpty) || 
-                   (mediaBytes != null && mediaBytes.isNotEmpty) 
-    ? []  // ✅ استبدل القديمة بالجديدة
-    : existingMediaUrls ?? profile.mediaUrls,
+           (mediaBytes != null && mediaBytes.isNotEmpty) 
+  ? []  // ✅ Replace old with new
+  : existingMediaUrls ?? profile.mediaUrls,
       );
     } else {
       final fields = _brandFields(profile);
@@ -282,7 +282,7 @@ existingMediaUrls: (mediaFiles != null && mediaFiles.isNotEmpty) ||
     List<File>? mediaFiles,
     List<Uint8List>? mediaBytes,
     List<String>? mediaFileNames,
-    // ✅ الـ URLs القديمة اللي المستخدم محذفهاش
+    // ✅ Existing URLs the user didn't delete
     List<String>? existingMediaUrls,
   }) async {
     final existing = await fetchProfile(profile.userType, token);

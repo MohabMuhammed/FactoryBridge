@@ -34,7 +34,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
   double _averageRating = 0.0;
   int _totalReviews = 0;
 
-  // ✅ صور/فيديوهات المصنع من البيكند
+  // ✅ Factory images/videos from backend
   List<String> _mediaUrls = [];
 
   @override
@@ -1286,7 +1286,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
               borderRadius: BorderRadius.circular(14),
               child: Stack(
                 children: [
-                  // الصورة أو placeholder للفيديو
+                  // Image or placeholder for the video
                   isVideo
                       ? Container(
                           width: 160,
@@ -1328,7 +1328,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                             ),
                           ),
                         ),
-                  // باج للفيديو
+                  // Badge for video
                   if (isVideo)
                     Positioned(
                       bottom: 8,
@@ -1361,7 +1361,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
     );
   }
 
-  // ✅ فتح الصورة full screen عند الضغط عليها
+  // ✅ Open image full screen on tap
   void _showMediaFullscreen(int initialIndex) {
     showDialog(
       context: context,

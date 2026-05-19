@@ -32,15 +32,15 @@ class _UserProfileFormState extends State<UserProfileForm> {
   String? _selectedIndustry;
   final _contactInfoController = TextEditingController();
   File? _logoFile;
-  Uint8List? _logoBytes; // ← للـ Web
-  String? _logoFileName; // ← اسم الملف للعرض
+  Uint8List? _logoBytes; // ← For Web
+  String? _logoFileName; // ← File name for display
 
   // Factory-specific Fields
   final _productionCapacityController = TextEditingController();
   final _certificationsController = TextEditingController();
   final _machineryController = TextEditingController();
   final List<File> _mediaFiles = [];
-  List<Uint8List>? _mediaBytes; // ✅ أضيفي هنا
+  List<Uint8List>? _mediaBytes; // ✅ Added here
   List<String>? _mediaFileNames;
 
   bool _isBrand = false;
@@ -148,13 +148,13 @@ class _UserProfileFormState extends State<UserProfileForm> {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.image,
       allowMultiple: false,
-      withData: true, // ← مهم للـ Web عشان يجيب الـ bytes
+      withData: true, // ← Important for Web to get bytes
     );
     if (result != null) {
       setState(() {
         _logoBytes = result.files.single.bytes;
         _logoFileName = result.files.single.name;
-        // للـ Mobile بس (مش شغال على Web)
+        // For Mobile only (not supported on Web)
         if (result.files.single.path != null) {
           _logoFile = File(result.files.single.path!);
         }
@@ -163,7 +163,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
   }
 
   // ── Pick media files (factory) ─────────────────────────────────────────────
-  // ✅ صح - يشتغل على Web وMobile
+  // ✅ Works on Web and Mobile
   Future<void> _pickMediaFiles() async {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.image,
@@ -172,7 +172,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
     );
     if (result != null) {
       setState(() {
-        // ✅ امسحي القديم واستبدليه بالجديد
+        // ✅ Clear the old and replace with the new
         _mediaBytes = [];
         _mediaFileNames = [];
         _mediaFiles.clear();
@@ -206,7 +206,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
       }
 
       _saveProfileData();
-      final profile = UserProfileStore.instance.current!; // ✅ أضيفي السطر ده
+      final profile = UserProfileStore.instance.current!; // ✅ Added this line
       final savedProfile = await UserProfileApi.saveOrUpdateProfile(
         profile,
         token,
@@ -601,7 +601,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
               children: [
                 // ── Logo preview ─────────────────────────────────────────────
                 if (_logoBytes != null) ...[
-                  // Web: عرض من الـ bytes
+                  // Web: display from bytes
                   ClipRRect(
                     borderRadius: BorderRadius.circular(60),
                     child: Image.memory(
@@ -617,7 +617,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
                     style: TextStyle(color: AppColors.labelGray, fontSize: 11),
                   ),
                 ] else if (previewFile != null) ...[
-                  // Mobile: عرض من الـ File
+                  // Mobile: display from File
                   ClipRRect(
                     borderRadius: BorderRadius.circular(60),
                     child: Image.file(

@@ -42,7 +42,6 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     _hasUnreadMessages = _initialUnreadCount > 0;
     _loadMessages();
     _connectSocket();
-  
   }
 
   Future<bool> _handleWillPop() async {
@@ -66,7 +65,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
     _socket.onConnect((_) {
       if (_isDisposed || !mounted) return;
-      // انضم لـ room بالـ userId بتاعك
+      // Join the room using your userId
       _socket.emit('join_room', myId);
     });
 
@@ -74,16 +73,16 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       if (_isDisposed || !mounted) return;
     });
 
-    // استقبال رسالة جديدة
+    // Receive a new message
     _socket.on('receive_message', (data) {
       if (_isDisposed || !mounted) return;
       final senderId = data['senderId']?.toString() ?? '';
       final myUserId = UserProfileStore.instance.userId ?? '';
 
-      // ← متضيفش رسائلك إنت تاني عشان اتضافت محلياً
+      // ← Don't add your own messages again since they're added locally
       if (senderId == myUserId) return;
 
-      // تأكد الرسالة دي بتاعت المحادثة دي
+      // Ensure this message belongs to this conversation
       final parts = widget.conversation.id.split('_');
       if (!parts.contains(senderId)) return;
       final msg = ChatMessageModel(
@@ -102,7 +101,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       _scrollToBottom();
     });
 
-    // مؤشر typing
+    // typing indicator
     _socket.on('typing', (data) {
       if (_isDisposed || !mounted) return;
       final senderId = data['senderId']?.toString() ?? '';
@@ -128,7 +127,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       _error = '';
     });
 
-    // ← أضيف السطرين دول للـ debug
+    // ← Add these two lines for debugging
     final myId = UserProfileStore.instance.userId;
     print('chatId: ${widget.conversation.id}');
     print('myId: $myId');
@@ -144,10 +143,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       _scrollToBottom();
 
       if (_hasUnreadMessages) {
-        await ChatApi.markConversationAsRead(
-          widget.conversation.id,
-          token,
-        );
+        await ChatApi.markConversationAsRead(widget.conversation.id, token);
         _hasUnreadMessages = false;
         final current = ChatUnreadNotifier.instance.count.value;
         ChatUnreadNotifier.instance.count.value =
@@ -173,7 +169,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
     final myId = UserProfileStore.instance.userId ?? '';
 
-    // أضف الرسالة محلياً فوراً
+    // Add the message locally immediately
     final localMsg = ChatMessageModel(
       id: DateTime.now().toString(),
       senderId: myId,
@@ -190,10 +186,10 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     });
     _scrollToBottom();
 
-    // ابعت عبر Socket (real-time)
-    // ابعت عبر Socket (real-time) للطرف التاني بس
+    // Send via socket (real-time)
+    // Send via socket (real-time) to the other side only
 
-    // ابعت عبر HTTP للحفظ بس - من غير ما تضيف الرسالة تاني
+    // Send via HTTP for saving only - without adding the message again
     try {
       final token = UserProfileStore.instance.authToken;
       await ChatApi.sendMessage(widget.conversation.id, text, token);

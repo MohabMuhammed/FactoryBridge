@@ -89,8 +89,8 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
   // ── Filter state ──────────────────────────────────────────────
   String? _selectedCategory;
 
-  // بيفلتر الـ recommended بناءً على الـ category المختارة
-  // productCategories ممكن يكون "Fabric Materials, Tools" فبنستخدم contains
+  // Filters recommended items based on the selected category
+  // productCategories can be "Fabric Materials, Tools" so use contains
   List<FactoryListingModel> get _filteredRecommended {
     if (_selectedCategory == null) return _recommendedFactories;
     return _recommendedFactories
@@ -307,7 +307,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
         final List<dynamic> data = jsonDecode(response.body);
         final all = data.map((e) => FactoryListingModel.fromJson(e)).toList();
 
-        // ✅ لو في category filter محدد، فلتر النتايج بيه
+        // ✅ If a category filter is selected, filter results by it
         final filtered = _selectedCategory == null
             ? all
             : all
@@ -384,7 +384,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                     ),
                   ),
                   const Spacer(),
-                  // زر Clear All لو في category متفلترة
+                  // Clear All button when a category is filtered
                   if (_selectedCategory != null)
                     GestureDetector(
                       onTap: () {
@@ -429,7 +429,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                     final isSelected = _selectedCategory == kCategoryNames[i];
                     return GestureDetector(
                       onTap: () {
-                        // لو نفس الـ category اتضغطت تاني → clear
+                        // If the same category is tapped again → clear
                         final newVal = isSelected ? null : kCategoryNames[i];
                         setModalState(() {});
                         setState(() => _selectedCategory = newVal);
@@ -526,7 +526,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                               const SizedBox(height: 20),
                               _buildCategoriesSection(),
                               const SizedBox(height: 20),
-                              // ── Section header يتغير لو في filter ──
+                              // ── Section header changes if there is a filter ──
                               _buildSectionHeader(
                                 _selectedCategory != null
                                     ? 'Recommend For You  ·  $_selectedCategory'
@@ -536,7 +536,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                               _buildHorizontalCardsOrState(
                                 isLoading: _isLoadingRecommended,
                                 error: _recommendedError,
-                                // ← الفلترة هنا
+                                // ← Filtering happens here
                                 list: _filteredRecommended,
                                 onRetry: _fetchRecommended,
                                 emptyMessage: _selectedCategory != null
@@ -553,7 +553,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                               _buildHorizontalCardsOrState(
                                 isLoading: _isLoadingTopDeals,
                                 error: _topDealsError,
-                                // ← الفلترة هنا
+                                // ← Filtering happens here
                                 list: _filteredTopDeals,
                                 onRetry: _fetchTopDeals,
                                 emptyMessage: _selectedCategory != null
@@ -581,7 +581,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
     );
   }
 
-  // ── Active filter chip تحت الـ search bar ────────────────────
+  // ── Active filter chip under the search bar ────────────────────
   Widget _buildActiveFilterChip() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -749,7 +749,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                         color: Colors.black87,
                       ),
                     ),
-                    // ✅ يوضح للـ user إن الـ search محصور في category معينة
+                    // ✅ Shows the user that the search is limited to a specific category
                     if (_selectedCategory != null)
                       Text(
                         'in "$_selectedCategory"',
@@ -954,7 +954,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
             ),
           ),
           const SizedBox(width: 12),
-          // ── Filter button مع active indicator ────────────────
+          // ── Filter button with active indicator ────────────────
           Stack(
             clipBehavior: Clip.none,
             children: [
@@ -962,7 +962,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                 width: 50,
                 height: 50,
                 decoration: BoxDecoration(
-                  // لون أغمق شوية لما في filter active
+                  // A slightly darker color when a filter is active
                   color: _selectedCategory != null
                       ? AppColors.primaryBlue.withValues(alpha: 0.75)
                       : AppColors.primaryBlue,
@@ -980,7 +980,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                   onPressed: _openFilterSheet,
                 ),
               ),
-              // Dot indicator برتقالي لما في category متفلترة
+              // Orange dot indicator when a category is filtered
               if (_selectedCategory != null)
                 Positioned(
                   right: 1,
@@ -1123,7 +1123,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
           final cat = items[i];
           final isActive = _selectedCategory == cat.name;
           return GestureDetector(
-            // الـ category icons في الهوم لسه بيروحوا لـ CategoryResultsScreen
+            // The category icons in the home still navigate to CategoryResultsScreen
             onTap: () => Navigator.pushNamed(
               context,
               CategoryResultsScreen.routeName,
@@ -1160,7 +1160,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                           ),
                         ),
                       ),
-                      // highlight لو هي الـ category المتفلترة
+                      // highlight if this is the filtered category
                       if (isActive)
                         Positioned.fill(
                           child: ClipRRect(

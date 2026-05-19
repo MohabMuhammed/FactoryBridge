@@ -17,11 +17,11 @@ double _parseFactoryRating(Map<String, dynamic> json) {
 class FactoryListingModel {
   final String id;
   final String factoryName;
-  final String logo; // ✅ ضيفي السطر ده
+  final String logo; // ✅ add this line
   final String description;
   final String location;
   final String productCategories;
-  final String imageUrl; // أول صورة من الـ media array
+  final String imageUrl; // first image from the media array
   final double rating;
   final bool isBestSeller;
   final bool isTopDeal;
@@ -29,7 +29,7 @@ class FactoryListingModel {
   final String certifications;
   final String machinery;
   final List<String> mediaUrls;
-  final String userId; // ← أضيف ده
+  final String userId; // ← add this
 
   FactoryListingModel({
     required this.id,
@@ -49,9 +49,9 @@ class FactoryListingModel {
     this.mediaUrls = const [],
   });
 
-  // ✅ بيتحول من JSON الجاي من الـ Backend
+  // ✅ Converted from JSON returned by the backend
   factory FactoryListingModel.fromJson(Map<String, dynamic> json) {
-    // جيب أول صورة من الـ media array لو موجودة
+    // Get the first image from the media array if present
     final media = json['media'];
     String imageUrl = '';
     List<String> mediaUrls = [];
@@ -64,9 +64,11 @@ class FactoryListingModel {
 
     return FactoryListingModel(
       id: json['_id']?.toString() ?? '',
-      userId: json['userId']?.toString() ?? '', // ← أضيف ده
+      userId: json['userId']?.toString() ?? '', // ← add this
       factoryName: json['factoryName'] ?? '',
-      logo: json['logo'] as String? ?? '', // ✅ يقرأ حقل الـ logo من الـ JSON
+      logo:
+          json['logo'] as String? ??
+          '', // ✅ reads the 'logo' field from the JSON
       description: json['description'] ?? '',
       location: json['location'] ?? '',
       productCategories: json['productCategories'] ?? '',

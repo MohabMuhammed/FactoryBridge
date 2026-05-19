@@ -6,7 +6,7 @@ import 'chat_screen.dart';
 import 'api/api_config.dart';
 import 'profile_data_store.dart';
 
-// ⬇️ الجديد: ربط مع المقالات المحلية
+// ⬇️ New: link with local articles
 import 'help_data.dart' as help_data;
 import 'articles_list_screen.dart';
 
@@ -142,9 +142,9 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
     }
   }
 
-  // ── 🆕 فتح المقالات الخاصة بالـ category ──
+  // ── 🆕 Open articles for the category ──
   void _openArticles(String categoryTitle) {
-    // دور على الـ category في المقالات المحلية بالعنوان
+    // Find the category in local articles by title
     help_data.HelpCategory? matching;
     for (final cat in help_data.kHelpCategories) {
       if (cat.title.toLowerCase().trim() ==
@@ -416,7 +416,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                             ),
                           )
                         else if (_categories.isEmpty) ...[
-                          // Fallback لو الـ backend مش رادّ — أخدت العناوين من kHelpCategories
+                          // Fallback if the backend doesn't respond — using titles from kHelpCategories
                           _buildHelpTopicCard(
                             title: 'Getting started',
                             subtitle: 'Learn the basics of using FactoryBridge',
@@ -580,7 +580,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
     required IconData icon,
     required String articleCount,
   }) {
-    // ⬇️ الجديد: لف الكارت كله بـ GestureDetector عشان يبقى قابل للضغط
+    // ⬇️ New: wrap the entire card with a GestureDetector to make it tappable
     return GestureDetector(
       onTap: () => _openArticles(title),
       child: Container(

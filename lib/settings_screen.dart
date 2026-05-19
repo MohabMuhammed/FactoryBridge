@@ -208,13 +208,15 @@ class SettingsScreen extends StatelessWidget {
                         context,
                         label: 'About Us',
                         iconPath: 'assets/AboutIcon.png',
-                       onTap: () {
-                       Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                        builder: (context) => const AboutFactoryBridgePage(),
-                       ),
-                       ); },
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  const AboutFactoryBridgePage(),
+                            ),
+                          );
+                        },
                         topPadding: 20,
                       ),
                       _buildMenuItemInBox(
@@ -343,7 +345,7 @@ class SettingsScreen extends StatelessWidget {
             ),
             onPressed: () async {
               Navigator.pop(ctx);
-              // ✅ مسح الـ session عند الـ logout
+              // ✅ Clear the session on logout
               await UserProfileStore.instance.clearSession();
               if (context.mounted) {
                 Navigator.pushNamedAndRemoveUntil(

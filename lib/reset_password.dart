@@ -80,7 +80,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // استقبال البيانات المرسلة من شاشة ForgotPassword
+    // Receive data sent from the ForgotPassword screen
     final Map<String, dynamic> args =
         ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>;
     final String email = args['email'] ?? "";
@@ -123,10 +123,11 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
               ),
               const SizedBox(height: 40),
 
-              // التعديل هنا: إضافة الـ hint الناقص
+              // Edit: add the missing hint
               FocusedInputField(
                 label: 'New Password',
-                hint: 'Enter your new password', // الباراميتر الذي سبب الخطأ
+                hint:
+                    'Enter your new password', // the parameter that caused the error
                 controller: _newPasswordController,
                 obscureText: !_showNewPassword,
                 showToggle: true,
@@ -140,10 +141,11 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
               const SizedBox(height: 16),
 
-              // التعديل هنا: إضافة الـ hint الناقص
+              // Edit: add the missing hint
               FocusedInputField(
                 label: 'Confirm New Password',
-                hint: 'Re-type your password', // الباراميتر الذي سبب الخطأ
+                hint:
+                    'Re-type your password', // the parameter that caused the error
                 controller: _confirmPasswordController,
                 obscureText: !_showConfirmPassword,
                 showToggle: true,

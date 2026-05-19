@@ -40,7 +40,7 @@ class ArticleDetailScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // العنوان
+              // Title
               Text(
                 article.title,
                 style: const TextStyle(
@@ -53,7 +53,7 @@ class ArticleDetailScreen extends StatelessWidget {
               ),
               const SizedBox(height: 10),
 
-              // ملخص بسيط
+              // Short summary
               Text(
                 article.summary,
                 style: const TextStyle(
@@ -68,7 +68,7 @@ class ArticleDetailScreen extends StatelessWidget {
               const Divider(height: 1),
               const SizedBox(height: 22),
 
-              // المحتوى - فقرات
+              // Content - paragraphs
               ...article.content.split('\n\n').map((paragraph) {
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 16),
@@ -86,7 +86,7 @@ class ArticleDetailScreen extends StatelessWidget {
 
               const SizedBox(height: 16),
 
-              // كرت "هل ساعدك المقال؟"
+              // 'Was this article helpful?' card
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(18),

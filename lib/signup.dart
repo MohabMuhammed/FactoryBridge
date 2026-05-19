@@ -44,17 +44,17 @@ class _SignupScreenState extends State<SignupScreen> {
         url,
         headers: {"Content-Type": "application/json"},
         body: jsonEncode({
-          "UserName": _usernameController.text.trim(), // حرف U كبير
-          "Email": _emailController.text.trim(), // حرف E كبير
-          "Password": _passwordController.text.trim(), // حرف P كبير
+          "UserName": _usernameController.text.trim(), // Capital U
+          "Email": _emailController.text.trim(), // Capital E
+          "Password": _passwordController.text.trim(), // Capital P
           "ConfirmPassword": _confirmPasswordController.text
-              .trim(), // لازم يتبعت للباك إند
-          "Role": widget.selectedUserType, // حرف R كبير
+              .trim(), // Must be sent to the backend
+          "Role": widget.selectedUserType, // Capital R
         }),
       );
 
       if (!mounted) return;
-      Navigator.pop(context); // إخفاء الـ Loading
+      Navigator.pop(context); // Hide the loading
 
       final data = jsonDecode(response.body);
 
@@ -101,7 +101,7 @@ class _SignupScreenState extends State<SignupScreen> {
           }
         });
       } else {
-        // هنا هيظهرلك السبب لو لسه في مشكلة (زي "Invalid role")
+        // This will show the reason if there's still an issue (e.g., "Invalid role")
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(data["message"] ?? "Signup failed")),
         );
@@ -305,7 +305,7 @@ class _SignupScreenState extends State<SignupScreen> {
                                 ),
                                 onPressed: () {
                                   if (_formKey.currentState!.validate()) {
-                                    signupUser(); // نداء الفنكشن المعدلة
+                                    signupUser(); // call the updated function
                                   }
                                 },
                                 child: const Text(
