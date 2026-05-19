@@ -34,7 +34,6 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   int _initialUnreadCount = 0;
 
   late io.Socket _socket;
-  bool _socketConnected = false;
 
   @override
   void initState() {
@@ -67,14 +66,12 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
     _socket.onConnect((_) {
       if (_isDisposed || !mounted) return;
-      setState(() => _socketConnected = true);
       // انضم لـ room بالـ userId بتاعك
       _socket.emit('join_room', myId);
     });
 
     _socket.onDisconnect((_) {
       if (_isDisposed || !mounted) return;
-      setState(() => _socketConnected = false);
     });
 
     // استقبال رسالة جديدة
@@ -147,16 +144,15 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       _scrollToBottom();
 
       if (_hasUnreadMessages) {
-        final ok = await ChatApi.markConversationAsRead(
+        await ChatApi.markConversationAsRead(
           widget.conversation.id,
           token,
         );
         _hasUnreadMessages = false;
-        // trigger shared notifier refresh so navbars/listeners update immediately
-// مش بنسأل السيرفر - بنطرح الرقم مباشرة
-final current = ChatUnreadNotifier.instance.count.value;
-ChatUnreadNotifier.instance.count.value = 
-    (current - _initialUnreadCount).clamp(0, current);     }
+        final current = ChatUnreadNotifier.instance.count.value;
+        ChatUnreadNotifier.instance.count.value =
+            (current - _initialUnreadCount).clamp(0, current);
+      }
     } catch (e) {
       if (!mounted) return;
       final is404 = e.toString().contains('404');
@@ -176,8 +172,6 @@ ChatUnreadNotifier.instance.count.value =
     if (text.isEmpty || _isSending) return;
 
     final myId = UserProfileStore.instance.userId ?? '';
-    final parts = widget.conversation.id.split('_');
-    final receiverId = parts.firstWhere((p) => p != myId, orElse: () => '');
 
     // أضف الرسالة محلياً فوراً
     final localMsg = ChatMessageModel(

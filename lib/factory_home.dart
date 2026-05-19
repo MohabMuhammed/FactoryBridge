@@ -39,7 +39,6 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
   int _capacityPercent = 0;
   int _totalCapacityUnits = 0;
   int _availableUnits = 0;
-  bool _isDashboardLoading = true;
 
   List<FactoryProductOption> _factoryProducts = [];
 

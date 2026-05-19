@@ -9,7 +9,11 @@ class NotificationModel {
   final String message;
   final DateTime createdAt;
   final bool isRead;
-final String? type; // 'order' | 'message' | 'system' | 'review'
+  final String? type; // 'order' | 'message' | 'system' | 'review'
+  final String? factoryId;
+  final String? factoryName;
+  final String? brandId;
+  final String? brandName;
   final Map<String, dynamic>? data; // Additional data for actions
 
   NotificationModel({
@@ -19,10 +23,18 @@ final String? type; // 'order' | 'message' | 'system' | 'review'
     required this.createdAt,
     required this.isRead,
     this.type,
+    this.factoryId,
+    this.factoryName,
+    this.brandId,
+    this.brandName,
     this.data,
   });
 
   factory NotificationModel.fromJson(Map<String, dynamic> json) {
+    final data = json['data'] is Map<String, dynamic>
+        ? json['data'] as Map<String, dynamic>
+        : null;
+
     return NotificationModel(
       id: json['id'] as String,
       title: json['title'] as String,
@@ -30,7 +42,12 @@ final String? type; // 'order' | 'message' | 'system' | 'review'
       createdAt: DateTime.parse(json['createdAt'] as String),
       isRead: json['isRead'] as bool? ?? false,
       type: json['type'] as String?,
-      data: json['data'] as Map<String, dynamic>?,
+      factoryId: json['factoryId'] as String? ?? data?['factoryId'] as String?,
+      factoryName:
+          json['factoryName'] as String? ?? data?['factoryName'] as String?,
+      brandId: json['brandId'] as String? ?? data?['brandId'] as String?,
+      brandName: json['brandName'] as String? ?? data?['brandName'] as String?,
+      data: data,
     );
   }
 
@@ -42,6 +59,10 @@ final String? type; // 'order' | 'message' | 'system' | 'review'
       'createdAt': createdAt.toIso8601String(),
       'isRead': isRead,
       'type': type,
+      'factoryId': factoryId,
+      'factoryName': factoryName,
+      'brandId': brandId,
+      'brandName': brandName,
       'data': data,
     };
   }

@@ -404,6 +404,29 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     ),
                     const SizedBox(height: 4),
 
+                    if (notification.factoryName != null ||
+                        notification.brandName != null) ...[
+                      if (notification.factoryName != null)
+                        Text(
+                          'Factory: ${notification.factoryName}',
+                          style: TextStyle(
+                            color: Colors.grey[500],
+                            fontSize: 12,
+                            fontFamily: 'Crimson',
+                          ),
+                        ),
+                      if (notification.brandName != null)
+                        Text(
+                          'Brand: ${notification.brandName}',
+                          style: TextStyle(
+                            color: Colors.grey[500],
+                            fontSize: 12,
+                            fontFamily: 'Crimson',
+                          ),
+                        ),
+                      const SizedBox(height: 6),
+                    ],
+
                     // Message
                     Text(
                       notification.message,
