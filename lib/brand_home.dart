@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:shimmer/shimmer.dart';
 import 'constants/colors.dart';
 import 'favorites_manager.dart';
 import 'models/factory_listing_model.dart';
@@ -168,6 +169,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
               data.map((e) => FactoryListingModel.fromJson(e)).toList();
           _isLoadingRecommended = false;
         });
+        if (mounted) _prefetchFactoryImages(_recommendedFactories);
       } else {
         setState(() {
           _recommendedError = 'Failed to load recommended factories.';
@@ -201,6 +203,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
               data.map((e) => FactoryListingModel.fromJson(e)).toList();
           _isLoadingTopDeals = false;
         });
+        if (mounted) _prefetchFactoryImages(_topDeals);
       } else {
         setState(() {
           _topDealsError = 'Failed to load top deals.';
@@ -218,6 +221,23 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
 
   Future<void> _refreshBrandHomeData() async {
     await Future.wait([_fetchRecommended(), _fetchTopDeals()]);
+  }
+
+  Future<void> _prefetchFactoryImages(List<FactoryListingModel> items) async {
+    // Prefetch a small number of images to improve perceived load time.
+    if (!mounted) return;
+    final urls = items
+        .where((e) => e.imageUrl.isNotEmpty && e.imageUrl.startsWith('http'))
+        .map((e) => e.imageUrl)
+        .take(6)
+        .toList();
+    for (final url in urls) {
+      try {
+        await precacheImage(NetworkImage(url), context);
+      } catch (_) {
+        // ignore failures
+      }
+    }
   }
 
   static const _categories = [
@@ -288,6 +308,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
           _isLoadingSearch = false;
           _searchError = '';
         });
+        if (mounted) _prefetchFactoryImages(_searchResults);
       } else {
         setState(() {
           _searchError = 'Search failed. Please try again.';
@@ -1137,16 +1158,31 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                         child: const Icon(Icons.image,
                             color: Colors.white54, size: 40))
                     : item.imageUrl.startsWith('http')
-                        ? Image.network(item.imageUrl,
+                        ? Image.network(
+                            item.imageUrl,
                             height: 145,
                             width: double.infinity,
                             fit: BoxFit.cover,
+                            loadingBuilder: (context, child, loadingProgress) {
+                              if (loadingProgress == null) return child;
+                              return Shimmer.fromColors(
+                                baseColor: const Color(0xFFE7E3DC),
+                                highlightColor: const Color(0xFFF5F2EC),
+                                child: Container(
+                                  height: 145,
+                                  width: double.infinity,
+                                  color: const Color(0xFFD4C4B0),
+                                ),
+                              );
+                            },
                             errorBuilder: (_, __, ___) => Container(
                                 height: 145,
                                 color: const Color(0xFFD4C4B0),
                                 child: const Icon(Icons.image,
-                                    color: Colors.white54, size: 40)))
-                        : Image.asset(item.imageUrl,
+                                    color: Colors.white54, size: 40)),
+                          )
+                        : Image.asset(
+                            item.imageUrl,
                             height: 145,
                             width: double.infinity,
                             fit: BoxFit.cover,

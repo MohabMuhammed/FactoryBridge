@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shimmer/shimmer.dart';
 import 'constants/colors.dart';
 import 'favorites_manager.dart';
 import 'models/factory_listing_model.dart';
@@ -27,6 +28,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
   FactoryDetailModel? _details;
   List<ReviewModel> _reviews = [];
   List<FactoryProductOption> _factoryProducts = [];
+  bool _isLoadingDetails = true;
   bool _isLoadingReviews = true;
   bool _isLoadingProducts = true;
   double _averageRating = 0.0;
@@ -43,30 +45,36 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
 
   Future<void> _loadData() async {
     await FavoritesManager.instance.loadFavorites();
+    final token = UserProfileStore.instance.authToken;
+
+    final detailsFuture = FactoryApi.fetchFactoryDetails(
+      widget.factory.id,
+      token,
+    );
+    final productsFuture = FactoryProductApi.fetchFactoryProducts(
+      widget.factory.id,
+      token,
+    );
+    final reviewsFuture = FactoryApi.fetchFactoryReviews(
+      widget.factory.id,
+      token,
+    );
 
     try {
-      final token = UserProfileStore.instance.authToken;
-      final details = await FactoryApi.fetchFactoryDetails(
-        widget.factory.id,
-        token,
-      );
+      final details = await detailsFuture;
       if (mounted) {
         setState(() {
           _details = details;
-          // ✅ جيب الـ media URLs من الـ details
           _mediaUrls = details?.mediaUrls ?? [];
+          _isLoadingDetails = false;
         });
       }
     } catch (e) {
-      print('Error loading details: $e');
+      if (mounted) setState(() => _isLoadingDetails = false);
     }
 
     try {
-      final token = UserProfileStore.instance.authToken;
-      final products = await FactoryProductApi.fetchFactoryProducts(
-        widget.factory.id,
-        token,
-      );
+      final products = await productsFuture;
       if (mounted) {
         setState(() {
           _factoryProducts = products;
@@ -74,16 +82,11 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
         });
       }
     } catch (e) {
-      print('Error loading products: $e');
       if (mounted) setState(() => _isLoadingProducts = false);
     }
 
     try {
-      final token = UserProfileStore.instance.authToken;
-      final reviews = await FactoryApi.fetchFactoryReviews(
-        widget.factory.id,
-        token,
-      );
+      final reviews = await reviewsFuture;
       if (mounted) {
         double avgRating = 0.0;
         if (reviews.isNotEmpty) {
@@ -1067,26 +1070,82 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ── About factory ──────────────────────────────────────────────────
-          const Text(
-            'About factory',
-            style: TextStyle(
-              fontFamily: 'Crimson',
-              fontWeight: FontWeight.w700,
-              fontSize: 18,
+          if (_isLoadingDetails) ...[
+            Shimmer.fromColors(
+              baseColor: const Color(0xFFE7E3DC),
+              highlightColor: const Color(0xFFF5F2EC),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: AppColors.lightBlue.withAlpha(100),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      height: 18,
+                      width: 140,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withAlpha(180),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      height: 14,
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withAlpha(150),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      height: 14,
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withAlpha(150),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Container(
+                      height: 16,
+                      width: 80,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withAlpha(150),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            _details?.description ?? widget.factory.description,
-            style: const TextStyle(
-              fontFamily: 'Crimson',
-              fontSize: 14,
-              height: 1.6,
-              color: Colors.black87,
+            const SizedBox(height: 20),
+          ] else ...[
+            // ── About factory ──────────────────────────────────────────────────
+            const Text(
+              'About factory',
+              style: TextStyle(
+                fontFamily: 'Crimson',
+                fontWeight: FontWeight.w700,
+                fontSize: 18,
+              ),
             ),
-          ),
-          const SizedBox(height: 20),
+            const SizedBox(height: 12),
+            Text(
+              _details?.description ?? widget.factory.description,
+              style: const TextStyle(
+                fontFamily: 'Crimson',
+                fontSize: 14,
+                height: 1.6,
+                color: Colors.black87,
+              ),
+            ),
+            const SizedBox(height: 20),
+          ],
 
           // ✅ ── Factory Photos / Videos ─────────────────────────────────────
           if (_mediaUrls.isNotEmpty) ...[
@@ -1123,7 +1182,19 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
           const SizedBox(height: 20),
 
           // ── Available Products ─────────────────────────────────────────────
-          if (_factoryProducts.isNotEmpty) ...[
+          if (_isLoadingProducts) ...[
+            const Text(
+              'Available products',
+              style: TextStyle(
+                fontFamily: 'Crimson',
+                fontWeight: FontWeight.w700,
+                fontSize: 16,
+              ),
+            ),
+            const SizedBox(height: 12),
+            _buildLoadingProductPlaceholder(),
+            const SizedBox(height: 20),
+          ] else if (_factoryProducts.isNotEmpty) ...[
             const Text(
               'Available products',
               style: TextStyle(
@@ -1429,6 +1500,58 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
     );
   }
 
+  Widget _buildLoadingProductPlaceholder() {
+    return Shimmer.fromColors(
+      baseColor: const Color(0xFFE7E3DC),
+      highlightColor: const Color(0xFFF5F2EC),
+      child: Column(
+        children: List.generate(
+          2,
+          (_) => Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: AppColors.lightBlue.withAlpha(70),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  height: 18,
+                  width: 180,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withAlpha(150),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  height: 14,
+                  width: 120,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withAlpha(120),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  height: 30,
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withAlpha(100),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   IconData _getIconForCapability(String capability) {
     final lower = capability.toLowerCase();
     if (lower.contains('production') || lower.contains('manufacturing')) {
@@ -1445,7 +1568,10 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
 
   bool _canDeleteReview(ReviewModel review) {
     final myId = UserProfileStore.instance.userId;
-    return myId != null && myId.isNotEmpty && review.userId.isNotEmpty && review.userId == myId;
+    return myId != null &&
+        myId.isNotEmpty &&
+        review.userId.isNotEmpty &&
+        review.userId == myId;
   }
 
   Future<void> _deleteReview(String reviewId) async {
@@ -1648,11 +1774,13 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                                     ),
                                     actions: [
                                       TextButton(
-                                        onPressed: () => Navigator.pop(context, false),
+                                        onPressed: () =>
+                                            Navigator.pop(context, false),
                                         child: const Text('Cancel'),
                                       ),
                                       TextButton(
-                                        onPressed: () => Navigator.pop(context, true),
+                                        onPressed: () =>
+                                            Navigator.pop(context, true),
                                         child: const Text('Delete'),
                                       ),
                                     ],
