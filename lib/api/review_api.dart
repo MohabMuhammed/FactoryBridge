@@ -32,6 +32,25 @@ class ReviewApi {
     }
   }
 
+  // Delete an existing review
+  static Future<void> deleteReview({
+    required String reviewId,
+    required String token,
+  }) async {
+    final url = apiUri('reviews/$reviewId');
+    final response = await http.delete(
+      url,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+    );
+
+    if (response.statusCode != 200 && response.statusCode != 204) {
+      throw Exception('Failed to delete review: ${response.statusCode}');
+    }
+  }
+
   // Fetch all reviews for a specific factory
   static Future<List<ReviewModel>> fetchFactoryReviews(
     String factoryId,

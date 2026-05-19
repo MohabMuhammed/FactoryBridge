@@ -1443,6 +1443,36 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
     return Icons.check_circle;
   }
 
+  bool _canDeleteReview(ReviewModel review) {
+    final myId = UserProfileStore.instance.userId;
+    return myId != null && myId.isNotEmpty && review.userId.isNotEmpty && review.userId == myId;
+  }
+
+  Future<void> _deleteReview(String reviewId) async {
+    final token = UserProfileStore.instance.authToken ?? '';
+    try {
+      await ReviewApi.deleteReview(reviewId: reviewId, token: token);
+      await _loadData();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Review deleted successfully'),
+            backgroundColor: AppColors.primaryBlue,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to delete review: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
   Widget _buildReviewsTab() {
     if (_isLoadingReviews) {
       return const Center(
@@ -1586,15 +1616,53 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                     children: [
                       Row(
                         children: [
-                          Text(
-                            review.userName,
-                            style: const TextStyle(
-                              fontFamily: 'Crimson',
-                              fontWeight: FontWeight.w700,
-                              fontSize: 15,
+                          Expanded(
+                            child: Text(
+                              review.userName,
+                              style: const TextStyle(
+                                fontFamily: 'Crimson',
+                                fontWeight: FontWeight.w700,
+                                fontSize: 15,
+                              ),
                             ),
                           ),
-                          const Spacer(),
+                          if (_canDeleteReview(review))
+                            IconButton(
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: 36,
+                                minHeight: 36,
+                              ),
+                              icon: const Icon(
+                                Icons.delete_outline,
+                                color: Colors.redAccent,
+                                size: 20,
+                              ),
+                              onPressed: () async {
+                                final confirmed = await showDialog<bool>(
+                                  context: context,
+                                  builder: (context) => AlertDialog(
+                                    title: const Text('Delete review'),
+                                    content: const Text(
+                                      'Are you sure you want to delete this review? This cannot be undone.',
+                                    ),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () => Navigator.pop(context, false),
+                                        child: const Text('Cancel'),
+                                      ),
+                                      TextButton(
+                                        onPressed: () => Navigator.pop(context, true),
+                                        child: const Text('Delete'),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                                if (confirmed == true) {
+                                  await _deleteReview(review.id);
+                                }
+                              },
+                            ),
                           Text(
                             review.rating.toStringAsFixed(1),
                             style: const TextStyle(
