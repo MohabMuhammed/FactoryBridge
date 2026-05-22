@@ -928,7 +928,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                           Text('View', style: TextStyle(color: AppColors.beige, fontFamily: 'Crimson',
                               fontWeight: FontWeight.w700, fontSize: 15)),
                           SizedBox(width: 4),
-                          Icon(Icons.arrow_forward, size: 14, color: Colors.white),
+                         Icon(Icons.arrow_forward, size: 14, color: AppColors.beige),
                         ]))),
                 ],
               ),
