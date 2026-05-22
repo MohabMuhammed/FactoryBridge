@@ -1,22 +1,33 @@
 import 'package:flutter/material.dart';
 
-/// App color constants
-///
 class AppColors {
-  AppColors._(); // Private constructor to prevent instantiation
+  AppColors._();
 
-  static const Color primaryBlue = Color.fromARGB(255, 91, 125, 168);
-  static const Color lightBlue = Color.fromARGB(255, 200, 217, 230);
-  static const Color buttonBlue = Color(0xFF5C82B5);
+  // MAIN
+  static const Color primaryBlue = Color(0xFF0D2240);
+  static const Color navyBlue = Color(0xFF081B36);
+  static const Color beige = Color(0xFFE8D8C4);
+
+  // BACKGROUNDS
+  static const Color lightBlue = Color(0xFFF5EFE8);
+  static const Color softCream = Color(0xFFF8F4EF);
+  static const Color lightBackground = Color(0xFFF5EFE8);
+
+  // BUTTONS
+  static const Color buttonBlue = primaryBlue;
+
+  // ICONS & TEXT
+  static const Color iconBlue = beige;
+  static const Color linkBlue = primaryBlue;
+  static const Color labelGray = Color(0xFF8A8A8A);
+
+  // BORDERS
+  static const Color borderGray = Color(0xFFE4DED7);
+
+  // STATUS
   static const Color alertRed = Color(0xFFD32F2F);
-  static const Color linkBlue = Color(0xFF4B6C92);
-  static const Color iconBlue = Color.fromARGB(255, 58, 81, 108);
 
-  static const Color labelGray = Color(0xFF6E7D95);
-  static const Color borderGray = Color(0xFFCCCCCC);
-  static const Color softCream = Color.fromARGB(178, 245, 239, 235);
-  static const Color lightBackground = Color(0xFFF0F6FB);
-
+  // EFFECTS
   static const Color darkOverlay = Color.fromARGB(22, 0, 0, 0);
-  static const Color cardShadow = Color.fromARGB(41, 0, 0, 0);
+  static const Color cardShadow = Color.fromARGB(30, 0, 0, 0);
 }
