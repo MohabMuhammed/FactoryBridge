@@ -50,8 +50,8 @@ class _NotificationBellWidgetState extends State<NotificationBellWidget> {
   },
   child: const Icon(
     Icons.notifications_none,
-    size: 26,
-color: AppColors.beige,
+    size: 22,
+    color: AppColors.beige,
   ),
 ),
         if (_unreadCount > 0)

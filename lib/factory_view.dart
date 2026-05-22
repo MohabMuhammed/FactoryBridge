@@ -34,7 +34,6 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
   double _averageRating = 0.0;
   int _totalReviews = 0;
 
-  // ✅ Factory images/videos from backend
   List<String> _mediaUrls = [];
 
   @override
@@ -299,7 +298,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                   child: const Text(
                     'Send Request',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: AppColors.beige,
                       fontFamily: 'Crimson',
                       fontWeight: FontWeight.w700,
                       fontSize: 16,
@@ -535,7 +534,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                   child: const Text(
                     'Place Order',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: AppColors.beige,
                       fontFamily: 'Crimson',
                       fontWeight: FontWeight.w700,
                       fontSize: 16,
@@ -694,7 +693,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                   child: const Text(
                     'Submit',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: AppColors.beige,
                       fontFamily: 'Crimson',
                       fontWeight: FontWeight.w700,
                       fontSize: 16,
@@ -743,7 +742,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
               child: Container(
                 width: double.infinity,
                 decoration: const BoxDecoration(
-                  color: Colors.white,
+                  color: Color(0xFFF5F0E8),
                   borderRadius: BorderRadius.only(
                     topLeft: Radius.circular(30),
                     topRight: Radius.circular(30),
@@ -819,9 +818,16 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                 _details?.name ?? widget.factory.factoryName,
                 style: const TextStyle(
                   fontFamily: 'Crimson',
-                  color: Colors.white,
+                  color: AppColors.beige,
                   fontWeight: FontWeight.w800,
                   fontSize: 28,
+                  shadows: [
+                    Shadow(
+                      color: Colors.black54,
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 8),
@@ -831,8 +837,11 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontFamily: 'Crimson',
-                  color: Colors.white70,
+                  color: AppColors.beige,
                   fontSize: 14,
+                  shadows: [
+                    Shadow(color: Colors.black54, blurRadius: 6),
+                  ],
                 ),
               ),
               const SizedBox(height: 12),
@@ -857,7 +866,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                                   widget.factory.rating)
                               .toStringAsFixed(1),
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: AppColors.beige,
                             fontWeight: FontWeight.w700,
                             fontSize: 13,
                           ),
@@ -884,7 +893,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                     child: const Text(
                       'Verified Supplier',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: AppColors.beige,
                         fontSize: 12,
                         fontFamily: 'Crimson',
                       ),
@@ -997,12 +1006,12 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: 18, color: Colors.white),
+          Icon(icon, size: 18, color: AppColors.beige),
           const SizedBox(width: 8),
           Text(
             label,
             style: const TextStyle(
-              color: Colors.white,
+              color: AppColors.beige,
               fontSize: 13,
               fontFamily: 'Crimson',
               fontWeight: FontWeight.w700,
@@ -1013,16 +1022,17 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
     );
   }
 
+  // ── التعديل هنا: container = navy blue، bubble = beige ──────────────────────
   Widget _buildTabSwitcher() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Container(
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: AppColors.lightBackground,
+          color: AppColors.primaryBlue, // ← navy blue
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: AppColors.borderGray.withValues(alpha: 0.3),
+            color: AppColors.primaryBlue.withValues(alpha: 0.8),
           ),
         ),
         child: Row(
@@ -1041,7 +1051,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
           height: 50,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: isActive ? Colors.white : Colors.transparent,
+            color: isActive ? AppColors.beige : Colors.transparent, // ← bubble beige
             borderRadius: BorderRadius.circular(14),
           ),
           child: Text(
@@ -1050,7 +1060,9 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
               fontFamily: 'Crimson',
               fontWeight: FontWeight.w700,
               fontSize: 15,
-              color: isActive ? Colors.black87 : AppColors.labelGray,
+              color: isActive
+                  ? AppColors.primaryBlue // ← نص active: navy على beige
+                  : AppColors.beige,      // ← نص inactive: beige على navy
             ),
           ),
         ),
@@ -1125,13 +1137,13 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
             ),
             const SizedBox(height: 20),
           ] else ...[
-            // ── About factory ──────────────────────────────────────────────────
             const Text(
               'About factory',
               style: TextStyle(
                 fontFamily: 'Crimson',
                 fontWeight: FontWeight.w700,
                 fontSize: 18,
+                color: AppColors.primaryBlue,
               ),
             ),
             const SizedBox(height: 12),
@@ -1147,7 +1159,6 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
             const SizedBox(height: 20),
           ],
 
-          // ✅ ── Factory Photos / Videos ─────────────────────────────────────
           if (_mediaUrls.isNotEmpty) ...[
             const Text(
               'Factory Photos & Videos',
@@ -1155,6 +1166,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                 fontFamily: 'Crimson',
                 fontWeight: FontWeight.w700,
                 fontSize: 16,
+                color: AppColors.primaryBlue,
               ),
             ),
             const SizedBox(height: 12),
@@ -1162,13 +1174,13 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
             const SizedBox(height: 20),
           ],
 
-          // ── Capabilities ───────────────────────────────────────────────────
           const Text(
             'Capabilities',
             style: TextStyle(
               fontFamily: 'Crimson',
               fontWeight: FontWeight.w700,
               fontSize: 16,
+              color: AppColors.primaryBlue,
             ),
           ),
           const SizedBox(height: 12),
@@ -1181,7 +1193,6 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
           ),
           const SizedBox(height: 20),
 
-          // ── Available Products ─────────────────────────────────────────────
           if (_isLoadingProducts) ...[
             const Text(
               'Available products',
@@ -1189,6 +1200,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                 fontFamily: 'Crimson',
                 fontWeight: FontWeight.w700,
                 fontSize: 16,
+                color: AppColors.primaryBlue,
               ),
             ),
             const SizedBox(height: 12),
@@ -1201,6 +1213,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                 fontFamily: 'Crimson',
                 fontWeight: FontWeight.w700,
                 fontSize: 16,
+                color: AppColors.primaryBlue,
               ),
             ),
             const SizedBox(height: 12),
@@ -1212,13 +1225,13 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
             const SizedBox(height: 20),
           ],
 
-          // ── Factory Details ────────────────────────────────────────────────
           const Text(
             'Factory details',
             style: TextStyle(
               fontFamily: 'Crimson',
               fontWeight: FontWeight.w700,
               fontSize: 16,
+              color: AppColors.primaryBlue,
             ),
           ),
           const SizedBox(height: 12),
@@ -1264,7 +1277,6 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
     );
   }
 
-  // ✅ Media Gallery Widget ────────────────────────────────────────────────────
   Widget _buildMediaGallery() {
     return SizedBox(
       height: 160,
@@ -1286,7 +1298,6 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
               borderRadius: BorderRadius.circular(14),
               child: Stack(
                 children: [
-                  // Image or placeholder for the video
                   isVideo
                       ? Container(
                           width: 160,
@@ -1328,7 +1339,6 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                             ),
                           ),
                         ),
-                  // Badge for video
                   if (isVideo)
                     Positioned(
                       bottom: 8,
@@ -1361,7 +1371,6 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
     );
   }
 
-  // ✅ Open image full screen on tap
   void _showMediaFullscreen(int initialIndex) {
     showDialog(
       context: context,
@@ -1611,7 +1620,6 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
 
     return Column(
       children: [
-        // ── Average Rating Display ──────────────────────────────────────────
         if (_totalReviews > 0)
           Container(
             width: double.infinity,
@@ -1695,11 +1703,11 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
               elevation: 0,
             ),
             onPressed: _showAddReviewDialog,
-            icon: const Icon(Icons.rate_review, color: Colors.white),
+            icon: const Icon(Icons.rate_review, color: AppColors.beige),
             label: const Text(
               'Add Review',
               style: TextStyle(
-                color: Colors.white,
+                color: AppColors.beige,
                 fontFamily: 'Crimson',
                 fontWeight: FontWeight.w700,
                 fontSize: 15,
@@ -1860,22 +1868,33 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
           width: 42,
           height: 42,
           decoration: BoxDecoration(
-            color: AppColors.lightBlue,
+            color: AppColors.primaryBlue,
             borderRadius: BorderRadius.circular(14),
           ),
-          child: Icon(icon, color: AppColors.primaryBlue, size: 20),
+          child: Icon(icon, color: AppColors.beige, size: 20),
         ),
         const SizedBox(width: 14),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontFamily: 'Crimson',
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 3,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.primaryBlue,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontFamily: 'Crimson',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                    color: AppColors.beige,
+                  ),
                 ),
               ),
               const SizedBox(height: 4),
