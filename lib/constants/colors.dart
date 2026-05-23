@@ -17,7 +17,7 @@ class AppColors {
   static const Color buttonBlue = primaryBlue;
 
   // ICONS & TEXT
-  static const Color iconBlue = beige;
+  static const Color iconBlue = primaryBlue;
   static const Color linkBlue = primaryBlue;
   static const Color labelGray = Color(0xFF8A8A8A);
 

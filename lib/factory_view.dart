@@ -839,9 +839,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                   fontFamily: 'Crimson',
                   color: AppColors.beige,
                   fontSize: 14,
-                  shadows: [
-                    Shadow(color: Colors.black54, blurRadius: 6),
-                  ],
+                  shadows: [Shadow(color: Colors.black54, blurRadius: 6)],
                 ),
               ),
               const SizedBox(height: 12),
@@ -972,7 +970,10 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                     FavoritesManager.instance.isFavorite(widget.factory.id)
                         ? Icons.favorite
                         : Icons.favorite_border,
-                    color: Colors.black87,
+                    color:
+                        FavoritesManager.instance.isFavorite(widget.factory.id)
+                        ? Colors.red
+                        : AppColors.navyBlue,
                   ),
                   onPressed: () async {
                     await FavoritesManager.instance.toggleFavorite(
@@ -1051,7 +1052,9 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
           height: 50,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: isActive ? AppColors.beige : Colors.transparent, // ← bubble beige
+            color: isActive
+                ? AppColors.beige
+                : Colors.transparent, // ← bubble beige
             borderRadius: BorderRadius.circular(14),
           ),
           child: Text(
@@ -1061,8 +1064,9 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
               fontWeight: FontWeight.w700,
               fontSize: 15,
               color: isActive
-                  ? AppColors.primaryBlue // ← نص active: navy على beige
-                  : AppColors.beige,      // ← نص inactive: beige على navy
+                  ? AppColors
+                        .primaryBlue // ← نص active: navy على beige
+                  : AppColors.beige, // ← نص inactive: beige على navy
             ),
           ),
         ),

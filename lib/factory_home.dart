@@ -664,7 +664,6 @@ class _FactoryNavBarState extends State<FactoryNavBar> {
     };
     ChatUnreadNotifier.instance.count.addListener(_chatListener!);
     ChatUnreadNotifier.instance.refresh();
-  
   }
 
   @override
@@ -675,18 +674,18 @@ class _FactoryNavBarState extends State<FactoryNavBar> {
     super.dispose();
   }
 
-Future<void> _refreshChatCount() async {
-  try {
-    final token = UserProfileStore.instance.authToken;
-    final count = await ChatApi.getTotalUnreadCount(token);
-    if (mounted) setState(() => _chatUnreadCount = count);
-  } catch (_) {}
-}
+  Future<void> _refreshChatCount() async {
+    try {
+      final token = UserProfileStore.instance.authToken;
+      final count = await ChatApi.getTotalUnreadCount(token);
+      if (mounted) setState(() => _chatUnreadCount = count);
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
     const count = 4;
-    const bubbleSize = 52.0;
+    const bubbleSize = 48.0;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
@@ -697,13 +696,13 @@ Future<void> _refreshChatCount() async {
               cellWidth * (widget.selectedIndex + 0.5) - bubbleSize / 2;
 
           return Container(
-            height: 64,
+            height: 70,
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.navyBlue,
               borderRadius: BorderRadius.circular(40),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.10),
+                  color: Colors.black.withValues(alpha: 0.18),
                   blurRadius: 20,
                   offset: const Offset(0, 4),
                 ),
@@ -715,25 +714,28 @@ Future<void> _refreshChatCount() async {
                   duration: const Duration(milliseconds: 270),
                   curve: Curves.easeOutQuad,
                   left: bubbleLeft,
-                  top: (64 - bubbleSize) / 2,
+                  top: (70 - bubbleSize) / 2,
                   width: bubbleSize,
                   height: bubbleSize,
                   child: Container(
                     decoration: const BoxDecoration(
-                      color: AppColors.lightBlue,
+                      color: AppColors.beige,
                       shape: BoxShape.circle,
                     ),
                   ),
                 ),
                 Row(
                   children: List.generate(count, (i) {
+                    final isSelected = widget.selectedIndex == i;
                     return Expanded(
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
                         onTap: () => _onTap(context, i),
                         child: SizedBox(
-                          height: 64,
-                          child: Center(child: _buildIconWithBadge(i)),
+                          height: 70,
+                          child: Center(
+                            child: _buildIconWithBadge(i, isSelected),
+                          ),
                         ),
                       ),
                     );
@@ -747,8 +749,8 @@ Future<void> _refreshChatCount() async {
     );
   }
 
-  Widget _buildIconWithBadge(int i) {
-    final icon = _buildIcon(i);
+  Widget _buildIconWithBadge(int i, bool isSelected) {
+    final icon = _buildIcon(i, isSelected);
     if (i != 2 || _chatUnreadCount == 0) return icon;
     return Stack(
       clipBehavior: Clip.none,
@@ -779,23 +781,22 @@ Future<void> _refreshChatCount() async {
     );
   }
 
-  Widget _buildIcon(int i) {
+  Widget _buildIcon(int i, bool isSelected) {
     final asset = _assetIcons[i];
+    final iconColor = isSelected
+        ? AppColors.navyBlue
+        : Colors.white.withValues(alpha: 0.65);
     if (asset == null) {
-      return const Icon(
-        Icons.dashboard_outlined,
-        size: 24,
-        color: AppColors.iconBlue,
-      );
+      return Icon(Icons.dashboard_outlined, size: 24, color: iconColor);
     }
     return ColorFiltered(
-      colorFilter: const ColorFilter.mode(AppColors.iconBlue, BlendMode.srcIn),
+      colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
       child: Image.asset(
         asset,
         width: 24,
         height: 24,
         errorBuilder: (context, error, stack) =>
-            Icon(_fallbackIcon(i), size: 24, color: AppColors.iconBlue),
+            Icon(_fallbackIcon(i), size: 24, color: iconColor),
       ),
     );
   }
