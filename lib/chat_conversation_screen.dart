@@ -274,7 +274,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     return WillPopScope(
       onWillPop: _handleWillPop,
       child: Scaffold(
-        backgroundColor: AppColors.lightBlue,
+        backgroundColor: AppColors.lightBackground,
         appBar: AppBar(
           backgroundColor: AppColors.primaryBlue,
           centerTitle: true,

@@ -69,7 +69,7 @@ class _FocusedInputFieldState extends State<FocusedInputField> {
         validator: widget.validator,
         decoration: InputDecoration(
           labelText: widget.label,
-          labelStyle: const TextStyle(color: AppColors.labelGray),
+          labelStyle: const TextStyle(color: AppColors.secondaryText),
           hintText: widget.hint,
           filled: true,
           fillColor: Colors.white,

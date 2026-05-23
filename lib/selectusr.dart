@@ -7,7 +7,7 @@ class SelectUserScreen extends StatelessWidget {
 
   const SelectUserScreen({super.key});
 
-  static const Color topBoxColor = AppColors.lightBlue;
+  static const Color topBoxColor = AppColors.lightBackground;
   static const Color bottomBoxColor = AppColors.primaryBlue;
 
   void _navigateToSignup(BuildContext context, String userType) {
@@ -50,7 +50,7 @@ class SelectUserScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(30),
                   boxShadow: const [
                     BoxShadow(
-                      color: AppColors.cardShadow,
+                      color: AppColors.shadowColor,
                       blurRadius: 18,
                       offset: Offset(0, 10),
                     ),

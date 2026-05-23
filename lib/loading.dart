@@ -133,7 +133,7 @@ class _LoadingScreenState extends State<LoadingScreen>
                               fontSize: 45,
                               fontFamily: 'Lobster',
                               fontWeight: FontWeight.w400,
-                              color: AppColors.lightBlue,
+                              color: AppColors.lightBackground,
                             ),
                           ),
                           SizedBox(height: 16),
@@ -144,7 +144,7 @@ class _LoadingScreenState extends State<LoadingScreen>
                               fontSize: 21,
                               fontFamily: 'Lobster',
                               fontWeight: FontWeight.w400,
-                              color: AppColors.softCream,
+                              color: AppColors.lightBackground,
                             ),
                           ),
                         ],
@@ -171,7 +171,7 @@ class _LoadingScreenState extends State<LoadingScreen>
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
                                     border: Border.all(
-                                      color: AppColors.lightBlue,
+                                      color: AppColors.lightBackground,
                                       width: 4,
                                     ),
                                   ),

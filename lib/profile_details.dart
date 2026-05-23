@@ -20,7 +20,7 @@ class _ProfileDetailsState extends State<ProfileDetails> {
     return Scaffold(
       body: SafeArea(
         child: Container(
-          color: AppColors.lightBlue,
+          color: AppColors.lightBackground,
           child: profile == null
               ? _buildEmptyState(context)
               : SingleChildScrollView(
@@ -236,7 +236,7 @@ class _ProfileDetailsState extends State<ProfileDetails> {
           Text(
             label,
             style: const TextStyle(
-              color: AppColors.labelGray,
+              color: AppColors.secondaryText,
               fontSize: 13,
               fontWeight: FontWeight.w600,
             ),

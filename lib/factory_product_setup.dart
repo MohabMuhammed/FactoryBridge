@@ -554,7 +554,7 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 20),
             decoration: BoxDecoration(
-              color: AppColors.lightBlue.withAlpha(80),
+              color: AppColors.lightBackground.withAlpha(80),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: AppColors.buttonBlue.withOpacity(0.2)),
             ),
@@ -648,7 +648,7 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
         labelText: label,
         hintText: hint,
         filled: true,
-        fillColor: AppColors.lightBlue.withAlpha(100),
+        fillColor: AppColors.lightBackground.withAlpha(100),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide.none,
@@ -667,7 +667,7 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
       decoration: InputDecoration(
         labelText: 'Unit',
         filled: true,
-        fillColor: AppColors.lightBlue.withAlpha(100),
+        fillColor: AppColors.lightBackground.withAlpha(100),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide.none,
@@ -709,7 +709,7 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.lightBlue.withAlpha(80),
+              color: AppColors.lightBackground.withAlpha(80),
               borderRadius: BorderRadius.circular(12),
             ),
             child: const Text(
@@ -732,7 +732,7 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
                     deleteIcon: const Icon(Icons.close, size: 16),
                     onDeleted: () =>
                         setState(() => product.availableColors.remove(color)),
-                    backgroundColor: AppColors.lightBlue.withAlpha(120),
+                    backgroundColor: AppColors.lightBackground.withAlpha(120),
                     side: BorderSide(
                       color: AppColors.buttonBlue.withOpacity(0.3),
                     ),
@@ -771,7 +771,7 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
           decoration: InputDecoration(
             hintText: _colorHint(),
             filled: true,
-            fillColor: AppColors.lightBlue.withAlpha(100),
+            fillColor: AppColors.lightBackground.withAlpha(100),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide.none,
@@ -826,7 +826,7 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.lightBlue.withAlpha(80),
+              color: AppColors.lightBackground.withAlpha(80),
               borderRadius: BorderRadius.circular(12),
             ),
             child: const Text(
@@ -849,7 +849,7 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
                     deleteIcon: const Icon(Icons.close, size: 16),
                     onDeleted: () =>
                         setState(() => product.availableSizes.remove(size)),
-                    backgroundColor: AppColors.lightBlue.withAlpha(120),
+                    backgroundColor: AppColors.lightBackground.withAlpha(120),
                     side: BorderSide(
                       color: AppColors.buttonBlue.withOpacity(0.3),
                     ),

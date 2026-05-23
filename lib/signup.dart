@@ -167,7 +167,7 @@ class _SignupScreenState extends State<SignupScreen> {
                       Text(
                         'FactoryBridge',
                         style: TextStyle(
-                          color: AppColors.lightBlue,
+                          color: AppColors.lightBackground,
                           fontSize: 32,
                           fontFamily: 'Lobster',
                           fontWeight: FontWeight.w400,
@@ -177,7 +177,7 @@ class _SignupScreenState extends State<SignupScreen> {
                       Text(
                         'Bridging Factories to Fashion',
                         style: TextStyle(
-                          color: AppColors.softCream,
+                          color: AppColors.lightBackground,
                           fontSize: 16,
                           fontFamily: 'Lobster',
                           fontWeight: FontWeight.w400,

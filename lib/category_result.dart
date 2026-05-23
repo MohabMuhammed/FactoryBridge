@@ -73,7 +73,7 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.lightBlue,
+      backgroundColor: AppColors.lightBackground,
       appBar: AppBar(
         backgroundColor: AppColors.primaryBlue,
         centerTitle: true,
@@ -199,7 +199,7 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: AppColors.cardShadow,
+            color: AppColors.shadowColor,
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -315,7 +315,7 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(12),
                     boxShadow: [
-                      BoxShadow(color: AppColors.cardShadow, blurRadius: 4),
+                      BoxShadow(color: AppColors.shadowColor, blurRadius: 4),
                     ],
                   ),
                   child: Row(

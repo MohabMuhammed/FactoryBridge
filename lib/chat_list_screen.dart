@@ -54,7 +54,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.lightBlue,
+      backgroundColor: AppColors.lightBackground,
       appBar: AppBar(
         backgroundColor: AppColors.primaryBlue,
         centerTitle: true,
@@ -186,7 +186,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
           borderRadius: BorderRadius.circular(18),
           boxShadow: [
             BoxShadow(
-              color: AppColors.cardShadow,
+              color: AppColors.shadowColor,
               blurRadius: 8,
               offset: const Offset(0, 4),
             ),
@@ -196,7 +196,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
           children: [
             CircleAvatar(
               radius: 26,
-              backgroundColor: AppColors.lightBlue,
+              backgroundColor: AppColors.lightBackground,
               backgroundImage: conversation.participantImageUrl.isNotEmpty
                   ? NetworkImage(conversation.participantImageUrl)
                   : null,

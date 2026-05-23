@@ -136,7 +136,7 @@ class SettingsScreen extends StatelessWidget {
                 padding: const EdgeInsets.only(left: 20, right: 20, top: 10),
                 child: Container(
                   decoration: BoxDecoration(
-                    color: AppColors.lightBlue.withValues(alpha: 0.85),
+                    color: AppColors.lightBackground.withValues(alpha: 0.85),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Column(
@@ -199,7 +199,7 @@ class SettingsScreen extends StatelessWidget {
                 padding: const EdgeInsets.only(left: 20, right: 20, top: 10),
                 child: Container(
                   decoration: BoxDecoration(
-                    color: AppColors.lightBlue.withValues(alpha: 0.85),
+                    color: AppColors.lightBackground.withValues(alpha: 0.85),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Column(
@@ -333,7 +333,7 @@ class SettingsScreen extends StatelessWidget {
             onPressed: () => Navigator.pop(ctx),
             child: const Text(
               'Cancel',
-              style: TextStyle(color: AppColors.labelGray),
+              style: TextStyle(color: AppColors.secondaryText),
             ),
           ),
           ElevatedButton(

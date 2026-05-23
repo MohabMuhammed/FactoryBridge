@@ -119,7 +119,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('This factory has no products available for sampling.'),
-          backgroundColor: AppColors.alertRed,
+          backgroundColor: AppColors.errorRed,
         ),
       );
       return;
@@ -158,7 +158,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                 decoration: InputDecoration(
                   labelText: 'Choose product',
                   filled: true,
-                  fillColor: AppColors.lightBlue.withAlpha(100),
+                  fillColor: AppColors.lightBackground.withAlpha(100),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                     borderSide: BorderSide.none,
@@ -189,7 +189,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                   decoration: InputDecoration(
                     labelText: 'Select size',
                     filled: true,
-                    fillColor: AppColors.lightBlue.withAlpha(100),
+                    fillColor: AppColors.lightBackground.withAlpha(100),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
                       borderSide: BorderSide.none,
@@ -214,7 +214,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                   decoration: InputDecoration(
                     labelText: 'Select color / finish',
                     filled: true,
-                    fillColor: AppColors.lightBlue.withAlpha(100),
+                    fillColor: AppColors.lightBackground.withAlpha(100),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
                       borderSide: BorderSide.none,
@@ -298,7 +298,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                   child: const Text(
                     'Send Request',
                     style: TextStyle(
-                      color: AppColors.beige,
+                      color: AppColors.accentBeige,
                       fontFamily: 'Crimson',
                       fontWeight: FontWeight.w700,
                       fontSize: 16,
@@ -326,7 +326,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('This factory has no products available for orders.'),
-          backgroundColor: AppColors.alertRed,
+          backgroundColor: AppColors.errorRed,
         ),
       );
       return;
@@ -365,7 +365,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                 decoration: InputDecoration(
                   labelText: 'Choose product',
                   filled: true,
-                  fillColor: AppColors.lightBlue.withAlpha(100),
+                  fillColor: AppColors.lightBackground.withAlpha(100),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                     borderSide: BorderSide.none,
@@ -396,7 +396,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                   labelText: 'Quantity',
                   hintText: 'Enter quantity',
                   filled: true,
-                  fillColor: AppColors.lightBlue.withAlpha(100),
+                  fillColor: AppColors.lightBackground.withAlpha(100),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                     borderSide: BorderSide.none,
@@ -411,7 +411,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                   decoration: InputDecoration(
                     labelText: 'Select size',
                     filled: true,
-                    fillColor: AppColors.lightBlue.withAlpha(100),
+                    fillColor: AppColors.lightBackground.withAlpha(100),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
                       borderSide: BorderSide.none,
@@ -435,7 +435,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                   decoration: InputDecoration(
                     labelText: 'Select color / finish',
                     filled: true,
-                    fillColor: AppColors.lightBlue.withAlpha(100),
+                    fillColor: AppColors.lightBackground.withAlpha(100),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
                       borderSide: BorderSide.none,
@@ -488,7 +488,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                             ScaffoldMessenger.of(parentContext).showSnackBar(
                               const SnackBar(
                                 content: Text('Please enter a valid quantity'),
-                                backgroundColor: AppColors.alertRed,
+                                backgroundColor: AppColors.errorRed,
                               ),
                             );
                             return;
@@ -534,7 +534,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                   child: const Text(
                     'Place Order',
                     style: TextStyle(
-                      color: AppColors.beige,
+                      color: AppColors.accentBeige,
                       fontFamily: 'Crimson',
                       fontWeight: FontWeight.w700,
                       fontSize: 16,
@@ -693,7 +693,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                   child: const Text(
                     'Submit',
                     style: TextStyle(
-                      color: AppColors.beige,
+                      color: AppColors.accentBeige,
                       fontFamily: 'Crimson',
                       fontWeight: FontWeight.w700,
                       fontSize: 16,
@@ -818,7 +818,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                 _details?.name ?? widget.factory.factoryName,
                 style: const TextStyle(
                   fontFamily: 'Crimson',
-                  color: AppColors.beige,
+                  color: AppColors.accentBeige,
                   fontWeight: FontWeight.w800,
                   fontSize: 28,
                   shadows: [
@@ -837,7 +837,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontFamily: 'Crimson',
-                  color: AppColors.beige,
+                  color: AppColors.accentBeige,
                   fontSize: 14,
                   shadows: [Shadow(color: Colors.black54, blurRadius: 6)],
                 ),
@@ -864,7 +864,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                                   widget.factory.rating)
                               .toStringAsFixed(1),
                           style: const TextStyle(
-                            color: AppColors.beige,
+                            color: AppColors.accentBeige,
                             fontWeight: FontWeight.w700,
                             fontSize: 13,
                           ),
@@ -891,7 +891,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                     child: const Text(
                       'Verified Supplier',
                       style: TextStyle(
-                        color: AppColors.beige,
+                        color: AppColors.accentBeige,
                         fontSize: 12,
                         fontFamily: 'Crimson',
                       ),
@@ -962,7 +962,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                 width: 52,
                 height: 52,
                 decoration: BoxDecoration(
-                  color: AppColors.lightBlue,
+                  color: AppColors.lightBackground,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: IconButton(
@@ -1007,12 +1007,12 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: 18, color: AppColors.beige),
+          Icon(icon, size: 18, color: AppColors.accentBeige),
           const SizedBox(width: 8),
           Text(
             label,
             style: const TextStyle(
-              color: AppColors.beige,
+              color: AppColors.accentBeige,
               fontSize: 13,
               fontFamily: 'Crimson',
               fontWeight: FontWeight.w700,
@@ -1053,7 +1053,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: isActive
-                ? AppColors.beige
+                ? AppColors.accentBeige
                 : Colors.transparent, // ← bubble beige
             borderRadius: BorderRadius.circular(14),
           ),
@@ -1066,7 +1066,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
               color: isActive
                   ? AppColors
                         .primaryBlue // ← نص active: navy على beige
-                  : AppColors.beige, // ← نص inactive: beige على navy
+                  : AppColors.accentBeige, // ← نص inactive: beige على navy
             ),
           ),
         ),
@@ -1094,7 +1094,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: AppColors.lightBlue.withAlpha(100),
+                  color: AppColors.lightBackground.withAlpha(100),
                   borderRadius: BorderRadius.circular(18),
                 ),
                 child: Column(
@@ -1323,7 +1323,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                             return Container(
                               width: 160,
                               height: 160,
-                              color: AppColors.lightBlue,
+                              color: AppColors.lightBackground,
                               child: const Center(
                                 child: CircularProgressIndicator(
                                   color: AppColors.primaryBlue,
@@ -1335,7 +1335,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                           errorBuilder: (_, __, ___) => Container(
                             width: 160,
                             height: 160,
-                            color: AppColors.lightBlue,
+                            color: AppColors.lightBackground,
                             child: const Icon(
                               Icons.broken_image,
                               color: AppColors.primaryBlue,
@@ -1448,7 +1448,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.lightBlue.withAlpha(100),
+        color: AppColors.lightBackground.withAlpha(100),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -1525,7 +1525,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppColors.lightBlue.withAlpha(70),
+              color: AppColors.lightBackground.withAlpha(70),
               borderRadius: BorderRadius.circular(16),
             ),
             child: Column(
@@ -1707,11 +1707,11 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
               elevation: 0,
             ),
             onPressed: _showAddReviewDialog,
-            icon: const Icon(Icons.rate_review, color: AppColors.beige),
+            icon: const Icon(Icons.rate_review, color: AppColors.accentBeige),
             label: const Text(
               'Add Review',
               style: TextStyle(
-                color: AppColors.beige,
+                color: AppColors.accentBeige,
                 fontFamily: 'Crimson',
                 fontWeight: FontWeight.w700,
                 fontSize: 15,
@@ -1844,7 +1844,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.lightBlue,
+        color: AppColors.lightBackground,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
@@ -1875,7 +1875,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
             color: AppColors.primaryBlue,
             borderRadius: BorderRadius.circular(14),
           ),
-          child: Icon(icon, color: AppColors.beige, size: 20),
+          child: Icon(icon, color: AppColors.accentBeige, size: 20),
         ),
         const SizedBox(width: 14),
         Expanded(
@@ -1897,7 +1897,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                     fontFamily: 'Crimson',
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
-                    color: AppColors.beige,
+                    color: AppColors.accentBeige,
                   ),
                 ),
               ),

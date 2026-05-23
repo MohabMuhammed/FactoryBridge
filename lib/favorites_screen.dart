@@ -30,7 +30,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.lightBlue,
+      backgroundColor: AppColors.lightBackground,
       appBar: AppBar(
         backgroundColor: AppColors.primaryBlue,
         centerTitle: true,
@@ -113,7 +113,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: AppColors.cardShadow,
+              color: AppColors.shadowColor,
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),

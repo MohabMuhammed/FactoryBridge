@@ -207,7 +207,9 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
         margin: const EdgeInsets.symmetric(vertical: 14),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: isComplete ? AppColors.lightBlue : const Color(0xFFEEF5FF),
+          color: isComplete
+              ? AppColors.lightBackground
+              : const Color(0xFFEEF5FF),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: isComplete ? Colors.transparent : AppColors.primaryBlue,
@@ -350,7 +352,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.lightBlue,
+        color: AppColors.lightBackground,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -385,7 +387,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.lightBlue,
+        color: AppColors.lightBackground,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -426,7 +428,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.lightBlue,
+        color: AppColors.lightBackground,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -535,7 +537,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.lightBlue,
+        color: AppColors.lightBackground,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -719,7 +721,7 @@ class _FactoryNavBarState extends State<FactoryNavBar> {
                   height: bubbleSize,
                   child: Container(
                     decoration: const BoxDecoration(
-                      color: AppColors.beige,
+                      color: AppColors.accentBeige,
                       shape: BoxShape.circle,
                     ),
                   ),

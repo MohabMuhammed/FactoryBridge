@@ -264,7 +264,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
         ),
         content: const Text(
           'You can complete your profile anytime to access all features and connect with more opportunities. Skipping now will limit some functionality.',
-          style: TextStyle(color: AppColors.labelGray, height: 1.5),
+          style: TextStyle(color: AppColors.secondaryText, height: 1.5),
         ),
         actions: [
           TextButton(
@@ -457,7 +457,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
         Text(
           label,
           style: const TextStyle(
-            color: AppColors.labelGray,
+            color: AppColors.secondaryText,
             fontSize: 14,
             fontWeight: FontWeight.w600,
           ),
@@ -524,7 +524,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
         Text(
           label,
           style: const TextStyle(
-            color: AppColors.labelGray,
+            color: AppColors.secondaryText,
             fontSize: 14,
             fontWeight: FontWeight.w600,
           ),
@@ -580,7 +580,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
         Text(
           title,
           style: const TextStyle(
-            color: AppColors.labelGray,
+            color: AppColors.secondaryText,
             fontSize: 14,
             fontWeight: FontWeight.w600,
           ),
@@ -614,7 +614,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
                   const SizedBox(height: 8),
                   const Text(
                     'Tap to change',
-                    style: TextStyle(color: AppColors.labelGray, fontSize: 11),
+                    style: TextStyle(color: AppColors.secondaryText, fontSize: 11),
                   ),
                 ] else if (previewFile != null) ...[
                   // Mobile: display from File
@@ -630,7 +630,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
                   const SizedBox(height: 8),
                   const Text(
                     'Tap to change',
-                    style: TextStyle(color: AppColors.labelGray, fontSize: 11),
+                    style: TextStyle(color: AppColors.secondaryText, fontSize: 11),
                   ),
                 ] else ...[
                   Icon(
@@ -650,7 +650,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
                   const SizedBox(height: 4),
                   const Text(
                     'Tap to upload',
-                    style: TextStyle(color: AppColors.labelGray, fontSize: 12),
+                    style: TextStyle(color: AppColors.secondaryText, fontSize: 12),
                   ),
                 ],
                 const SizedBox(height: 8),
@@ -716,7 +716,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.lightBlue, width: 2),
+                      border: Border.all(color: AppColors.lightBackground, width: 2),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -737,7 +737,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
                               ? 'Fill in your brand details'
                               : 'Fill in your factory details',
                           style: const TextStyle(
-                            color: AppColors.labelGray,
+                            color: AppColors.secondaryText,
                             fontSize: 13,
                           ),
                         ),
