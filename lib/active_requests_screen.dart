@@ -5,6 +5,7 @@ import 'profile_data_store.dart';
 
 // Lightweight model built from a notification's data payload — no extra endpoint needed.
 class _IncomingRequest {
+  final String? brandName; // أضف هذا
   final String notificationId;
   final String requestId;
   final String productName;
@@ -15,6 +16,7 @@ class _IncomingRequest {
   final DateTime createdAt;
 
   _IncomingRequest({
+    
     required this.notificationId,
     required this.requestId,
     required this.productName,
@@ -22,6 +24,7 @@ class _IncomingRequest {
     this.selectedSize,
     this.selectedColor,
     this.notes,
+    this.brandName,
     required this.createdAt,
   });
 
@@ -37,6 +40,8 @@ class _IncomingRequest {
       notificationId: n.id,
       requestId: requestId,
       productName: productName,
+      brandName: n.data?['brandName'] as String?, // ✅ ناقص هذا
+
       quantity: qty is int ? qty : int.tryParse(qty?.toString() ?? '') ?? 0,
       selectedSize: productOption?['selectedSize']?.toString(),
       selectedColor: productOption?['selectedColor']?.toString(),
@@ -85,9 +90,8 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
       final requests = notifications
           .where(
             (n) =>
-                n.title == 'New Sample Request' &&
-                !n.isRead &&
-                n.data?['requestId'] != null,
+                  n.title == 'New Order Received!' &&
+                        n.data?['requestId'] != null,
           )
           .map(_IncomingRequest.fromNotification)
           .whereType<_IncomingRequest>()
@@ -359,6 +363,8 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
 
           // Details
           _detailRow('Quantity', '${req.quantity} units'),
+          if (req.brandName != null && req.brandName!.isNotEmpty) // ✅ ناقص هذا
+            _detailRow('Brand', req.brandName!), // ✅ هذا السطر ناقص
           if (req.selectedSize != null && req.selectedSize!.isNotEmpty)
             _detailRow('Size', req.selectedSize!),
           if (req.selectedColor != null && req.selectedColor!.isNotEmpty)

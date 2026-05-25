@@ -35,6 +35,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
       final String? token = UserProfileStore.instance.authToken;
       final notifications = await NotificationsApi.fetchNotifications(token);
+      for (final n in notifications) {
+  debugPrint('🔔 title: ${n.title} | data: ${n.data}');
+}
       if (!mounted) return;
       setState(() {
         _notifications = notifications;
@@ -337,7 +340,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         child: InkWell(
           onTap: () async {
             final isSampleRequest =
-                notification.title == 'New Sample Request' &&
+                notification.title == 'New Order Received!' &&
                 notification.data?['requestId'] != null;
             // Don't auto-mark sample requests as read — they stay "unread"
             // until the factory actually accepts or declines in the

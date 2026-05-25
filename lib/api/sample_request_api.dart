@@ -24,12 +24,6 @@ class SampleRequestModel {
   });
 
   factory SampleRequestModel.fromJson(Map<String, dynamic> json) {
-    final brandData = json['brandId'];
-    String? brandName;
-    if (brandData is Map<String, dynamic>) {
-      brandName = brandData['businessName'] as String? ??
-          brandData['username'] as String?;
-    }
     return SampleRequestModel(
       id: json['_id'] as String? ?? json['id'] as String,
       productName: json['productName'] as String,
@@ -38,10 +32,11 @@ class SampleRequestModel {
       productOption: json['productOption'] as Map<String, dynamic>?,
       status: json['status'] as String? ?? 'pending',
       createdAt: DateTime.parse(json['createdAt'] as String),
-      brandName: brandName,
+      brandName: json['brandName'] as String?,
     );
   }
-}
+} // ✅ إقفال class SampleRequestModel
+
 
 class SampleRequestApi {
   static Map<String, String> _headers(String? token) {
@@ -90,4 +85,4 @@ class SampleRequestApi {
         .map((item) => SampleRequestModel.fromJson(item as Map<String, dynamic>))
         .toList();
   }
-}
+} // ✅ إقفال class SampleRequestApi
