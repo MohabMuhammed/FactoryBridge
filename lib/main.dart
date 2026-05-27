@@ -38,53 +38,49 @@ class MyApp extends StatelessWidget {
       title: 'FactoryBridge',
       theme: ThemeData(useMaterial3: true),
       initialRoute: LoadingScreen.routeName,
-      routes: {
-        '/create-order': (_) => const CreateOrderPage(), // ✅ أضيفي دي
-        LoadingScreen.routeName: (_) => const LoadingScreen(),
-        SelectUserScreen.routeName: (_) => const SelectUserScreen(),
-        SignupScreen.routeName: (context) {
-          final args = ModalRoute.of(context)?.settings.arguments as String?;
-          return SignupScreen(selectedUserType: args);
-        },
-        LoginScreen.routeName: (context) {
-          final args = ModalRoute.of(context)?.settings.arguments as String?;
-          return LoginScreen(userType: args);
-        },
-        UserProfileForm.routeName: (context) {
-          final args = ModalRoute.of(context)?.settings.arguments as String?;
-          return UserProfileForm(userType: args ?? 'brand');
-        },
-        BrandHomeScreen.routeName: (_) => const BrandHomeScreen(),
-        FactoryHomeScreen.routeName: (_) => const FactoryHomeScreen(),
-        FactoryProductSetupScreen.routeName: (_) =>
-            const FactoryProductSetupScreen(),
-        FactoryDashboardScreen.routeName: (_) => const FactoryDashboardScreen(),
-        SettingsScreen.routeName: (_) => const SettingsScreen(),
-        ProfileDetails.routeName: (_) => const ProfileDetails(),
-        FavoritesScreen.routeName: (_) => const FavoritesScreen(),
-        ChatListScreen.routeName: (_) => const ChatListScreen(),
-        ChatConversationScreen.routeName: (context) {
-          final args =
-              ModalRoute.of(context)?.settings.arguments
-                  as ChatConversationModel?;
-          return ChatConversationScreen(conversation: args!);
-        },
-        CategoryResultsScreen.routeName: (context) {
-          final args = ModalRoute.of(context)?.settings.arguments as String?;
-          return CategoryResultsScreen(categoryName: args ?? 'Category');
-        },
-        FactoryViewScreen.routeName: (context) {
-          final args =
-              ModalRoute.of(context)?.settings.arguments
-                  as FactoryListingModel?;
-          return FactoryViewScreen(factory: args!);
-        },
-        ForgotPasswordScreen.routeName: (_) => const ForgotPasswordScreen(),
-        ResetPasswordScreen.routeName: (_) => const ResetPasswordScreen(),
-        PrivacySecurityScreen.routeName: (_) => const PrivacySecurityScreen(),
-        NotificationsScreen.routeName: (_) => const NotificationsScreen(),
-        IncomingRequestsScreen.routeName: (_) => const IncomingRequestsScreen(),
-      },
+     routes: {
+  '/create-order': (_) => const CreateOrderPage(),
+  '/my-orders': (_) => const CreateOrderPage(),
+  LoadingScreen.routeName: (_) => const LoadingScreen(),
+  SelectUserScreen.routeName: (_) => const SelectUserScreen(),
+  SignupScreen.routeName: (context) {
+    final args = ModalRoute.of(context)?.settings.arguments as String?;
+    return SignupScreen(selectedUserType: args);
+  },
+  LoginScreen.routeName: (context) {
+    final args = ModalRoute.of(context)?.settings.arguments as String?;
+    return LoginScreen(userType: args);
+  },
+  UserProfileForm.routeName: (context) {
+    final args = ModalRoute.of(context)?.settings.arguments as String?;
+    return UserProfileForm(userType: args ?? 'brand');
+  },
+  BrandHomeScreen.routeName: (_) => const BrandHomeScreen(),
+  FactoryHomeScreen.routeName: (_) => const FactoryHomeScreen(),
+  FactoryProductSetupScreen.routeName: (_) => const FactoryProductSetupScreen(),
+  FactoryDashboardScreen.routeName: (_) => const FactoryDashboardScreen(),
+  SettingsScreen.routeName: (_) => const SettingsScreen(),
+  ProfileDetails.routeName: (_) => const ProfileDetails(),
+  FavoritesScreen.routeName: (_) => const FavoritesScreen(),
+  ChatListScreen.routeName: (_) => const ChatListScreen(),
+  ChatConversationScreen.routeName: (context) {
+    final args = ModalRoute.of(context)?.settings.arguments as ChatConversationModel?;
+    return ChatConversationScreen(conversation: args!);
+  },
+  CategoryResultsScreen.routeName: (context) {
+    final args = ModalRoute.of(context)?.settings.arguments as String?;
+    return CategoryResultsScreen(categoryName: args ?? 'Category');
+  },
+  FactoryViewScreen.routeName: (context) {
+    final args = ModalRoute.of(context)?.settings.arguments as FactoryListingModel?;
+    return FactoryViewScreen(factory: args!);
+  },
+  ForgotPasswordScreen.routeName: (_) => const ForgotPasswordScreen(),
+  ResetPasswordScreen.routeName: (_) => const ResetPasswordScreen(),
+  PrivacySecurityScreen.routeName: (_) => const PrivacySecurityScreen(),
+  NotificationsScreen.routeName: (_) => const NotificationsScreen(),
+  IncomingRequestsScreen.routeName: (_) => const IncomingRequestsScreen(),
+},
     );
   }
 }
