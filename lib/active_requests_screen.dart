@@ -97,7 +97,7 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
   static const _navy = Color(0xFF1C2B4A);
   static const _gold = Color(0xFFC8A97E);
   static const _goldLight = Color(0xFFF5EDE3);
-  static const _surface = Color(0xFFFAF9F7);
+  static const _surface = Color(0xFFF5EFE8); // AppColors.lightBackground
   static const _border = Color(0xFFE8E2DA);
   static const _textPrimary = Color(0xFF1C2B4A);
   static const _textSecondary = Color(0xFF7A7A8A);
@@ -183,7 +183,7 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
       isScrollControlled: true,
       builder: (_) => Container(
         decoration: const BoxDecoration(
-          color: Colors.white,
+          color: Color(0xFFF5EFE8), // AppColors.lightBackground
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
         padding: const EdgeInsets.all(24),
@@ -315,7 +315,7 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
                 child: Container(
                   margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: const Color(0xFFF5EFE8), // AppColors.lightBackground
                     borderRadius: BorderRadius.circular(24),
                     boxShadow: [
                       BoxShadow(
@@ -622,11 +622,24 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Text(
-                        req.productName,
-                        style: const TextStyle(
-                          fontFamily: 'Crimson', fontWeight: FontWeight.w700,
-                          fontSize: 20, color: _textPrimary,
+                      child: RichText(
+                        text: TextSpan(
+                          children: [
+                            TextSpan(
+                              text: 'Item: ',
+                              style: TextStyle(
+                                fontFamily: 'Crimson', fontWeight: FontWeight.w500,
+                                fontSize: 20, color: _textSecondary,
+                              ),
+                            ),
+                            TextSpan(
+                              text: req.productName,
+                              style: const TextStyle(
+                                fontFamily: 'Crimson', fontWeight: FontWeight.w700,
+                                fontSize: 20, color: _textPrimary,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
