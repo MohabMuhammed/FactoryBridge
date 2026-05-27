@@ -7,6 +7,11 @@ import 'api/order_api.dart';
 class _IncomingRequest {
   final String? brandName;
   final String? brandLogo;
+  final String? brandDescription;
+  final String? brandLocation;
+  final String? brandCategory;
+  final String? brandIndustry;
+  final String? brandContact;
   final String notificationId;
   final String requestId;
   final String productName;
@@ -27,24 +32,24 @@ class _IncomingRequest {
     this.notes,
     this.brandName,
     this.brandLogo,
+    this.brandDescription,
+    this.brandLocation,
+    this.brandCategory,
+    this.brandIndustry,
+    this.brandContact,
     required this.createdAt,
     this.isOrder = false,
   });
 
   static _IncomingRequest? fromNotification(NotificationModel n) {
     final isOrder = n.title == 'New Order Received!';
-
     final requestId = n.data?['requestId']?.toString()
                    ?? n.data?['orderId']?.toString();
     final productName = n.data?['productName'] as String?;
     if (requestId == null || productName == null) return null;
-
     final qty = n.data?['quantity'];
-
-    // ✅ fix: productOption safe cast
     String? selectedSize;
     String? selectedColor;
-
     if (isOrder) {
       selectedSize = n.data?['selectedSize']?.toString();
       selectedColor = n.data?['selectedColor']?.toString();
@@ -55,13 +60,17 @@ class _IncomingRequest {
         selectedColor = productOption['selectedColor']?.toString();
       }
     }
-
     return _IncomingRequest(
       notificationId: n.id,
       requestId: requestId,
       productName: productName,
       brandName: n.data?['brandName'] as String? ?? n.brandName,
       brandLogo: n.data?['brandLogo'] as String?,
+      brandDescription: n.data?['brandDescription'] as String?,
+      brandLocation: n.data?['brandLocation'] as String?,
+      brandCategory: n.data?['brandCategory'] as String?,
+      brandIndustry: n.data?['brandIndustry'] as String?,
+      brandContact: n.data?['brandContact'] as String?,
       quantity: qty is int ? qty : int.tryParse(qty?.toString() ?? '') ?? 0,
       selectedSize: selectedSize,
       selectedColor: selectedColor,
@@ -123,7 +132,6 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
   Future<void> _respond(_IncomingRequest req, String status) async {
     try {
       final token = UserProfileStore.instance.authToken;
-
       if (req.isOrder) {
         await OrderApi.updateOrderStatus(req.requestId, status, token ?? '');
       } else {
@@ -131,11 +139,9 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
           req.requestId.split(':').first, status, token,
         );
       }
-
       await NotificationsApi.markAsRead(req.notificationId, token);
       if (!mounted) return;
       setState(() => _requests.removeWhere((r) => r.requestId == req.requestId));
-
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Row(children: [
           Icon(
@@ -165,6 +171,128 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
     if (diff.inHours > 0) return '${diff.inHours}h ago';
     if (diff.inMinutes > 0) return '${diff.inMinutes}m ago';
     return 'Just now';
+  }
+
+  void _showBrandProfile(_IncomingRequest req) {
+    final hasBrand = req.brandName != null && req.brandName!.isNotEmpty;
+    final hasLogo = req.brandLogo != null && req.brandLogo!.isNotEmpty;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (_) => Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // handle
+            Container(
+              width: 40, height: 4,
+              margin: const EdgeInsets.only(bottom: 20),
+              decoration: BoxDecoration(
+                color: Colors.grey[300],
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            // صورة البراند
+            Container(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: _gold, width: 3),
+              ),
+              child: CircleAvatar(
+                radius: 45,
+                backgroundColor: _gold.withValues(alpha: 0.2),
+                backgroundImage: hasLogo ? NetworkImage(req.brandLogo!) : null,
+                child: !hasLogo
+                    ? Text(
+                        hasBrand ? req.brandName![0].toUpperCase() : 'B',
+                        style: const TextStyle(
+                          color: _gold, fontWeight: FontWeight.w800,
+                          fontSize: 32, fontFamily: 'Crimson',
+                        ),
+                      )
+                    : null,
+              ),
+            ),
+            const SizedBox(height: 16),
+            // اسم البراند
+            Text(
+              hasBrand ? req.brandName! : 'Unknown Brand',
+              style: const TextStyle(
+                fontFamily: 'Crimson', fontWeight: FontWeight.w700,
+                fontSize: 22, color: _navy,
+              ),
+            ),
+            const SizedBox(height: 6),
+            // badge
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              decoration: BoxDecoration(
+                color: _goldLight,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: _gold.withValues(alpha: 0.5)),
+              ),
+              child: Text(
+                req.isOrder ? 'Sent an Order' : 'Sent a Sample Request',
+                style: const TextStyle(
+                  color: _gold, fontSize: 13, fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            const Divider(),
+            const SizedBox(height: 12),
+            // التفاصيل
+            if (req.brandDescription != null && req.brandDescription!.isNotEmpty)
+              _brandInfoRow(Icons.info_outline, 'Description', req.brandDescription!),
+            if (req.brandLocation != null && req.brandLocation!.isNotEmpty)
+              _brandInfoRow(Icons.location_on_outlined, 'Location', req.brandLocation!),
+            if (req.brandCategory != null && req.brandCategory!.isNotEmpty)
+              _brandInfoRow(Icons.category_outlined, 'Category', req.brandCategory!),
+            if (req.brandIndustry != null && req.brandIndustry!.isNotEmpty)
+              _brandInfoRow(Icons.business_outlined, 'Industry', req.brandIndustry!),
+            if (req.brandContact != null && req.brandContact!.isNotEmpty)
+              _brandInfoRow(Icons.phone_outlined, 'Contact', req.brandContact!),
+            const SizedBox(height: 16),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _brandInfoRow(IconData icon, String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: _gold),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: TextStyle(
+                  fontSize: 11, color: _textSecondary,
+                  fontFamily: 'Crimson', fontWeight: FontWeight.w600,
+                )),
+                const SizedBox(height: 2),
+                Text(value, style: const TextStyle(
+                  fontSize: 14, color: _textPrimary,
+                  fontFamily: 'Crimson', fontWeight: FontWeight.w600,
+                )),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -270,7 +398,6 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
         ),
       );
     }
-
     if (_error != null) {
       return Center(
         child: Padding(
@@ -305,7 +432,6 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
         ),
       );
     }
-
     if (_requests.isEmpty) {
       return Center(
         child: Column(
@@ -333,7 +459,6 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
         ),
       );
     }
-
     return RefreshIndicator(
       onRefresh: _load,
       color: _gold,
@@ -372,24 +497,27 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
             ),
             child: Row(
               children: [
-                Container(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: _gold, width: 2),
-                  ),
-                  child: CircleAvatar(
-                    radius: 22,
-                    backgroundColor: _gold.withValues(alpha: 0.2),
-                    backgroundImage: hasLogo ? NetworkImage(req.brandLogo!) : null,
-                    child: !hasLogo
-                        ? Text(
-                            hasBrand ? req.brandName![0].toUpperCase() : 'B',
-                            style: const TextStyle(
-                              color: _gold, fontWeight: FontWeight.w800,
-                              fontSize: 18, fontFamily: 'Crimson',
-                            ),
-                          )
-                        : null,
+                GestureDetector(
+                  onTap: () => _showBrandProfile(req),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: _gold, width: 2),
+                    ),
+                    child: CircleAvatar(
+                      radius: 22,
+                      backgroundColor: _gold.withValues(alpha: 0.2),
+                      backgroundImage: hasLogo ? NetworkImage(req.brandLogo!) : null,
+                      child: !hasLogo
+                          ? Text(
+                              hasBrand ? req.brandName![0].toUpperCase() : 'B',
+                              style: const TextStyle(
+                                color: _gold, fontWeight: FontWeight.w800,
+                                fontSize: 18, fontFamily: 'Crimson',
+                              ),
+                            )
+                          : null,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -452,7 +580,6 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
               ],
             ),
           ),
-
           Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -485,11 +612,9 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
                     ),
                   ],
                 ),
-
                 const SizedBox(height: 14),
                 const Divider(color: _border, height: 1),
                 const SizedBox(height: 14),
-
                 _detailChip(Icons.numbers_outlined, 'Quantity', '${req.quantity} units'),
                 if (req.selectedSize != null && req.selectedSize!.isNotEmpty)
                   _detailChip(Icons.straighten_outlined, 'Size', req.selectedSize!),
@@ -497,9 +622,7 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
                   _detailChip(Icons.palette_outlined, 'Color', req.selectedColor!),
                 if (req.notes != null && req.notes!.isNotEmpty)
                   _detailChip(Icons.notes_outlined, 'Notes', req.notes!),
-
                 const SizedBox(height: 16),
-
                 Row(
                   children: [
                     Expanded(
