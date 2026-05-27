@@ -55,26 +55,16 @@ class OrderApi {
       headers: _headers(token),
       body: jsonEncode(order.toJson()),
     );
-
     if (response.statusCode == 201 || response.statusCode == 200) {
-      final body = jsonDecode(response.body) as Map<String, dynamic>;
-      return body;
+      return jsonDecode(response.body) as Map<String, dynamic>;
     } else {
-      throw Exception(
-        'Failed to create order: ${response.statusCode} - ${response.body}',
-      );
+      throw Exception('Failed to create order: ${response.statusCode} - ${response.body}');
     }
   }
 
-  static Future<List<Map<String, dynamic>>> getOrders(
-    String token,
-  ) async {
+  static Future<List<Map<String, dynamic>>> getOrders(String token) async {
     final url = apiUri('orders/my-orders');
-    final response = await http.get(
-      url,
-      headers: _headers(token),
-    );
-
+    final response = await http.get(url, headers: _headers(token));
     if (response.statusCode == 200) {
       final body = jsonDecode(response.body);
       final data = body['data'] as List<dynamic>;
@@ -89,16 +79,29 @@ class OrderApi {
     String token,
   ) async {
     final url = apiUri('orders/$orderId');
-    final response = await http.get(
-      url,
-      headers: _headers(token),
-    );
-
+    final response = await http.get(url, headers: _headers(token));
     if (response.statusCode == 200) {
       final body = jsonDecode(response.body) as Map<String, dynamic>;
       return body['data'] as Map<String, dynamic>;
     } else {
       throw Exception('Failed to load order details: ${response.statusCode}');
+    }
+  }
+
+  // ✅ الجديدة
+  static Future<void> updateOrderStatus(
+    String orderId,
+    String status,
+    String token,
+  ) async {
+    final url = apiUri('orders/$orderId/status');
+    final response = await http.put(
+      url,
+      headers: _headers(token),
+      body: jsonEncode({'status': status}),
+    );
+    if (response.statusCode != 200) {
+      throw Exception('Failed to update order status: ${response.statusCode}');
     }
   }
 }

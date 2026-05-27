@@ -22,6 +22,7 @@ import 'favorites_screen.dart';
 import 'chat_list_screen.dart';
 import 'chat_conversation_screen.dart';
 import 'models/chat_models.dart';
+import 'order.dart'; // ✅ أضيفي دي
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -38,6 +39,7 @@ class MyApp extends StatelessWidget {
       theme: ThemeData(useMaterial3: true),
       initialRoute: LoadingScreen.routeName,
       routes: {
+        '/create-order': (_) => const CreateOrderPage(), // ✅ أضيفي دي
         LoadingScreen.routeName: (_) => const LoadingScreen(),
         SelectUserScreen.routeName: (_) => const SelectUserScreen(),
         SignupScreen.routeName: (context) {

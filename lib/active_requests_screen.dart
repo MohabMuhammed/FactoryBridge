@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'constants/colors.dart';
 import 'api/notifications_api.dart';
 import 'profile_data_store.dart';
+import 'api/order_api.dart';
 
-// Lightweight model built from a notification's data payload — no extra endpoint needed.
 class _IncomingRequest {
-  final String? brandName; // أضف هذا
+  final String? brandName;
+  final String? brandLogo;
   final String notificationId;
   final String requestId;
   final String productName;
@@ -14,9 +15,9 @@ class _IncomingRequest {
   final String? selectedColor;
   final String? notes;
   final DateTime createdAt;
+  final bool isOrder;
 
   _IncomingRequest({
-    
     required this.notificationId,
     required this.requestId,
     required this.productName,
@@ -25,35 +26,51 @@ class _IncomingRequest {
     this.selectedColor,
     this.notes,
     this.brandName,
+    this.brandLogo,
     required this.createdAt,
+    this.isOrder = false,
   });
 
   static _IncomingRequest? fromNotification(NotificationModel n) {
-    final requestId = n.data?['requestId'] as String?;
+    final isOrder = n.title == 'New Order Received!';
+
+    final requestId = n.data?['requestId']?.toString()
+                   ?? n.data?['orderId']?.toString();
     final productName = n.data?['productName'] as String?;
     if (requestId == null || productName == null) return null;
 
     final qty = n.data?['quantity'];
-    final productOption = n.data?['productOption'] as Map<String, dynamic>?;
+
+    // ✅ fix: productOption safe cast
+    String? selectedSize;
+    String? selectedColor;
+
+    if (isOrder) {
+      selectedSize = n.data?['selectedSize']?.toString();
+      selectedColor = n.data?['selectedColor']?.toString();
+    } else {
+      final productOption = n.data?['productOption'];
+      if (productOption is Map<String, dynamic>) {
+        selectedSize = productOption['selectedSize']?.toString();
+        selectedColor = productOption['selectedColor']?.toString();
+      }
+    }
 
     return _IncomingRequest(
       notificationId: n.id,
       requestId: requestId,
       productName: productName,
-      brandName: n.data?['brandName'] as String?, // ✅ ناقص هذا
-
+      brandName: n.data?['brandName'] as String? ?? n.brandName,
+      brandLogo: n.data?['brandLogo'] as String?,
       quantity: qty is int ? qty : int.tryParse(qty?.toString() ?? '') ?? 0,
-      selectedSize: productOption?['selectedSize']?.toString(),
-      selectedColor: productOption?['selectedColor']?.toString(),
+      selectedSize: selectedSize,
+      selectedColor: selectedColor,
       notes: n.data?['notes'] as String?,
       createdAt: n.createdAt,
+      isOrder: isOrder,
     );
   }
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// INCOMING REQUESTS SCREEN
-// ─────────────────────────────────────────────────────────────────────────────
 
 class IncomingRequestsScreen extends StatefulWidget {
   static const routeName = '/incoming-requests';
@@ -68,6 +85,14 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
   bool _isLoading = true;
   String? _error;
 
+  static const _navy = Color(0xFF1C2B4A);
+  static const _gold = Color(0xFFC8A97E);
+  static const _goldLight = Color(0xFFF5EDE3);
+  static const _surface = Color(0xFFFAF9F7);
+  static const _border = Color(0xFFE8E2DA);
+  static const _textPrimary = Color(0xFF1C2B4A);
+  static const _textSecondary = Color(0xFF7A7A8A);
+
   @override
   void initState() {
     super.initState();
@@ -76,66 +101,60 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
 
   Future<void> _load() async {
     if (!mounted) return;
-    setState(() {
-      _isLoading = true;
-      _error = null;
-    });
+    setState(() { _isLoading = true; _error = null; });
     try {
       final token = UserProfileStore.instance.authToken;
-      // Fetch all notifications with a high limit so we don't miss any
-      final notifications = await NotificationsApi.fetchNotifications(
-        token,
-        limit: 100,
-      );
+      final notifications = await NotificationsApi.fetchNotifications(token, limit: 100);
       final requests = notifications
-          .where(
-            (n) =>
-                  n.title == 'New Order Received!' &&
-                        n.data?['requestId'] != null,
-          )
+          .where((n) =>
+              (n.title == 'New Sample Request' || n.title == 'New Order Received!') &&
+              (n.data?['requestId'] != null || n.data?['orderId'] != null))
           .map(_IncomingRequest.fromNotification)
           .whereType<_IncomingRequest>()
           .toList();
       if (!mounted) return;
-      setState(() {
-        _requests = requests;
-        _isLoading = false;
-      });
+      setState(() { _requests = requests; _isLoading = false; });
     } catch (e) {
       if (!mounted) return;
-      setState(() {
-        _error = e.toString();
-        _isLoading = false;
-      });
+      setState(() { _error = e.toString(); _isLoading = false; });
     }
   }
 
   Future<void> _respond(_IncomingRequest req, String status) async {
     try {
       final token = UserProfileStore.instance.authToken;
-      await NotificationsApi.updateSampleRequestStatus(
-        req.requestId,
-        status,
-        token,
-      );
+
+      if (req.isOrder) {
+        await OrderApi.updateOrderStatus(req.requestId, status, token ?? '');
+      } else {
+        await NotificationsApi.updateSampleRequestStatus(
+          req.requestId.split(':').first, status, token,
+        );
+      }
+
       await NotificationsApi.markAsRead(req.notificationId, token);
       if (!mounted) return;
       setState(() => _requests.removeWhere((r) => r.requestId == req.requestId));
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            status == 'accepted'
-                ? '✅ Request accepted! Brand has been notified.'
-                : '❌ Request declined. Brand has been notified.',
+
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Row(children: [
+          Icon(
+            status == 'accepted' ? Icons.check_circle : Icons.cancel,
+            color: Colors.white, size: 18,
           ),
-          backgroundColor:
-              status == 'accepted' ? Colors.green[600] : Colors.red[400],
-        ),
-      );
-    } catch (_) {
+          const SizedBox(width: 8),
+          Text(status == 'accepted'
+              ? '${req.isOrder ? "Order" : "Request"} accepted! Brand has been notified.'
+              : '${req.isOrder ? "Order" : "Request"} declined. Brand has been notified.'),
+        ]),
+        backgroundColor: status == 'accepted' ? Colors.green[700] : Colors.red[400],
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ));
+    } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to update request status')),
+        SnackBar(content: Text('Error: $e')),
       );
     }
   }
@@ -151,6 +170,7 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Container(
           decoration: const BoxDecoration(
@@ -165,15 +185,21 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
               _buildHeader(),
               Expanded(
                 child: Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 16),
+                  margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(24),
+                    boxShadow: [
+                      BoxShadow(
+                        color: _navy.withValues(alpha: 0.08),
+                        blurRadius: 20,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
                   ),
                   child: _buildContent(),
                 ),
               ),
-              const SizedBox(height: 16),
             ],
           ),
         ),
@@ -183,50 +209,45 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
 
   Widget _buildHeader() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
       child: Row(
         children: [
           GestureDetector(
             onTap: () => Navigator.pop(context),
             child: Container(
-              width: 36,
-              height: 36,
+              width: 38, height: 38,
               decoration: BoxDecoration(
-                color: AppColors.iconBlue.withValues(alpha: 0.35),
+                color: Colors.white.withValues(alpha: 0.2),
                 shape: BoxShape.circle,
+                border: Border.all(color: Colors.white.withValues(alpha: 0.4)),
               ),
-              child: const Icon(
-                Icons.arrow_back_ios_new,
-                size: 18,
-                color: Colors.white,
+              child: const Icon(Icons.arrow_back_ios_new, size: 16, color: Colors.white),
+            ),
+          ),
+          const SizedBox(width: 14),
+          const Expanded(
+            child: Text(
+              'Incoming Requests',
+              style: TextStyle(
+                fontFamily: 'Crimson', fontSize: 26,
+                fontWeight: FontWeight.bold, color: Colors.white,
+                shadows: [Shadow(color: Colors.black26, blurRadius: 4)],
               ),
             ),
           ),
-          const SizedBox(width: 16),
-          const Text(
-            'Incoming Requests',
-            style: TextStyle(
-              fontFamily: 'Crimson',
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF2D3142),
-            ),
-          ),
-          const Spacer(),
           if (!_isLoading && _requests.isNotEmpty)
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
               decoration: BoxDecoration(
-                color: Colors.orange[100],
-                borderRadius: BorderRadius.circular(12),
+                color: _gold,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [BoxShadow(color: _gold.withValues(alpha: 0.4), blurRadius: 8)],
               ),
               child: Text(
                 '${_requests.length} pending',
-                style: TextStyle(
-                  color: Colors.orange[800],
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                  fontFamily: 'Crimson',
+                style: const TextStyle(
+                  color: Colors.white, fontWeight: FontWeight.w700,
+                  fontSize: 12, letterSpacing: 0.3,
                 ),
               ),
             ),
@@ -237,7 +258,17 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
 
   Widget _buildContent() {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            CircularProgressIndicator(color: _gold, strokeWidth: 2.5),
+            const SizedBox(height: 16),
+            Text('Loading requests...',
+                style: TextStyle(color: _textSecondary, fontFamily: 'Crimson', fontSize: 16)),
+          ],
+        ),
+      );
     }
 
     if (_error != null) {
@@ -247,20 +278,28 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.error_outline, size: 48, color: Colors.grey),
-              const SizedBox(height: 16),
-              Text(
-                'Failed to load requests',
-                style: TextStyle(color: Colors.grey[600], fontSize: 16),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                _error!,
-                style: TextStyle(color: Colors.grey[500], fontSize: 12),
-                textAlign: TextAlign.center,
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(color: Colors.red[50], shape: BoxShape.circle),
+                child: Icon(Icons.error_outline, size: 40, color: Colors.red[400]),
               ),
               const SizedBox(height: 16),
-              ElevatedButton(onPressed: _load, child: const Text('Retry')),
+              Text('Failed to load requests',
+                  style: TextStyle(color: _textPrimary, fontSize: 17,
+                      fontFamily: 'Crimson', fontWeight: FontWeight.w600)),
+              const SizedBox(height: 6),
+              Text(_error!, style: TextStyle(color: _textSecondary, fontSize: 12),
+                  textAlign: TextAlign.center),
+              const SizedBox(height: 20),
+              ElevatedButton.icon(
+                onPressed: _load,
+                icon: const Icon(Icons.refresh, size: 16),
+                label: const Text('Try Again'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _navy, foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
             ],
           ),
         ),
@@ -272,26 +311,23 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.inbox_outlined, size: 64, color: Colors.grey[400]),
-            const SizedBox(height: 16),
-            Text(
-              'No incoming requests',
-              style: TextStyle(
-                fontFamily: 'Crimson',
-                color: Colors.grey[600],
-                fontSize: 20,
-                fontWeight: FontWeight.w600,
-              ),
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(color: _goldLight, shape: BoxShape.circle),
+              child: Icon(Icons.inbox_outlined, size: 48, color: _gold),
             ),
+            const SizedBox(height: 20),
+            Text('No Incoming Requests',
+                style: TextStyle(fontFamily: 'Crimson', color: _textPrimary,
+                    fontSize: 22, fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
-            Text(
-              'New sample requests from brands will appear here',
-              style: TextStyle(
-                fontFamily: 'Crimson',
-                color: Colors.grey[500],
-                fontSize: 15,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 40),
+              child: Text(
+                'New sample & order requests from brands will appear here',
+                style: TextStyle(fontFamily: 'Crimson', color: _textSecondary, fontSize: 15),
+                textAlign: TextAlign.center,
               ),
-              textAlign: TextAlign.center,
             ),
           ],
         ),
@@ -300,6 +336,7 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
 
     return RefreshIndicator(
       onRefresh: _load,
+      color: _gold,
       child: ListView.builder(
         padding: const EdgeInsets.all(16),
         itemCount: _requests.length,
@@ -309,154 +346,270 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
   }
 
   Widget _buildRequestCard(_IncomingRequest req) {
+    final hasBrand = req.brandName != null && req.brandName!.isNotEmpty;
+    final hasLogo = req.brandLogo != null && req.brandLogo!.isNotEmpty;
+
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: AppColors.lightBackground,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.buttonBlue.withValues(alpha: 0.25)),
+        color: _surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _border),
+        boxShadow: [
+          BoxShadow(
+            color: _navy.withValues(alpha: 0.06),
+            blurRadius: 12, offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header row: icon + product name + time
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: AppColors.buttonBlue.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(
-                  Icons.inventory_2_outlined,
-                  color: AppColors.buttonBlue,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  req.productName,
-                  style: const TextStyle(
-                    fontFamily: 'Crimson',
-                    fontWeight: FontWeight.w700,
-                    fontSize: 18,
-                    color: Colors.black87,
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: _navy,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: _gold, width: 2),
+                  ),
+                  child: CircleAvatar(
+                    radius: 22,
+                    backgroundColor: _gold.withValues(alpha: 0.2),
+                    backgroundImage: hasLogo ? NetworkImage(req.brandLogo!) : null,
+                    child: !hasLogo
+                        ? Text(
+                            hasBrand ? req.brandName![0].toUpperCase() : 'B',
+                            style: const TextStyle(
+                              color: _gold, fontWeight: FontWeight.w800,
+                              fontSize: 18, fontFamily: 'Crimson',
+                            ),
+                          )
+                        : null,
                   ),
                 ),
-              ),
-              Text(
-                _formatTimeAgo(req.createdAt),
-                style: TextStyle(
-                  fontFamily: 'Crimson',
-                  color: Colors.grey[500],
-                  fontSize: 13,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        hasBrand ? req.brandName! : 'Unknown Brand',
+                        style: const TextStyle(
+                          color: Colors.white, fontFamily: 'Crimson',
+                          fontWeight: FontWeight.w700, fontSize: 16,
+                        ),
+                      ),
+                      Text(
+                        req.isOrder ? 'Sent an order' : 'Sent a sample request',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.6),
+                          fontSize: 11, letterSpacing: 0.2,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+                Container(
+                  margin: const EdgeInsets.only(right: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: req.isOrder
+                        ? _gold.withValues(alpha: 0.25)
+                        : Colors.white.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: req.isOrder ? _gold : Colors.white.withValues(alpha: 0.2),
+                    ),
+                  ),
+                  child: Text(
+                    req.isOrder ? 'Order' : 'Sample',
+                    style: TextStyle(
+                      color: req.isOrder ? _gold : Colors.white.withValues(alpha: 0.85),
+                      fontSize: 10, fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+                  ),
+                  child: Text(
+                    _formatTimeAgo(req.createdAt),
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.85),
+                      fontSize: 11, fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 12),
-          const Divider(height: 1, color: Color(0xFFEEEEEE)),
-          const SizedBox(height: 12),
 
-          // Details
-          _detailRow('Quantity', '${req.quantity} units'),
-          if (req.brandName != null && req.brandName!.isNotEmpty) // ✅ ناقص هذا
-            _detailRow('Brand', req.brandName!), // ✅ هذا السطر ناقص
-          if (req.selectedSize != null && req.selectedSize!.isNotEmpty)
-            _detailRow('Size', req.selectedSize!),
-          if (req.selectedColor != null && req.selectedColor!.isNotEmpty)
-            _detailRow('Color', req.selectedColor!),
-          if (req.notes != null && req.notes!.isNotEmpty)
-            _detailRow('Notes', req.notes!),
-
-          const SizedBox(height: 14),
-
-          // Action buttons
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => _respond(req, 'rejected'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.red[600],
-                    side: BorderSide(color: Colors.red[300]!),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: _goldLight,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(
+                        req.isOrder
+                            ? Icons.shopping_cart_outlined
+                            : Icons.inventory_2_outlined,
+                        color: _gold, size: 20,
+                      ),
                     ),
-                  ),
-                  child: const Text(
-                    'Decline',
-                    style: TextStyle(
-                      fontFamily: 'Crimson',
-                      fontWeight: FontWeight.w700,
-                      fontSize: 16,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        req.productName,
+                        style: const TextStyle(
+                          fontFamily: 'Crimson', fontWeight: FontWeight.w700,
+                          fontSize: 20, color: _textPrimary,
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: () => _respond(req, 'accepted'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.buttonBlue,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+
+                const SizedBox(height: 14),
+                const Divider(color: _border, height: 1),
+                const SizedBox(height: 14),
+
+                _detailChip(Icons.numbers_outlined, 'Quantity', '${req.quantity} units'),
+                if (req.selectedSize != null && req.selectedSize!.isNotEmpty)
+                  _detailChip(Icons.straighten_outlined, 'Size', req.selectedSize!),
+                if (req.selectedColor != null && req.selectedColor!.isNotEmpty)
+                  _detailChip(Icons.palette_outlined, 'Color', req.selectedColor!),
+                if (req.notes != null && req.notes!.isNotEmpty)
+                  _detailChip(Icons.notes_outlined, 'Notes', req.notes!),
+
+                const SizedBox(height: 16),
+
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _showConfirmDialog(req, 'rejected'),
+                        icon: Icon(Icons.close, size: 16, color: Colors.red[600]),
+                        label: Text('Decline',
+                            style: TextStyle(
+                              fontFamily: 'Crimson', fontWeight: FontWeight.w700,
+                              fontSize: 15, color: Colors.red[600],
+                            )),
+                        style: OutlinedButton.styleFrom(
+                          side: BorderSide(color: Colors.red[300]!),
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14)),
+                        ),
+                      ),
                     ),
-                  ),
-                  child: const Text(
-                    'Accept',
-                    style: TextStyle(
-                      fontFamily: 'Crimson',
-                      fontWeight: FontWeight.w700,
-                      fontSize: 16,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 2,
+                      child: ElevatedButton.icon(
+                        onPressed: () => _showConfirmDialog(req, 'accepted'),
+                        icon: const Icon(Icons.check, size: 16),
+                        label: Text(
+                          req.isOrder ? 'Accept Order' : 'Accept Request',
+                          style: const TextStyle(
+                            fontFamily: 'Crimson', fontWeight: FontWeight.w700,
+                            fontSize: 15,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _navy, foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14)),
+                          elevation: 0,
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _detailRow(String label, String value) {
+  Widget _detailChip(IconData icon, String label, String value) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 70,
-            child: Text(
-              label,
-              style: TextStyle(
-                fontFamily: 'Crimson',
-                color: Colors.grey[600],
-                fontSize: 14,
-              ),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
+          Icon(icon, size: 15, color: _textSecondary),
+          const SizedBox(width: 8),
+          Text('$label: ',
               style: const TextStyle(
-                fontFamily: 'Crimson',
-                fontWeight: FontWeight.w600,
-                fontSize: 14,
-                color: Colors.black87,
-              ),
-            ),
+                color: _textSecondary, fontSize: 13, fontFamily: 'Crimson',
+              )),
+          Expanded(
+            child: Text(value,
+                style: const TextStyle(
+                  color: _textPrimary, fontSize: 13,
+                  fontFamily: 'Crimson', fontWeight: FontWeight.w600,
+                )),
           ),
         ],
       ),
     );
+  }
+
+  Future<void> _showConfirmDialog(_IncomingRequest req, String status) async {
+    final isAccept = status == 'accepted';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          isAccept
+              ? 'Accept ${req.isOrder ? "Order" : "Request"}?'
+              : 'Decline ${req.isOrder ? "Order" : "Request"}?',
+          style: const TextStyle(
+              fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 20),
+        ),
+        content: Text(
+          isAccept
+              ? 'You\'re about to accept the ${req.isOrder ? "order" : "request"} for "${req.productName}" from ${req.brandName ?? "this brand"}.'
+              : 'You\'re about to decline the ${req.isOrder ? "order" : "request"} for "${req.productName}" from ${req.brandName ?? "this brand"}.',
+          style: TextStyle(color: _textSecondary, fontFamily: 'Crimson', fontSize: 15),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('Cancel', style: TextStyle(color: _textSecondary)),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: isAccept ? _navy : Colors.red[600],
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            child: Text(isAccept ? 'Accept' : 'Decline'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) _respond(req, status);
   }
 }

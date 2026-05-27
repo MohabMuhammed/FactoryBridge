@@ -9,12 +9,12 @@ class NotificationModel {
   final String message;
   final DateTime createdAt;
   final bool isRead;
-  final String? type; // 'order' | 'message' | 'system' | 'review'
+  final String? type;
   final String? factoryId;
   final String? factoryName;
   final String? brandId;
   final String? brandName;
-  final Map<String, dynamic>? data; // Additional data for actions
+  final Map<String, dynamic>? data;
 
   NotificationModel({
     required this.id,
@@ -32,20 +32,29 @@ class NotificationModel {
 
   factory NotificationModel.fromJson(Map<String, dynamic> json) {
     final data = json['data'] is Map<String, dynamic>
-        ? json['data'] as Map<String, dynamic>
+        ? Map<String, dynamic>.from(json['data'] as Map<String, dynamic>)
         : null;
 
+    // ✅ fix requestId - convert ObjectId to String
+    if (data != null && data['requestId'] != null) {
+      final rid = data['requestId'];
+      data['requestId'] = (rid is Map ? rid['\$oid'] : rid).toString();
+    }
+
+    // ✅ fix notification id - handle ObjectId format
+    final rawId = json['_id'];
+    final id = (rawId is Map ? rawId['\$oid'] : rawId ?? json['id'] ?? '').toString();
+
     return NotificationModel(
-      id: json['id'] as String,
+      id: id,
       title: json['title'] as String,
       message: json['message'] as String,
       createdAt: DateTime.parse(json['createdAt'] as String),
       isRead: json['isRead'] as bool? ?? false,
       type: json['type'] as String?,
-      factoryId: json['factoryId'] as String? ?? data?['factoryId'] as String?,
-      factoryName:
-          json['factoryName'] as String? ?? data?['factoryName'] as String?,
-      brandId: json['brandId'] as String? ?? data?['brandId'] as String?,
+      factoryId: json['factoryId'] as String? ?? data?['factoryId']?.toString(),
+      factoryName: json['factoryName'] as String? ?? data?['factoryName'] as String?,
+      brandId: json['brandId'] as String? ?? data?['brandId']?.toString(),
       brandName: json['brandName'] as String? ?? data?['brandName'] as String?,
       data: data,
     );
@@ -77,7 +86,6 @@ class NotificationsApi {
     return headers;
   }
 
-  // Fetch user notifications
   static Future<List<NotificationModel>> fetchNotifications(
     String? token, {
     int page = 1,
@@ -98,39 +106,29 @@ class NotificationsApi {
         .toList();
   }
 
-  // Mark notification as read
   static Future<bool> markAsRead(String notificationId, String? token) async {
     final url = apiUri('notifications/$notificationId/read');
     final response = await http.put(url, headers: _headers(token));
 
     if (response.statusCode != 200) {
-      throw Exception(
-        'Failed to mark notification as read: ${response.statusCode}',
-      );
+      throw Exception('Failed to mark notification as read: ${response.statusCode}');
     }
 
     return true;
   }
 
-  // Mark all notifications as read
   static Future<bool> markAllAsRead(String? token) async {
     final url = apiUri('notifications/mark-all-read');
     final response = await http.put(url, headers: _headers(token));
 
     if (response.statusCode != 200) {
-      throw Exception(
-        'Failed to mark all notifications as read: ${response.statusCode}',
-      );
+      throw Exception('Failed to mark all notifications as read: ${response.statusCode}');
     }
 
     return true;
   }
 
-  // Delete notification
-  static Future<bool> deleteNotification(
-    String notificationId,
-    String? token,
-  ) async {
+  static Future<bool> deleteNotification(String notificationId, String? token) async {
     final url = apiUri('notifications/$notificationId');
     final response = await http.delete(url, headers: _headers(token));
 
@@ -141,7 +139,6 @@ class NotificationsApi {
     return true;
   }
 
-  // Get unread count
   static Future<int> getUnreadCount(String? token) async {
     final url = apiUri('notifications/unread-count');
     final response = await http.get(url, headers: _headers(token));
@@ -154,12 +151,12 @@ class NotificationsApi {
     return body['count'] as int? ?? 0;
   }
 
-  // ─── NEW: Update sample request status (accept / reject) ───────────────────
   static Future<bool> updateSampleRequestStatus(
     String requestId,
-    String status, // 'accepted' or 'rejected'
+    String status,
     String? token,
   ) async {
+    print('URL: sample-requests/$requestId/status');
     final url = apiUri('sample-requests/$requestId/status');
     final response = await http.put(
       url,
@@ -168,9 +165,7 @@ class NotificationsApi {
     );
 
     if (response.statusCode != 200) {
-      throw Exception(
-        'Failed to update request status: ${response.statusCode}',
-      );
+      throw Exception('Failed to update request status: ${response.statusCode}');
     }
 
     return true;
