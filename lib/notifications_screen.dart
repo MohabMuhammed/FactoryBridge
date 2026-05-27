@@ -3,6 +3,7 @@ import 'constants/colors.dart';
 import 'api/notifications_api.dart';
 import 'profile_data_store.dart';
 import 'active_requests_screen.dart';
+import 'brand_home.dart';
 
 class NotificationsScreen extends StatefulWidget {
   static const routeName = '/notifications';
@@ -188,14 +189,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Widget _buildNotificationItem(NotificationModel notification) {
-    // ✅ sample أو order accepted
     final isAccepted = notification.title == 'Sample Request Accepted!' ||
         notification.title == 'Order Accepted!';
-
-    // ✅ order declined
     final isDeclined = notification.title == 'Order Declined';
-
-    // ✅ طلبات واردة للمصنع
     final isIncoming = notification.title == 'New Sample Request' ||
         notification.title == 'New Order Received!';
 
@@ -227,11 +223,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         onTap: () async {
           if (!notification.isRead) _markAsRead(notification.id);
           if (isIncoming) {
-            // المصنع يروح يشوف الطلبات الواردة
             await Navigator.pushNamed(context, IncomingRequestsScreen.routeName);
             _loadNotifications();
           }
-          // البراند: الزرار جوا الكارد بيعمل النقل
         },
         child: Container(
           margin: const EdgeInsets.only(bottom: 12),
@@ -258,7 +252,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           ),
           child: Column(
             children: [
-              // ✅ Factory info bar — accepted أو declined
+              // ── Factory info bar ──
               if ((isAccepted || isDeclined) &&
                   (factoryName != null || factoryLogo != null))
                 Container(
@@ -334,7 +328,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   ),
                 ),
 
-              // ── Main content ──────────────────────────────────────────────
+              // ── Main content ──
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: Row(
@@ -389,8 +383,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             color: Colors.grey[600], fontSize: 13, height: 1.4,
                           )),
 
-                          // ✅ زرار للبراند لما الأوردر يتقبل أو يترفض
-                          if (isAccepted || isDeclined)
+                          // ── Action buttons ──
+                          if (isAccepted)
                             Padding(
                               padding: const EdgeInsets.only(top: 12),
                               child: SizedBox(
@@ -400,15 +394,38 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                     await Navigator.pushNamed(context, '/my-orders');
                                     _loadNotifications();
                                   },
-                                  icon: Icon(
-                                    isAccepted ? Icons.receipt_long : Icons.list_alt,
-                                    size: 16,
-                                  ),
+                                  icon: const Icon(Icons.receipt_long, size: 16),
                                   label: const Text('View My Orders'),
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: isAccepted
-                                        ? AppColors.buttonBlue
-                                        : Colors.red[400],
+                                    backgroundColor: AppColors.buttonBlue,
+                                    foregroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(vertical: 10),
+                                    shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10)),
+                                    textStyle: const TextStyle(
+                                      fontFamily: 'Crimson',
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+
+                          if (isDeclined)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 12),
+                              child: SizedBox(
+                                width: double.infinity,
+                                child: ElevatedButton.icon(
+                                  onPressed: () {
+                                    Navigator.pushReplacementNamed(
+                                      context, BrandHomeScreen.routeName);
+                                  },
+                                  icon: const Icon(Icons.search, size: 16),
+                                  label: const Text('Find Another Factory'),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.red[400],
                                     foregroundColor: Colors.white,
                                     padding: const EdgeInsets.symmetric(vertical: 10),
                                     shape: RoundedRectangleBorder(
