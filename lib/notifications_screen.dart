@@ -394,8 +394,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                     await Navigator.pushNamed(context, '/my-orders');
                                     _loadNotifications();
                                   },
-                                  icon: const Icon(Icons.receipt_long, size: 16),
-                                  label: const Text('View My Orders'),
+                                  icon: const Icon(Icons.edit_note, size: 16),
+                                  label: const Text('Go Fill Your Order Details'),
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: AppColors.buttonBlue,
                                     foregroundColor: Colors.white,
