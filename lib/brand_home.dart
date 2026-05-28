@@ -11,7 +11,6 @@ import 'settings_screen.dart';
 import 'factory_view.dart';
 import 'chat_list_screen.dart';
 import 'api/api_config.dart';
-import 'api/chat_api.dart';
 import 'api/factory_api.dart';
 import 'notification_bell.dart';
 import 'profile_data_store.dart';
@@ -131,26 +130,21 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
     ChatUnreadNotifier.instance.count.addListener(_chatListener!);
     ChatUnreadNotifier.instance.refresh();
     _chatTimer = Timer.periodic(
-      const Duration(seconds: 15),
+      const Duration(seconds: 5),
       (_) => _refreshChatCount(),
     );
   }
 
   Future<void> _refreshChatCount() async {
     try {
-      final token = UserProfileStore.instance.authToken;
-      final count = await ChatApi.getTotalUnreadCount(token);
-      if (mounted) {
-        if (count > ChatUnreadNotifier.instance.count.value) {
-          ChatUnreadNotifier.instance.count.value = count;
-          setState(() => _chatUnreadCount = count);
-        } else {
-          setState(
-            () => _chatUnreadCount = ChatUnreadNotifier.instance.count.value,
-          );
-        }
-      }
-    } catch (_) {}
+      await ChatUnreadNotifier.instance.refresh();
+      if (!mounted) return;
+      setState(
+        () => _chatUnreadCount = ChatUnreadNotifier.instance.count.value,
+      );
+    } catch (_) {
+      // keep current value on error
+    }
   }
 
   Future<void> _fetchRecommended() async {

@@ -35,10 +35,12 @@ class _ChatListScreenState extends State<ChatListScreen> {
     try {
       final token = UserProfileStore.instance.authToken;
       final data = await ChatApi.fetchConversations(token);
+      await ChatUnreadNotifier.instance.ensureInitialized();
       if (!mounted) return;
       setState(() {
         _conversations = data
             .where((c) => c.participantName != 'FactoryBridge Support')
+            .map(ChatUnreadNotifier.instance.applyLocalReadOverrides)
             .toList();
         _isLoading = false;
       });
@@ -207,14 +209,6 @@ class _ChatListScreenState extends State<ChatListScreen> {
             ChatConversationScreen.routeName,
             arguments: conversation,
           );
-
-          final currentCount = ChatUnreadNotifier.instance.count.value;
-          final idx = _conversations.indexOf(conversation);
-          final unread = idx != -1
-              ? _conversations[idx].unreadCount
-              : conversation.unreadCount;
-          ChatUnreadNotifier.instance.count.value = (currentCount - unread)
-              .clamp(0, currentCount);
         },
         child: Container(
           margin: const EdgeInsets.symmetric(horizontal: 16),

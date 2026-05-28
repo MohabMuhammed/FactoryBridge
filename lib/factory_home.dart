@@ -7,7 +7,6 @@ import 'settings_screen.dart';
 import 'chat_list_screen.dart';
 import 'factory_product_setup.dart';
 import 'notification_bell.dart';
-import 'api/chat_api.dart';
 import 'api/factory_api.dart';
 import 'api/notifications_api.dart';
 import 'profile_data_store.dart';
@@ -652,6 +651,7 @@ class _FactoryNavBarState extends State<FactoryNavBar> {
 
   int _chatUnreadCount = 0;
   VoidCallback? _chatListener;
+  Timer? _chatTimer;
 
   @override
   void initState() {
@@ -666,10 +666,15 @@ class _FactoryNavBarState extends State<FactoryNavBar> {
     };
     ChatUnreadNotifier.instance.count.addListener(_chatListener!);
     ChatUnreadNotifier.instance.refresh();
+    _chatTimer = Timer.periodic(
+      const Duration(seconds: 5),
+      (_) => _refreshChatCount(),
+    );
   }
 
   @override
   void dispose() {
+    _chatTimer?.cancel();
     if (_chatListener != null) {
       ChatUnreadNotifier.instance.count.removeListener(_chatListener!);
     }
@@ -678,10 +683,14 @@ class _FactoryNavBarState extends State<FactoryNavBar> {
 
   Future<void> _refreshChatCount() async {
     try {
-      final token = UserProfileStore.instance.authToken;
-      final count = await ChatApi.getTotalUnreadCount(token);
-      if (mounted) setState(() => _chatUnreadCount = count);
-    } catch (_) {}
+      await ChatUnreadNotifier.instance.refresh();
+      if (!mounted) return;
+      setState(
+        () => _chatUnreadCount = ChatUnreadNotifier.instance.count.value,
+      );
+    } catch (_) {
+      // keep current value on error
+    }
   }
 
   @override

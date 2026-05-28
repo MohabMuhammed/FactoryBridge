@@ -6,6 +6,7 @@ import 'factory_home.dart';
 import 'constants/colors.dart';
 import 'profile_data_store.dart';
 import 'api/user_profile_api.dart';
+import 'services/socket_service.dart';
 
 class LoadingScreen extends StatefulWidget {
   static const routeName = '/loading';
@@ -69,9 +70,11 @@ class _LoadingScreenState extends State<LoadingScreen>
 
     if (userType == 'brand') {
       if (!mounted) return;
+      SocketService.instance.init();
       Navigator.pushReplacementNamed(context, BrandHomeScreen.routeName);
     } else if (userType == 'factory') {
       if (!mounted) return;
+      SocketService.instance.init();
       Navigator.pushReplacementNamed(context, FactoryHomeScreen.routeName);
     } else {
       // No saved session → navigate to the selection screen

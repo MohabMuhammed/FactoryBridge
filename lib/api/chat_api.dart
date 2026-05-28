@@ -56,23 +56,6 @@ class ChatApi {
         .toList();
   }
 
-  static Future<bool> markConversationAsRead(
-    String chatId,
-    String? token,
-  ) async {
-    if (token == null || token.isEmpty) return false;
-
-    try {
-      final url = apiUri('chats/$chatId/read');
-      final response = await http.post(url, headers: _headers(token));
-      if (response.statusCode == 200 || response.statusCode == 204) return true;
-      // If the endpoint isn't implemented yet the server may return 404.
-      return false;
-    } catch (_) {
-      return false;
-    }
-  }
-
   // ✅ Fixed: calls chats/$chatId/messages
   static Future<List<ChatMessageModel>> fetchMessages(
     String chatId,

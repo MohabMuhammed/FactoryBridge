@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:socket_io_client/socket_io_client.dart' as io;
@@ -32,6 +34,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   bool _isDisposed = false;
   bool _hasUnreadMessages = false;
   int _initialUnreadCount = 0;
+  bool _socketConnected = false;
+  Completer<void>? _socketConnectedCompleter;
 
   late io.Socket _socket;
 
@@ -65,16 +69,20 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
     _socket.onConnect((_) {
       if (_isDisposed || !mounted) return;
+      _socketConnected = true;
+      _socketConnectedCompleter?.complete();
+      _socketConnectedCompleter = null;
       // Join the room using your userId
       _socket.emit('join_room', myId);
     });
 
     _socket.onDisconnect((_) {
       if (_isDisposed || !mounted) return;
+      _socketConnected = false;
     });
 
     // Receive a new message
-    _socket.on('receive_message', (data) {
+    _socket.on('receive_message', (data) async {
       if (_isDisposed || !mounted) return;
       final senderId = data['senderId']?.toString() ?? '';
       final myUserId = UserProfileStore.instance.userId ?? '';
@@ -99,6 +107,11 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         _isOtherTyping = false;
       });
       _scrollToBottom();
+
+      await ChatUnreadNotifier.instance.markConversationRead(
+        widget.conversation.id,
+        1,
+      );
     });
 
     // typing indicator
@@ -116,6 +129,30 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       if (_isDisposed || !mounted) return;
       setState(() => _isOtherTyping = false);
     });
+  }
+
+  Future<bool> _waitForSocketConnection({
+    Duration timeout = const Duration(seconds: 2),
+  }) async {
+    if (_socket.connected) {
+      _socketConnected = true;
+      return true;
+    }
+
+    if (_socketConnectedCompleter == null) {
+      _socketConnectedCompleter = Completer<void>();
+    }
+
+    _socket.connect();
+
+    try {
+      await _socketConnectedCompleter!.future.timeout(timeout);
+      return _socketConnected;
+    } catch (_) {
+      return _socket.connected;
+    } finally {
+      _socketConnectedCompleter = null;
+    }
   }
 
   // ============================================================
@@ -143,11 +180,11 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       _scrollToBottom();
 
       if (_hasUnreadMessages) {
-        await ChatApi.markConversationAsRead(widget.conversation.id, token);
         _hasUnreadMessages = false;
-        final current = ChatUnreadNotifier.instance.count.value;
-        ChatUnreadNotifier.instance.count.value =
-            (current - _initialUnreadCount).clamp(0, current);
+        await ChatUnreadNotifier.instance.markConversationRead(
+          widget.conversation.id,
+          _initialUnreadCount,
+        );
       }
     } catch (e) {
       if (!mounted) return;
@@ -168,8 +205,11 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     if (text.isEmpty || _isSending) return;
 
     final myId = UserProfileStore.instance.userId ?? '';
+    final chatIdParts = widget.conversation.id.split('_');
+    final receiverId = chatIdParts.length == 2
+        ? (chatIdParts[0] == myId ? chatIdParts[1] : chatIdParts[0])
+        : 'ai';
 
-    // Add the message locally immediately
     final localMsg = ChatMessageModel(
       id: DateTime.now().toString(),
       senderId: myId,
@@ -186,14 +226,20 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     });
     _scrollToBottom();
 
-    // Send via socket (real-time)
-    // Send via socket (real-time) to the other side only
-
-    // Send via HTTP for saving only - without adding the message again
     try {
-      final token = UserProfileStore.instance.authToken;
-      await ChatApi.sendMessage(widget.conversation.id, text, token);
-    } catch (_) {}
+      if (await _waitForSocketConnection()) {
+        _socket.emit('send_message', {
+          'senderId': myId,
+          'receiverId': receiverId,
+          'message': text,
+        });
+      } else {
+        final token = UserProfileStore.instance.authToken;
+        await ChatApi.sendMessage(widget.conversation.id, text, token);
+      }
+    } catch (_) {
+      // If sending fails, keep the local message visible.
+    }
 
     if (!mounted) return;
     setState(() => _isSending = false);
