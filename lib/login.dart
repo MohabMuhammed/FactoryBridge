@@ -237,8 +237,10 @@ class _LoginScreenState extends State<LoginScreen> {
                               RichText(
                                 text: TextSpan(
                                   style: const TextStyle(
-                                    fontSize: 14,
-                                    color: Colors.black,
+                                    fontSize: 16,
+                                    fontFamily: 'Lobster',
+                                    fontWeight: FontWeight.w400,
+                                    color: AppColors.primaryBlue,
                                   ),
                                   children: [
                                     const TextSpan(text: 'Login as '),
@@ -248,7 +250,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                           : 'Factory',
                                       recognizer: _typeTapRecognizer,
                                       style: const TextStyle(
-                                        color: AppColors.linkBlue,
                                         decoration: TextDecoration.underline,
                                       ),
                                     ),

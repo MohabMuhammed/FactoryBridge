@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'constants/colors.dart';
 import 'api/notifications_api.dart';
 import 'profile_data_store.dart';
 import 'api/order_api.dart';
@@ -43,8 +42,8 @@ class _IncomingRequest {
 
   static _IncomingRequest? fromNotification(NotificationModel n) {
     final isOrder = n.title == 'New Order Received!';
-    final requestId = n.data?['requestId']?.toString()
-                   ?? n.data?['orderId']?.toString();
+    final requestId =
+        n.data?['requestId']?.toString() ?? n.data?['orderId']?.toString();
     final productName = n.data?['productName'] as String?;
     if (requestId == null || productName == null) return null;
     final qty = n.data?['quantity'];
@@ -110,22 +109,37 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
 
   Future<void> _load() async {
     if (!mounted) return;
-    setState(() { _isLoading = true; _error = null; });
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
     try {
       final token = UserProfileStore.instance.authToken;
-      final notifications = await NotificationsApi.fetchNotifications(token, limit: 100);
+      final notifications = await NotificationsApi.fetchNotifications(
+        token,
+        limit: 100,
+      );
       final requests = notifications
-          .where((n) =>
-              (n.title == 'New Sample Request' || n.title == 'New Order Received!') &&
-              (n.data?['requestId'] != null || n.data?['orderId'] != null))
+          .where(
+            (n) =>
+                (n.title == 'New Sample Request' ||
+                    n.title == 'New Order Received!') &&
+                (n.data?['requestId'] != null || n.data?['orderId'] != null),
+          )
           .map(_IncomingRequest.fromNotification)
           .whereType<_IncomingRequest>()
           .toList();
       if (!mounted) return;
-      setState(() { _requests = requests; _isLoading = false; });
+      setState(() {
+        _requests = requests;
+        _isLoading = false;
+      });
     } catch (e) {
       if (!mounted) return;
-      setState(() { _error = e.toString(); _isLoading = false; });
+      setState(() {
+        _error = e.toString();
+        _isLoading = false;
+      });
     }
   }
 
@@ -136,32 +150,47 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
         await OrderApi.updateOrderStatus(req.requestId, status, token ?? '');
       } else {
         await NotificationsApi.updateSampleRequestStatus(
-          req.requestId.split(':').first, status, token,
+          req.requestId.split(':').first,
+          status,
+          token,
         );
       }
       await NotificationsApi.markAsRead(req.notificationId, token);
       if (!mounted) return;
-      setState(() => _requests.removeWhere((r) => r.requestId == req.requestId));
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Row(children: [
-          Icon(
-            status == 'accepted' ? Icons.check_circle : Icons.cancel,
-            color: Colors.white, size: 18,
+      setState(
+        () => _requests.removeWhere((r) => r.requestId == req.requestId),
+      );
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              Icon(
+                status == 'accepted' ? Icons.check_circle : Icons.cancel,
+                color: Colors.white,
+                size: 18,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                status == 'accepted'
+                    ? '${req.isOrder ? "Order" : "Sample request"} accepted — the brand has been notified.'
+                    : '${req.isOrder ? "Order" : "Sample request"} declined — the brand has been notified.',
+              ),
+            ],
           ),
-          const SizedBox(width: 8),
-          Text(status == 'accepted'
-              ? '${req.isOrder ? "Order" : "Sample request"} accepted — the brand has been notified.'
-              : '${req.isOrder ? "Order" : "Sample request"} declined — the brand has been notified.'),
-        ]),
-        backgroundColor: status == 'accepted' ? Colors.green[700] : Colors.red[400],
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ));
+          backgroundColor: status == 'accepted'
+              ? Colors.green[700]
+              : Colors.red[400],
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Error: $e')));
     }
   }
 
@@ -192,7 +221,8 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
           children: [
             // handle
             Container(
-              width: 40, height: 4,
+              width: 40,
+              height: 4,
               margin: const EdgeInsets.only(bottom: 20),
               decoration: BoxDecoration(
                 color: Colors.grey[300],
@@ -213,8 +243,10 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
                     ? Text(
                         hasBrand ? req.brandName![0].toUpperCase() : 'B',
                         style: const TextStyle(
-                          color: _gold, fontWeight: FontWeight.w800,
-                          fontSize: 32, fontFamily: 'Crimson',
+                          color: _gold,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 32,
+                          fontFamily: 'Crimson',
                         ),
                       )
                     : null,
@@ -225,8 +257,10 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
             Text(
               hasBrand ? req.brandName! : 'Unknown Brand',
               style: const TextStyle(
-                fontFamily: 'Crimson', fontWeight: FontWeight.w700,
-                fontSize: 22, color: _navy,
+                fontFamily: 'Crimson',
+                fontWeight: FontWeight.w700,
+                fontSize: 22,
+                color: _navy,
               ),
             ),
             const SizedBox(height: 6),
@@ -239,9 +273,13 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
                 border: Border.all(color: _gold.withValues(alpha: 0.5)),
               ),
               child: Text(
-                req.isOrder ? 'Placed a Factory Order' : 'Requested a Product Sample',
+                req.isOrder
+                    ? 'Placed a Factory Order'
+                    : 'Requested a Product Sample',
                 style: const TextStyle(
-                  color: _gold, fontSize: 13, fontWeight: FontWeight.w600,
+                  color: _gold,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -249,14 +287,27 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
             const Divider(),
             const SizedBox(height: 12),
             // Details
-            if (req.brandDescription != null && req.brandDescription!.isNotEmpty)
+            if (req.brandDescription != null &&
+                req.brandDescription!.isNotEmpty)
               _brandInfoRow(Icons.info_outline, 'About', req.brandDescription!),
             if (req.brandLocation != null && req.brandLocation!.isNotEmpty)
-              _brandInfoRow(Icons.location_on_outlined, 'Location', req.brandLocation!),
+              _brandInfoRow(
+                Icons.location_on_outlined,
+                'Location',
+                req.brandLocation!,
+              ),
             if (req.brandCategory != null && req.brandCategory!.isNotEmpty)
-              _brandInfoRow(Icons.category_outlined, 'Category', req.brandCategory!),
+              _brandInfoRow(
+                Icons.category_outlined,
+                'Category',
+                req.brandCategory!,
+              ),
             if (req.brandIndustry != null && req.brandIndustry!.isNotEmpty)
-              _brandInfoRow(Icons.business_outlined, 'Industry', req.brandIndustry!),
+              _brandInfoRow(
+                Icons.business_outlined,
+                'Industry',
+                req.brandIndustry!,
+              ),
             if (req.brandContact != null && req.brandContact!.isNotEmpty)
               _brandInfoRow(Icons.phone_outlined, 'Contact', req.brandContact!),
             const SizedBox(height: 16),
@@ -278,15 +329,25 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: TextStyle(
-                  fontSize: 11, color: _textSecondary,
-                  fontFamily: 'Crimson', fontWeight: FontWeight.w600,
-                )),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: _textSecondary,
+                    fontFamily: 'Crimson',
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 const SizedBox(height: 2),
-                Text(value, style: const TextStyle(
-                  fontSize: 14, color: _textPrimary,
-                  fontFamily: 'Crimson', fontWeight: FontWeight.w600,
-                )),
+                Text(
+                  value,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: _textPrimary,
+                    fontFamily: 'Crimson',
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ],
             ),
           ),
@@ -343,13 +404,18 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
           GestureDetector(
             onTap: () => Navigator.pop(context),
             child: Container(
-              width: 38, height: 38,
+              width: 38,
+              height: 38,
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.2),
                 shape: BoxShape.circle,
                 border: Border.all(color: Colors.white.withValues(alpha: 0.4)),
               ),
-              child: const Icon(Icons.arrow_back_ios_new, size: 16, color: Colors.white),
+              child: const Icon(
+                Icons.arrow_back_ios_new,
+                size: 16,
+                color: Colors.white,
+              ),
             ),
           ),
           const SizedBox(width: 14),
@@ -357,8 +423,10 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
             child: Text(
               'Incoming Requests',
               style: TextStyle(
-                fontFamily: 'Crimson', fontSize: 26,
-                fontWeight: FontWeight.bold, color: Colors.white,
+                fontFamily: 'Crimson',
+                fontSize: 26,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
                 shadows: [Shadow(color: Colors.black26, blurRadius: 4)],
               ),
             ),
@@ -369,13 +437,17 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
               decoration: BoxDecoration(
                 color: _gold,
                 borderRadius: BorderRadius.circular(20),
-                boxShadow: [BoxShadow(color: _gold.withValues(alpha: 0.4), blurRadius: 8)],
+                boxShadow: [
+                  BoxShadow(color: _gold.withValues(alpha: 0.4), blurRadius: 8),
+                ],
               ),
               child: Text(
                 '${_requests.length} pending',
                 style: const TextStyle(
-                  color: Colors.white, fontWeight: FontWeight.w700,
-                  fontSize: 12, letterSpacing: 0.3,
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                  letterSpacing: 0.3,
                 ),
               ),
             ),
@@ -394,7 +466,11 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
             const SizedBox(height: 16),
             Text(
               'Loading requests...',
-              style: TextStyle(color: _textSecondary, fontFamily: 'Crimson', fontSize: 16),
+              style: TextStyle(
+                color: _textSecondary,
+                fontFamily: 'Crimson',
+                fontSize: 16,
+              ),
             ),
           ],
         ),
@@ -409,15 +485,24 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
             children: [
               Container(
                 padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(color: Colors.red[50], shape: BoxShape.circle),
-                child: Icon(Icons.error_outline, size: 40, color: Colors.red[400]),
+                decoration: BoxDecoration(
+                  color: Colors.red[50],
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.error_outline,
+                  size: 40,
+                  color: Colors.red[400],
+                ),
               ),
               const SizedBox(height: 16),
               Text(
                 'Failed to load requests',
                 style: TextStyle(
-                  color: _textPrimary, fontSize: 17,
-                  fontFamily: 'Crimson', fontWeight: FontWeight.w600,
+                  color: _textPrimary,
+                  fontSize: 17,
+                  fontFamily: 'Crimson',
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 6),
@@ -432,8 +517,11 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
                 icon: const Icon(Icons.refresh, size: 16),
                 label: const Text('Try Again'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: _navy, foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  backgroundColor: _navy,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
               ),
             ],
@@ -448,15 +536,20 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
           children: [
             Container(
               padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(color: _goldLight, shape: BoxShape.circle),
+              decoration: BoxDecoration(
+                color: _goldLight,
+                shape: BoxShape.circle,
+              ),
               child: Icon(Icons.inbox_outlined, size: 48, color: _gold),
             ),
             const SizedBox(height: 20),
             Text(
               'No Incoming Requests',
               style: TextStyle(
-                fontFamily: 'Crimson', color: _textPrimary,
-                fontSize: 22, fontWeight: FontWeight.w700,
+                fontFamily: 'Crimson',
+                color: _textPrimary,
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 8),
@@ -465,7 +558,9 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
               child: Text(
                 'When a brand places an order or requests a sample, it will appear here for your review.',
                 style: TextStyle(
-                  fontFamily: 'Crimson', color: _textSecondary, fontSize: 15,
+                  fontFamily: 'Crimson',
+                  color: _textSecondary,
+                  fontSize: 15,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -498,7 +593,8 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
         boxShadow: [
           BoxShadow(
             color: _navy.withValues(alpha: 0.06),
-            blurRadius: 12, offset: const Offset(0, 3),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -509,7 +605,9 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
               color: _navy,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(20),
+              ),
             ),
             child: Row(
               children: [
@@ -523,13 +621,17 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
                     child: CircleAvatar(
                       radius: 22,
                       backgroundColor: _gold.withValues(alpha: 0.2),
-                      backgroundImage: hasLogo ? NetworkImage(req.brandLogo!) : null,
+                      backgroundImage: hasLogo
+                          ? NetworkImage(req.brandLogo!)
+                          : null,
                       child: !hasLogo
                           ? Text(
                               hasBrand ? req.brandName![0].toUpperCase() : 'B',
                               style: const TextStyle(
-                                color: _gold, fontWeight: FontWeight.w800,
-                                fontSize: 18, fontFamily: 'Crimson',
+                                color: _gold,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 18,
+                                fontFamily: 'Crimson',
                               ),
                             )
                           : null,
@@ -544,8 +646,10 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
                       Text(
                         hasBrand ? req.brandName! : 'Unknown Brand',
                         style: const TextStyle(
-                          color: Colors.white, fontFamily: 'Crimson',
-                          fontWeight: FontWeight.w700, fontSize: 16,
+                          color: Colors.white,
+                          fontFamily: 'Crimson',
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
                         ),
                       ),
                       Text(
@@ -554,7 +658,8 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
                             : 'Wants to request a sample from your factory',
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.6),
-                          fontSize: 11, letterSpacing: 0.2,
+                          fontSize: 11,
+                          letterSpacing: 0.2,
                         ),
                       ),
                     ],
@@ -562,36 +667,50 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
                 ),
                 Container(
                   margin: const EdgeInsets.only(right: 8),
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: req.isOrder
                         ? _gold.withValues(alpha: 0.25)
                         : Colors.white.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                      color: req.isOrder ? _gold : Colors.white.withValues(alpha: 0.2),
+                      color: req.isOrder
+                          ? _gold
+                          : Colors.white.withValues(alpha: 0.2),
                     ),
                   ),
                   child: Text(
                     req.isOrder ? 'Order' : 'Sample',
                     style: TextStyle(
-                      color: req.isOrder ? _gold : Colors.white.withValues(alpha: 0.85),
-                      fontSize: 10, fontWeight: FontWeight.w700,
+                      color: req.isOrder
+                          ? _gold
+                          : Colors.white.withValues(alpha: 0.85),
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.2),
+                    ),
                   ),
                   child: Text(
                     _formatTimeAgo(req.createdAt),
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.85),
-                      fontSize: 11, fontWeight: FontWeight.w500,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
@@ -617,7 +736,8 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
                         req.isOrder
                             ? Icons.shopping_cart_outlined
                             : Icons.inventory_2_outlined,
-                        color: _gold, size: 20,
+                        color: _gold,
+                        size: 20,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -628,15 +748,19 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
                             TextSpan(
                               text: 'Item: ',
                               style: TextStyle(
-                                fontFamily: 'Crimson', fontWeight: FontWeight.w500,
-                                fontSize: 20, color: _textSecondary,
+                                fontFamily: 'Crimson',
+                                fontWeight: FontWeight.w500,
+                                fontSize: 20,
+                                color: _textSecondary,
                               ),
                             ),
                             TextSpan(
                               text: req.productName,
                               style: const TextStyle(
-                                fontFamily: 'Crimson', fontWeight: FontWeight.w700,
-                                fontSize: 20, color: _textPrimary,
+                                fontFamily: 'Crimson',
+                                fontWeight: FontWeight.w700,
+                                fontSize: 20,
+                                color: _textPrimary,
                               ),
                             ),
                           ],
@@ -648,11 +772,23 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
                 const SizedBox(height: 14),
                 const Divider(color: _border, height: 1),
                 const SizedBox(height: 14),
-                _detailChip(Icons.numbers_outlined, 'Quantity', '${req.quantity} units'),
+                _detailChip(
+                  Icons.numbers_outlined,
+                  'Quantity',
+                  '${req.quantity} units',
+                ),
                 if (req.selectedSize != null && req.selectedSize!.isNotEmpty)
-                  _detailChip(Icons.straighten_outlined, 'Size', req.selectedSize!),
+                  _detailChip(
+                    Icons.straighten_outlined,
+                    'Size',
+                    req.selectedSize!,
+                  ),
                 if (req.selectedColor != null && req.selectedColor!.isNotEmpty)
-                  _detailChip(Icons.palette_outlined, 'Color', req.selectedColor!),
+                  _detailChip(
+                    Icons.palette_outlined,
+                    'Color',
+                    req.selectedColor!,
+                  ),
                 if (req.notes != null && req.notes!.isNotEmpty)
                   _detailChip(Icons.notes_outlined, 'Notes', req.notes!),
                 const SizedBox(height: 16),
@@ -663,12 +799,18 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () => _showConfirmDialog(req, 'rejected'),
-                        icon: Icon(Icons.close, size: 16, color: Colors.red[600]),
+                        icon: Icon(
+                          Icons.close,
+                          size: 16,
+                          color: Colors.red[600],
+                        ),
                         label: Text(
                           'Decline',
                           style: TextStyle(
-                            fontFamily: 'Crimson', fontWeight: FontWeight.w700,
-                            fontSize: 15, color: Colors.red[600],
+                            fontFamily: 'Crimson',
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15,
+                            color: Colors.red[600],
                           ),
                         ),
                         style: OutlinedButton.styleFrom(
@@ -689,12 +831,14 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
                         label: Text(
                           req.isOrder ? 'Accept Order' : 'Accept Request',
                           style: const TextStyle(
-                            fontFamily: 'Crimson', fontWeight: FontWeight.w700,
+                            fontFamily: 'Crimson',
+                            fontWeight: FontWeight.w700,
                             fontSize: 15,
                           ),
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: _navy, foregroundColor: Colors.white,
+                          backgroundColor: _navy,
+                          foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 13),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),
@@ -723,15 +867,19 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
           Text(
             '$label: ',
             style: const TextStyle(
-              color: _textSecondary, fontSize: 13, fontFamily: 'Crimson',
+              color: _textSecondary,
+              fontSize: 13,
+              fontFamily: 'Crimson',
             ),
           ),
           Expanded(
             child: Text(
               value,
               style: const TextStyle(
-                color: _textPrimary, fontSize: 13,
-                fontFamily: 'Crimson', fontWeight: FontWeight.w600,
+                color: _textPrimary,
+                fontSize: 13,
+                fontFamily: 'Crimson',
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -751,7 +899,9 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
               ? 'Accept ${req.isOrder ? "Order" : "Sample Request"}?'
               : 'Decline ${req.isOrder ? "Order" : "Sample Request"}?',
           style: const TextStyle(
-            fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 20,
+            fontFamily: 'Crimson',
+            fontWeight: FontWeight.w700,
+            fontSize: 20,
           ),
         ),
         content: Text(
@@ -759,7 +909,9 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
               ? 'You\'re confirming this ${req.isOrder ? "order" : "sample request"} from ${req.brandName ?? "this brand"} for "${req.productName}". They will be notified once confirmed.'
               : 'You\'re declining this ${req.isOrder ? "order" : "sample request"} from ${req.brandName ?? "this brand"} for "${req.productName}". They will be notified of your decision.',
           style: TextStyle(
-            color: _textSecondary, fontFamily: 'Crimson', fontSize: 15,
+            color: _textSecondary,
+            fontFamily: 'Crimson',
+            fontSize: 15,
           ),
         ),
         actions: [
@@ -772,7 +924,9 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
             style: ElevatedButton.styleFrom(
               backgroundColor: isAccept ? _navy : Colors.red[600],
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
             child: Text(isAccept ? 'Confirm & Accept' : 'Decline'),
           ),

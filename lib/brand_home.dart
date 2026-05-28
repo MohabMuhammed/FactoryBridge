@@ -12,6 +12,7 @@ import 'factory_view.dart';
 import 'chat_list_screen.dart';
 import 'api/api_config.dart';
 import 'api/chat_api.dart';
+import 'api/factory_api.dart';
 import 'notification_bell.dart';
 import 'profile_data_store.dart';
 import 'services/chat_unread_notifier.dart';
@@ -78,6 +79,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
   Timer? _chatTimer;
   int _chatUnreadCount = 0;
   VoidCallback? _chatListener;
+  final Map<String, bool> _ratingLoaded = {};
 
   List<FactoryListingModel> _recommendedFactories = [];
   List<FactoryListingModel> _topDeals = [];
@@ -170,7 +172,10 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
               .toList();
           _isLoadingRecommended = false;
         });
-        if (mounted) _prefetchFactoryImages(_recommendedFactories);
+        if (mounted) {
+          _prefetchFactoryImages(_recommendedFactories);
+          _prefetchFactoryRatings(_recommendedFactories);
+        }
       } else {
         setState(() {
           _recommendedError = 'Failed to load recommended factories.';
@@ -203,7 +208,10 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
           _topDeals = data.map((e) => FactoryListingModel.fromJson(e)).toList();
           _isLoadingTopDeals = false;
         });
-        if (mounted) _prefetchFactoryImages(_topDeals);
+        if (mounted) {
+          _prefetchFactoryImages(_topDeals);
+          _prefetchFactoryRatings(_topDeals);
+        }
       } else {
         setState(() {
           _topDealsError = 'Failed to load top deals.';
@@ -216,6 +224,101 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
         _topDealsError = 'Connection error. Check your internet.';
         _isLoadingTopDeals = false;
       });
+    }
+  }
+
+  Future<void> _prefetchFactoryRatings(List<FactoryListingModel> items) async {
+    if (!mounted) return;
+    final token = UserProfileStore.instance.authToken;
+
+    const int concurrency = 6;
+
+    // initialize load flags (true if there is already a rating)
+    for (final item in items) {
+      _ratingLoaded[item.id] = item.rating > 0;
+    }
+
+    for (var i = 0; i < items.length; i += concurrency) {
+      final batch = items.sublist(
+        i,
+        (i + concurrency) > items.length ? items.length : (i + concurrency),
+      );
+
+      final futures = batch.map((item) async {
+        try {
+          final reviews = await FactoryApi.fetchFactoryReviews(item.id, token);
+          if (!mounted) return;
+
+          final averageRating = reviews.isEmpty
+              ? 0.0
+              : reviews.fold<double>(
+                      0.0,
+                      (sum, review) => sum + review.rating,
+                    ) /
+                    reviews.length;
+
+          setState(() {
+            _ratingLoaded[item.id] = true;
+
+            void _replaceIn(List<FactoryListingModel> list) {
+              final idx = list.indexWhere((e) => e.id == item.id);
+              if (idx != -1) {
+                final current = list[idx];
+                list[idx] = FactoryListingModel(
+                  id: current.id,
+                  userId: current.userId,
+                  factoryName: current.factoryName,
+                  description: current.description,
+                  logo: current.logo,
+                  location: current.location,
+                  productCategories: current.productCategories,
+                  imageUrl: current.imageUrl,
+                  rating: averageRating,
+                  isBestSeller: current.isBestSeller,
+                  isTopDeal: current.isTopDeal,
+                  productionCapacity: current.productionCapacity,
+                  certifications: current.certifications,
+                  machinery: current.machinery,
+                  mediaUrls: current.mediaUrls,
+                );
+              }
+            }
+
+            _replaceIn(_recommendedFactories);
+            _replaceIn(_topDeals);
+            final sIdx = _searchResults.indexWhere((e) => e.id == item.id);
+            if (sIdx != -1) {
+              final current = _searchResults[sIdx];
+              _searchResults[sIdx] = FactoryListingModel(
+                id: current.id,
+                userId: current.userId,
+                factoryName: current.factoryName,
+                description: current.description,
+                logo: current.logo,
+                location: current.location,
+                productCategories: current.productCategories,
+                imageUrl: current.imageUrl,
+                rating: averageRating,
+                isBestSeller: current.isBestSeller,
+                isTopDeal: current.isTopDeal,
+                productionCapacity: current.productionCapacity,
+                certifications: current.certifications,
+                machinery: current.machinery,
+                mediaUrls: current.mediaUrls,
+              );
+            }
+          });
+        } catch (_) {
+          if (!mounted) return;
+          setState(() {
+            _ratingLoaded[item.id] = true;
+          });
+        }
+      }).toList();
+
+      try {
+        await Future.wait(futures);
+      } catch (_) {}
     }
   }
 
@@ -1341,20 +1444,32 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        item.rating.toString(),
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
+                      if (_ratingLoaded[item.id] == true) ...[
+                        Text(
+                          item.rating.toStringAsFixed(1),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black87,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 2),
-                      const Icon(
-                        Icons.star,
-                        size: 12,
-                        color: Color(0xFFB5451B),
-                      ),
+                        const SizedBox(width: 2),
+                        const Icon(
+                          Icons.star,
+                          size: 12,
+                          color: Color(0xFFB5451B),
+                        ),
+                      ] else ...[
+                        Shimmer.fromColors(
+                          baseColor: const Color(0xFFE7E3DC),
+                          highlightColor: const Color(0xFFF5F2EC),
+                          child: Container(
+                            width: 28,
+                            height: 12,
+                            color: const Color(0xFFD4C4B0),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
