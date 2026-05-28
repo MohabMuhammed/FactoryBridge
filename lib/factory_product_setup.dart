@@ -20,9 +20,9 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
   late String _factoryCategory;
   bool _isSaving = false;
 
-  // ✅ NEW: selected media files to upload
+  // selected media files to upload
   final List<File> _selectedMediaFiles = [];
-  // ✅ NEW: already-uploaded URLs from backend (shown in profile)
+  // already-uploaded URLs from backend (shown in profile)
   List<String> _existingMediaUrls = [];
   final ImagePicker _picker = ImagePicker();
 
@@ -281,8 +281,9 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
                                     onChanged: (v) => product.productName = v,
                                     validator: (value) {
                                       if (value != null &&
-                                          value.trim().isNotEmpty)
+                                          value.trim().isNotEmpty) {
                                         return null;
+                                      }
                                       if (product.price.trim().isNotEmpty) {
                                         return 'Name is required for this item';
                                       }
@@ -310,8 +311,9 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
                                           onChanged: (v) => product.price = v,
                                           validator: (value) {
                                             if (value != null &&
-                                                value.trim().isNotEmpty)
+                                                value.trim().isNotEmpty) {
                                               return null;
+                                            }
                                             if (product.productName
                                                 .trim()
                                                 .isNotEmpty) {
@@ -362,7 +364,7 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
                           side: BorderSide(
-                            color: AppColors.buttonBlue.withOpacity(0.18),
+                            color: AppColors.buttonBlue.withValues(alpha: 0.18),
                           ),
                         ),
                         elevation: 0,
@@ -432,7 +434,7 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: _existingMediaUrls.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              separatorBuilder: (context, index) => const SizedBox(width: 8),
               itemBuilder: (context, i) {
                 return Stack(
                   children: [
@@ -443,7 +445,7 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
                         width: 100,
                         height: 100,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
+                        errorBuilder: (context, error, stackTrace) => Container(
                           width: 100,
                           height: 100,
                           color: Colors.grey.shade200,
@@ -488,7 +490,7 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: _selectedMediaFiles.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              separatorBuilder: (context, index) => const SizedBox(width: 8),
               itemBuilder: (context, i) {
                 return Stack(
                   children: [
@@ -530,7 +532,7 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.buttonBlue.withOpacity(0.85),
+                          color: AppColors.buttonBlue.withValues(alpha: 0.85),
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: const Text(
@@ -556,7 +558,9 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
             decoration: BoxDecoration(
               color: AppColors.lightBackground.withAlpha(80),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.buttonBlue.withOpacity(0.2)),
+              border: Border.all(
+                color: AppColors.buttonBlue.withValues(alpha: 0.2),
+              ),
             ),
             child: Column(
               children: [
@@ -661,7 +665,7 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
 
   Widget _buildDropdownField(FactoryProductOption product) {
     return DropdownButtonFormField<String>(
-      value: product.unit.isNotEmpty
+      initialValue: product.unit.isNotEmpty
           ? product.unit
           : _defaultUnitForCategory(_factoryCategory),
       decoration: InputDecoration(
@@ -734,7 +738,7 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
                         setState(() => product.availableColors.remove(color)),
                     backgroundColor: AppColors.lightBackground.withAlpha(120),
                     side: BorderSide(
-                      color: AppColors.buttonBlue.withOpacity(0.3),
+                      color: AppColors.buttonBlue.withValues(alpha: 0.3),
                     ),
                   ),
                 )
@@ -746,7 +750,9 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
           child: OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: 12),
-              side: BorderSide(color: AppColors.buttonBlue.withOpacity(0.3)),
+              side: BorderSide(
+                color: AppColors.buttonBlue.withValues(alpha: 0.3),
+              ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
@@ -851,7 +857,7 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
                         setState(() => product.availableSizes.remove(size)),
                     backgroundColor: AppColors.lightBackground.withAlpha(120),
                     side: BorderSide(
-                      color: AppColors.buttonBlue.withOpacity(0.3),
+                      color: AppColors.buttonBlue.withValues(alpha: 0.3),
                     ),
                   ),
                 )
@@ -863,7 +869,9 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
           child: OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: 12),
-              side: BorderSide(color: AppColors.buttonBlue.withOpacity(0.3)),
+              side: BorderSide(
+                color: AppColors.buttonBlue.withValues(alpha: 0.3),
+              ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
@@ -914,20 +922,42 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
   // ── Category helpers (unchanged) ─────────────────────────────────────────
   List<String> _unitsForCategory(String category) {
     final lower = category.toLowerCase();
-    if (lower.contains('fabric'))
+    if (lower.contains('fabric')) {
       return ['per meter', 'per yard', 'per roll', 'per kg'];
-    if (lower.contains('footwear')) return ['per pair', 'per piece', 'per set'];
-    if (lower.contains('bag')) return ['per piece', 'per set', 'per batch'];
-    if (lower.contains('home'))
-      return ['per unit', 'per meter', 'per square meter'];
-    if (lower.contains('decor')) return ['per piece', 'per set', 'per design'];
-    if (lower.contains('cosmetics'))
+    }
+    if (lower.contains('footwear')) {
+      return ['per pair', 'per piece', 'per set'];
+    }
+    if (lower.contains('bag')) {
+      return ['per piece', 'per set', 'per batch'];
+    }
+    if (lower.contains('printing') || lower.contains('print')) {
+      return ['per sheet', 'per roll', 'per pack', 'per box'];
+    }
+    if (lower.contains('garment')) {
+      return ['per piece', 'per set', 'per pack'];
+    }
+    if (lower.contains('home')) {
+      return ['per unit', 'per meter', 'per square meter', 'per piece'];
+    }
+    if (lower.contains('decor')) {
+      return ['per piece', 'per set', 'per design'];
+    }
+    if (lower.contains('cosmetics')) {
       return ['per unit', 'per box', 'per batch'];
-    if (lower.contains('packaging'))
+    }
+    if (lower.contains('packaging')) {
       return ['per piece', 'per bundle', 'per lot'];
-    if (lower.contains('tools')) return ['per piece', 'per set', 'per kit'];
-    if (lower.contains('equipment'))
+    }
+    if (lower.contains('handmade')) {
+      return ['per piece', 'per set', 'per batch'];
+    }
+    if (lower.contains('tools')) {
+      return ['per piece', 'per set', 'per kit'];
+    }
+    if (lower.contains('equip')) {
       return ['per set', 'per machine', 'per unit'];
+    }
     return ['per unit', 'per piece', 'per set'];
   }
 
@@ -944,7 +974,10 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
         lower.contains('home') ||
         lower.contains('decor') ||
         lower.contains('cosmetics') ||
-        lower.contains('packaging');
+        lower.contains('packaging') ||
+        lower.contains('printing') ||
+        lower.contains('garment') ||
+        lower.contains('handmade');
   }
 
   bool _supportsSizeField() {
@@ -954,51 +987,113 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
         lower.contains('footwear') ||
         lower.contains('garment') ||
         lower.contains('clothing') ||
-        lower.contains('accessories');
+        lower.contains('accessories') ||
+        lower.contains('printing') ||
+        lower.contains('home') ||
+        lower.contains('packaging');
   }
 
   String _colorHint() {
     final lower = _factoryCategory.toLowerCase();
-    if (lower.contains('fabric')) return 'e.g. navy, ivory, printed floral';
-    if (lower.contains('bag'))
+    if (lower.contains('fabric')) {
+      return 'e.g. navy, ivory, printed floral';
+    }
+    if (lower.contains('bag')) {
       return 'e.g. black leather, tan, metallic finish';
-    if (lower.contains('footwear')) return 'e.g. white, black, matte finish';
-    if (lower.contains('home')) return 'e.g. beige, emerald, textured finish';
-    if (lower.contains('decor')) return 'e.g. gold, rose gold, marble';
-    if (lower.contains('cosmetics'))
+    }
+    if (lower.contains('footwear')) {
+      return 'e.g. white, black, matte finish';
+    }
+    if (lower.contains('home')) {
+      return 'e.g. beige, emerald, textured finish';
+    }
+    if (lower.contains('decor')) {
+      return 'e.g. gold, rose gold, marble';
+    }
+    if (lower.contains('cosmetics')) {
       return 'e.g. matte black, glossy white, rose gold';
-    if (lower.contains('packaging'))
+    }
+    if (lower.contains('packaging')) {
       return 'e.g. kraft brown, glossy white, printed';
+    }
+    if (lower.contains('printing')) {
+      return 'e.g. CMYK, spot color, glossy, matte';
+    }
+    if (lower.contains('garment')) {
+      return 'e.g. denim blue, black, embroidered finish';
+    }
+    if (lower.contains('handmade')) {
+      return 'e.g. natural, painted, distressed finish';
+    }
     return 'e.g. navy, black, mixed colors';
   }
 
   String _productNameHint() {
     final lower = _factoryCategory.toLowerCase();
-    if (lower.contains('fabric')) return 'e.g. cotton canvas, denim, satin';
-    if (lower.contains('footwear')) return 'e.g. sole rubber, shoe lining';
-    if (lower.contains('bag'))
+    if (lower.contains('fabric')) {
+      return 'e.g. cotton canvas, denim, satin';
+    }
+    if (lower.contains('footwear')) {
+      return 'e.g. sole rubber, shoe lining';
+    }
+    if (lower.contains('bag')) {
       return 'e.g. leather bag body, zipper, strap hardware';
-    if (lower.contains('home')) return 'e.g. curtain fabric, sofa upholstery';
-    if (lower.contains('decor')) return 'e.g. cushion cover, wall hanging';
-    if (lower.contains('cosmetics')) return 'e.g. packaging box, label sticker';
-    if (lower.contains('packaging')) return 'e.g. carton box, bubble wrap';
-    if (lower.contains('tools')) return 'e.g. cutting mat, measuring tape';
-    if (lower.contains('equipment'))
+    }
+    if (lower.contains('printing')) {
+      return 'e.g. paper stock, ink cartridge, printing plate';
+    }
+    if (lower.contains('home')) {
+      return 'e.g. curtain fabric, sofa upholstery';
+    }
+    if (lower.contains('decor')) {
+      return 'e.g. cushion cover, wall hanging';
+    }
+    if (lower.contains('cosmetics')) {
+      return 'e.g. packaging box, label sticker';
+    }
+    if (lower.contains('packaging')) {
+      return 'e.g. carton box, bubble wrap';
+    }
+    if (lower.contains('garment')) {
+      return 'e.g. buttons, zippers, trim';
+    }
+    if (lower.contains('handmade')) {
+      return 'e.g. hand-poured candle, macrame wall hanging';
+    }
+    if (lower.contains('tools')) {
+      return 'e.g. cutting mat, measuring tape';
+    }
+    if (lower.contains('equip')) {
       return 'e.g. press machine, cutting equipment';
+    }
     return 'e.g. Cotton fabric, zipper, foam sheet';
   }
 
   String _sizeHint() {
     final lower = _factoryCategory.toLowerCase();
-    if (lower.contains('fabric')) return 'e.g. 44", 54", 60", 110", width';
-    if (lower.contains('footwear')) return 'e.g. 5, 6, 7, 8, 9, 10';
+    if (lower.contains('fabric')) {
+      return 'e.g. 44", 54", 60", 110", width';
+    }
+    if (lower.contains('footwear')) {
+      return 'e.g. 5, 6, 7, 8, 9, 10';
+    }
     if (lower.contains('bag') ||
         lower.contains('garment') ||
         lower.contains('clothing')) {
       return 'e.g. XS, S, M, L, XL, XXL';
     }
-    if (lower.contains('accessories'))
+    if (lower.contains('accessories')) {
       return 'e.g. one size, small, medium, large';
+    }
+    if (lower.contains('printing')) {
+      return 'e.g. A4, A3, custom sheet size';
+    }
+    if (lower.contains('home')) {
+      return 'e.g. 2m x 3m, 120cm x 180cm, custom dimensions';
+    }
+    if (lower.contains('packaging')) {
+      return 'e.g. 30x30 cm, 12"x12", custom box size';
+    }
     return 'e.g. small, medium, large or custom dimensions';
   }
 }
