@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 import 'constants/colors.dart';
 import 'profile_data_store.dart';
 import 'api/api_config.dart';
 import 'user_profile_form.dart';
+import 'selectusr.dart';
 import 'widgets/focused_input_field.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
@@ -18,6 +20,7 @@ class SignupScreen extends StatefulWidget {
 }
 
 class _SignupScreenState extends State<SignupScreen> {
+  late TapGestureRecognizer _typeTapRecognizer;
   final _formKey = GlobalKey<FormState>();
   final _usernameController = TextEditingController();
   final _emailController = TextEditingController();
@@ -121,7 +124,20 @@ class _SignupScreenState extends State<SignupScreen> {
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
+    _typeTapRecognizer.dispose();
     super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _typeTapRecognizer = TapGestureRecognizer()
+      ..onTap = () {
+        Navigator.pushNamed(
+          context,
+          SelectUserScreen.routeName,
+        );
+      };
   }
 
   @override
@@ -217,14 +233,26 @@ class _SignupScreenState extends State<SignupScreen> {
                               ),
                             ),
                             const SizedBox(height: 8),
-                            Text(
-                              'Signup as $userTypeLabel to continue',
+                            RichText(
                               textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontFamily: 'Lobster',
-                                fontWeight: FontWeight.w400,
-                                color: AppColors.primaryBlue,
+                              text: TextSpan(
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontFamily: 'Lobster',
+                                  fontWeight: FontWeight.w400,
+                                  color: AppColors.primaryBlue,
+                                ),
+                                children: [
+                                  const TextSpan(text: 'Signup as '),
+                                  TextSpan(
+                                    text: userTypeLabel,
+                                    recognizer: _typeTapRecognizer,
+                                    style: const TextStyle(
+                                      decoration: TextDecoration.underline,
+                                    ),
+                                  ),
+                                  const TextSpan(text: ' to continue'),
+                                ],
                               ),
                             ),
                             const SizedBox(height: 20),

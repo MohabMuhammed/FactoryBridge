@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 import 'constants/colors.dart';
 import 'profile_data_store.dart';
 import 'api/api_config.dart';
@@ -21,6 +22,7 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  late TapGestureRecognizer _typeTapRecognizer;
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -128,7 +130,20 @@ class _LoginScreenState extends State<LoginScreen> {
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
+    _typeTapRecognizer.dispose();
     super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _typeTapRecognizer = TapGestureRecognizer()
+      ..onTap = () {
+        Navigator.pushNamed(
+          context,
+          SelectUserScreen.routeName,
+        );
+      };
   }
 
   @override
@@ -220,7 +235,28 @@ class _LoginScreenState extends State<LoginScreen> {
                                 color: AppColors.primaryBlue,
                               ),
                             ),
-                            const SizedBox(height: 28),
+                            const SizedBox(height: 8),
+                            if (widget.userType != null)
+                              RichText(
+                                text: TextSpan(
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    color: Colors.black,
+                                  ),
+                                  children: [
+                                    const TextSpan(text: 'Login as '),
+                                    TextSpan(
+                                      text: widget.userType == 'brand' ? 'Brand' : 'Factory',
+                                      recognizer: _typeTapRecognizer,
+                                      style: const TextStyle(
+                                        color: AppColors.linkBlue,
+                                        decoration: TextDecoration.underline,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            const SizedBox(height: 20),
                             _buildInputField(
                               'Email',
                               'Enter your Email',
