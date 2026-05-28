@@ -34,6 +34,12 @@ class _LoadingScreenState extends State<LoadingScreen>
     });
   }
 
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
   // ✅ Check the saved session
   Future<void> _checkSessionAndNavigate() async {
     final userType = await UserProfileStore.instance.loadSession();
@@ -84,12 +90,6 @@ class _LoadingScreenState extends State<LoadingScreen>
   }
 
   @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: Stack(
@@ -126,31 +126,13 @@ class _LoadingScreenState extends State<LoadingScreen>
                   Center(
                     child: Transform.translate(
                       offset: const Offset(0, -100),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: const [
-                          Text(
-                            'FactoryBridge',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 45,
-                              fontFamily: 'Lobster',
-                              fontWeight: FontWeight.w400,
-                              color: AppColors.lightBackground,
-                            ),
-                          ),
-                          SizedBox(height: 16),
-                          Text(
-                            'Bridging Factories to Fashion',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 21,
-                              fontFamily: 'Lobster',
-                              fontWeight: FontWeight.w400,
-                              color: AppColors.lightBackground,
-                            ),
-                          ),
-                        ],
+                      child: SizedBox(
+                        width: 100,
+                        height: 100,
+                        child: Image.asset(
+                          'assets/icons/icon2.png',
+                          fit: BoxFit.contain,
+                        ),
                       ),
                     ),
                   ),
