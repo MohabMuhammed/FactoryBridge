@@ -549,10 +549,17 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
     );
   }
 
-  // ── Add Review Dialog ────────────────────────────────────────────────────────
+  // ── Add/Edit Review Dialog ─────────────────────────────────────────────────
   Future<void> _showAddReviewDialog() async {
-    double rating = 5;
-    final commentController = TextEditingController();
+    await _showReviewDialog();
+  }
+
+  Future<void> _showReviewDialog({ReviewModel? review}) async {
+    double rating = review?.rating ?? 5;
+    final commentController = TextEditingController(
+      text: review?.comment ?? '',
+    );
+    final isEdit = review != null;
 
     await showModalBottomSheet(
       context: context,
@@ -573,9 +580,9 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Add Review',
-                style: TextStyle(
+              Text(
+                isEdit ? 'Edit Review' : 'Add Review',
+                style: const TextStyle(
                   fontFamily: 'Crimson',
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
@@ -670,29 +677,44 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                   onPressed: () async {
                     try {
                       final token = UserProfileStore.instance.authToken ?? '';
-                      final userName =
-                          UserProfileStore.instance.userName ?? 'Anonymous';
                       final commentText = commentController.text.trim();
-                      await ReviewApi.submitReview(
-                        factoryId: widget.factory.id,
-                        rating: rating,
-                        comment: commentText.isEmpty ? ' ' : commentText,
-                        userName: userName,
-                        token: token,
-                      );
+                      if (review != null) {
+                        await ReviewApi.updateReview(
+                          reviewId: review.id,
+                          rating: rating,
+                          comment: commentText.isEmpty ? ' ' : commentText,
+                          token: token,
+                        );
+                      } else {
+                        final userName =
+                            UserProfileStore.instance.userName ?? 'Anonymous';
+                        await ReviewApi.submitReview(
+                          factoryId: widget.factory.id,
+                          rating: rating,
+                          comment: commentText.isEmpty ? ' ' : commentText,
+                          userName: userName,
+                          token: token,
+                        );
+                      }
+                      if (!mounted) return;
                       Navigator.pop(context);
                       await _loadData();
                     } catch (e) {
+                      if (!mounted) return;
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Failed to submit review'),
+                        SnackBar(
+                          content: Text(
+                            isEdit
+                                ? 'Failed to update review'
+                                : 'Failed to submit review',
+                          ),
                         ),
                       );
                     }
                   },
-                  child: const Text(
-                    'Submit',
-                    style: TextStyle(
+                  child: Text(
+                    isEdit ? 'Save changes' : 'Submit',
+                    style: const TextStyle(
                       color: AppColors.accentBeige,
                       fontFamily: 'Crimson',
                       fontWeight: FontWeight.w700,
@@ -1587,6 +1609,10 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
         review.userId == myId;
   }
 
+  bool _canEditReview(ReviewModel review) {
+    return _canDeleteReview(review);
+  }
+
   Future<void> _deleteReview(String reviewId) async {
     final token = UserProfileStore.instance.authToken ?? '';
     try {
@@ -1764,12 +1790,30 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                               ),
                             ),
                           ),
-                          if (_canDeleteReview(review))
+                          if (_canEditReview(review)) ...[
                             IconButton(
+                              visualDensity: VisualDensity.compact,
                               padding: EdgeInsets.zero,
                               constraints: const BoxConstraints(
-                                minWidth: 36,
-                                minHeight: 36,
+                                minWidth: 20,
+                                minHeight: 20,
+                              ),
+                              splashRadius: 18,
+                              icon: const Icon(
+                                Icons.edit_outlined,
+                                color: AppColors.primaryBlue,
+                                size: 20,
+                              ),
+                              onPressed: () async {
+                                await _showReviewDialog(review: review);
+                              },
+                            ),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: 20,
+                                minHeight: 20,
                               ),
                               icon: const Icon(
                                 Icons.delete_outline,
@@ -1803,6 +1847,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                                 }
                               },
                             ),
+                          ],
                           Text(
                             review.rating.toStringAsFixed(1),
                             style: const TextStyle(

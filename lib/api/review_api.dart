@@ -51,6 +51,28 @@ class ReviewApi {
     }
   }
 
+  // Update an existing review
+  static Future<void> updateReview({
+    required String reviewId,
+    required double rating,
+    required String comment,
+    required String token,
+  }) async {
+    final url = apiUri('reviews/$reviewId');
+    final response = await http.put(
+      url,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({'rating': rating, 'comment': comment}),
+    );
+
+    if (response.statusCode != 200 && response.statusCode != 204) {
+      throw Exception('Failed to update review: ${response.statusCode}');
+    }
+  }
+
   // Fetch all reviews for a specific factory
   static Future<List<ReviewModel>> fetchFactoryReviews(
     String factoryId,
