@@ -133,10 +133,7 @@ class _SignupScreenState extends State<SignupScreen> {
     super.initState();
     _typeTapRecognizer = TapGestureRecognizer()
       ..onTap = () {
-        Navigator.pushNamed(
-          context,
-          SelectUserScreen.routeName,
-        );
+        Navigator.pushNamed(context, SelectUserScreen.routeName);
       };
   }
 

@@ -139,10 +139,7 @@ class _LoginScreenState extends State<LoginScreen> {
     super.initState();
     _typeTapRecognizer = TapGestureRecognizer()
       ..onTap = () {
-        Navigator.pushNamed(
-          context,
-          SelectUserScreen.routeName,
-        );
+        Navigator.pushNamed(context, SelectUserScreen.routeName);
       };
   }
 
@@ -246,7 +243,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                   children: [
                                     const TextSpan(text: 'Login as '),
                                     TextSpan(
-                                      text: widget.userType == 'brand' ? 'Brand' : 'Factory',
+                                      text: widget.userType == 'brand'
+                                          ? 'Brand'
+                                          : 'Factory',
                                       recognizer: _typeTapRecognizer,
                                       style: const TextStyle(
                                         color: AppColors.linkBlue,
