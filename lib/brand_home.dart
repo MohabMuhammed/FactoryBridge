@@ -964,7 +964,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                 style: TextStyle(
                   fontFamily: 'Lobster',
                   fontSize: 28,
-                  color: Colors.white,
+                  color: AppColors.accentBeige,
                   fontWeight: FontWeight.w400,
                 ),
               ),
@@ -979,7 +979,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
             ],
           ),
           const Spacer(),
-          const NotificationBellWidget(),
+          const NotificationBellWidget(size: 25),
         ],
       ),
     );

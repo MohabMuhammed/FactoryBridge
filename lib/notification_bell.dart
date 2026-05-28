@@ -4,11 +4,19 @@ import 'api/notifications_api.dart';
 import 'notifications_screen.dart';
 import 'profile_data_store.dart';
 import 'constants/colors.dart';
+
 /// Drop-in bell icon for any app bar.
 /// Self-contained: manages its own unread badge, polls every 30 s,
 /// and refreshes after returning from NotificationsScreen.
 class NotificationBellWidget extends StatefulWidget {
-  const NotificationBellWidget({super.key});
+  final Color? color;
+  final double? size;
+
+  const NotificationBellWidget({
+    super.key,
+    this.color,
+    this.size,
+  });
 
   @override
   State<NotificationBellWidget> createState() => _NotificationBellWidgetState();
@@ -43,17 +51,17 @@ class _NotificationBellWidgetState extends State<NotificationBellWidget> {
   Widget build(BuildContext context) {
     return Stack(
       children: [
- GestureDetector(
-  onTap: () async {
-    await Navigator.pushNamed(context, NotificationsScreen.routeName);
-    _refresh();
-  },
-  child: const Icon(
-    Icons.notifications_none,
-    size: 22,
-    color: AppColors.accentBeige,
-  ),
-),
+        GestureDetector(
+          onTap: () async {
+            await Navigator.pushNamed(context, NotificationsScreen.routeName);
+            _refresh();
+          },
+          child: Icon(
+            Icons.notifications_none,
+            size: widget.size ?? 22,
+            color: widget.color ?? AppColors.accentBeige,
+          ),
+        ),
         if (_unreadCount > 0)
           Positioned(
             right: 6,

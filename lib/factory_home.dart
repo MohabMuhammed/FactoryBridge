@@ -188,7 +188,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
             ),
           ),
           const Spacer(),
-          const NotificationBellWidget(),
+          const NotificationBellWidget(color: AppColors.navyBlue, size: 25),
         ],
       ),
     );
