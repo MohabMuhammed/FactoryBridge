@@ -147,144 +147,215 @@ class _ChatListScreenState extends State<ChatListScreen> {
 
   Widget _buildConversationRow(ChatConversationModel conversation) {
     final formattedTime = _formatTime(conversation.lastUpdated);
-    return GestureDetector(
-      onTap: () async {
-        setState(() {
-          final idx = _conversations.indexOf(conversation);
-          if (idx != -1) {
-            _conversations[idx] = ChatConversationModel(
-              id: conversation.id,
-              title: conversation.title,
-              lastMessage: conversation.lastMessage,
-              lastUpdated: conversation.lastUpdated,
-              unreadCount: 0,
-              participantName: conversation.participantName,
-              participantImageUrl: conversation.participantImageUrl,
-            );
-          }
-        });
-
-        await Navigator.pushNamed(
-          context,
-          ChatConversationScreen.routeName,
-          arguments: conversation,
-        );
-
-        final currentCount = ChatUnreadNotifier.instance.count.value;
-        final idx = _conversations.indexOf(conversation);
-        final unread = idx != -1
-            ? _conversations[idx].unreadCount
-            : conversation.unreadCount;
-        ChatUnreadNotifier.instance.count.value =
-            (currentCount - unread).clamp(0, currentCount);
-      },
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.shadowColor,
-              blurRadius: 8,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 26,
-              backgroundColor: AppColors.lightBackground,
-              backgroundImage: conversation.participantImageUrl.isNotEmpty
-                  ? NetworkImage(conversation.participantImageUrl)
-                  : null,
-              child: conversation.participantImageUrl.isEmpty
-                  ? Text(
-                      conversation.participantName.isNotEmpty
-                          ? conversation.participantName[0].toUpperCase()
-                          : 'U',
-                      style: const TextStyle(
-                        fontFamily: 'Crimson',
-                        color: AppColors.iconBlue,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    )
-                  : null,
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    conversation.participantName,
-                    style: const TextStyle(
-                      fontFamily: 'Crimson',
-                      fontWeight: FontWeight.w700,
-                      fontSize: 17,
-                      color: Colors.black87,
-                    ),
+    return Dismissible(
+      key: ValueKey(conversation.id),
+      direction: DismissDirection.endToStart,
+      confirmDismiss: (direction) async {
+        return await showDialog<bool>(
+              context: context,
+              builder: (ctx) => AlertDialog(
+                title: const Text('Delete conversation'),
+                content: const Text(
+                  'Are you sure you want to delete this conversation? This cannot be undone.',
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(ctx).pop(false),
+                    child: const Text('Cancel'),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    conversation.lastMessage,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontFamily: 'Crimson',
-                      fontSize: 13,
-                      color: Colors.black54,
-                    ),
+                  TextButton(
+                    onPressed: () => Navigator.of(ctx).pop(true),
+                    child: const Text('Delete'),
                   ),
                 ],
               ),
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  formattedTime,
-                  style: const TextStyle(
-                    fontFamily: 'Crimson',
-                    fontSize: 12,
-                    color: Colors.black45,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                if (conversation.unreadCount > 0)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.buttonBlue,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Text(
-                      conversation.unreadCount.toString(),
+            ) ??
+            false;
+      },
+      onDismissed: (direction) async {
+        await _deleteConversation(conversation);
+      },
+      background: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(
+          color: Colors.redAccent,
+          borderRadius: BorderRadius.circular(18),
+        ),
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 24),
+        child: const Icon(Icons.delete, color: Colors.white),
+      ),
+      child: GestureDetector(
+        onTap: () async {
+          setState(() {
+            final idx = _conversations.indexOf(conversation);
+            if (idx != -1) {
+              _conversations[idx] = ChatConversationModel(
+                id: conversation.id,
+                title: conversation.title,
+                lastMessage: conversation.lastMessage,
+                lastUpdated: conversation.lastUpdated,
+                unreadCount: 0,
+                participantName: conversation.participantName,
+                participantImageUrl: conversation.participantImageUrl,
+              );
+            }
+          });
+
+          await Navigator.pushNamed(
+            context,
+            ChatConversationScreen.routeName,
+            arguments: conversation,
+          );
+
+          final currentCount = ChatUnreadNotifier.instance.count.value;
+          final idx = _conversations.indexOf(conversation);
+          final unread = idx != -1
+              ? _conversations[idx].unreadCount
+              : conversation.unreadCount;
+          ChatUnreadNotifier.instance.count.value = (currentCount - unread)
+              .clamp(0, currentCount);
+        },
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.shadowColor,
+                blurRadius: 8,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 26,
+                backgroundColor: AppColors.lightBackground,
+                backgroundImage: conversation.participantImageUrl.isNotEmpty
+                    ? NetworkImage(conversation.participantImageUrl)
+                    : null,
+                child: conversation.participantImageUrl.isEmpty
+                    ? Text(
+                        conversation.participantName.isNotEmpty
+                            ? conversation.participantName[0].toUpperCase()
+                            : 'U',
+                        style: const TextStyle(
+                          fontFamily: 'Crimson',
+                          color: AppColors.iconBlue,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      )
+                    : null,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      conversation.participantName,
                       style: const TextStyle(
                         fontFamily: 'Crimson',
-                        fontSize: 12,
-                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 17,
+                        color: Colors.black87,
                       ),
                     ),
+                    const SizedBox(height: 6),
+                    Text(
+                      conversation.lastMessage,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'Crimson',
+                        fontSize: 13,
+                        color: Colors.black54,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    formattedTime,
+                    style: const TextStyle(
+                      fontFamily: 'Crimson',
+                      fontSize: 12,
+                      color: Colors.black45,
+                    ),
                   ),
-              ],
-            ),
-          ],
+                  const SizedBox(height: 8),
+                  if (conversation.unreadCount > 0)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.buttonBlue,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Text(
+                        conversation.unreadCount.toString(),
+                        style: const TextStyle(
+                          fontFamily: 'Crimson',
+                          fontSize: 12,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
+  Future<void> _deleteConversation(ChatConversationModel conversation) async {
+    final token = UserProfileStore.instance.authToken;
+    final removedIndex = _conversations.indexOf(conversation);
+
+    // Optimistic remove
+    if (removedIndex != -1) {
+      setState(() => _conversations.removeAt(removedIndex));
+    }
+
+    final success = await ChatApi.deleteConversation(conversation.id, token);
+    if (!success) {
+      // Reinsert on failure
+      if (mounted) {
+        setState(() {
+          _conversations.insert(
+            removedIndex.clamp(0, _conversations.length),
+            conversation,
+          );
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to delete conversation')),
+        );
+      }
+      return;
+    }
+
+    // Adjust unread count
+    final currentCount = ChatUnreadNotifier.instance.count.value;
+    ChatUnreadNotifier.instance.count.value =
+        (currentCount - conversation.unreadCount).clamp(0, currentCount);
+  }
+
   String _formatTime(DateTime time) {
     final now = DateTime.now();
     if (now.difference(time).inDays == 0) {
-      return '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+      return "${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}";
     }
-    return '${time.month}/${time.day}';
+    return "${time.month}/${time.day}";
   }
 }

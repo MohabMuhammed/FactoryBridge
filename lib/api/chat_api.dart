@@ -179,4 +179,19 @@ class ChatApi {
 
     return ChatMessageModel.fromJson(data);
   }
+
+  /// Delete a conversation by chatId. Returns true when deletion succeeded
+  /// (HTTP 200/204). This is a safe no-op (returns false) when token is
+  /// missing or on error so frontend can handle optimistic updates.
+  static Future<bool> deleteConversation(String chatId, String? token) async {
+    if (token == null || token.isEmpty) return false;
+
+    try {
+      final url = apiUri('chats/$chatId');
+      final response = await http.delete(url, headers: _headers(token));
+      return response.statusCode == 200 || response.statusCode == 204;
+    } catch (_) {
+      return false;
+    }
+  }
 }
