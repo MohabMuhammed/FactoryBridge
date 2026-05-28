@@ -208,7 +208,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
         }
       } else {
         setState(() {
-          _topDealsError = 'Failed to load top deals.';
+          _topDealsError = 'Failed to load top rated factories.';
           _isLoadingTopDeals = false;
         });
       }
@@ -254,7 +254,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
           setState(() {
             _ratingLoaded[item.id] = true;
 
-            void _replaceIn(List<FactoryListingModel> list) {
+            void replaceIn(List<FactoryListingModel> list) {
               final idx = list.indexWhere((e) => e.id == item.id);
               if (idx != -1) {
                 final current = list[idx];
@@ -278,8 +278,8 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
               }
             }
 
-            _replaceIn(_recommendedFactories);
-            _replaceIn(_topDeals);
+            replaceIn(_recommendedFactories);
+            replaceIn(_topDeals);
             final sIdx = _searchResults.indexWhere((e) => e.id == item.id);
             if (sIdx != -1) {
               final current = _searchResults[sIdx];
@@ -633,8 +633,8 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                             const SizedBox(height: 20),
                             _buildSectionHeader(
                               _selectedCategory != null
-                                  ? 'Top Deals  ·  $_selectedCategory'
-                                  : 'Top deals',
+                                  ? 'Top Rated  ·  $_selectedCategory'
+                                  : 'Top Rated',
                             ),
                             const SizedBox(height: 12),
                             _buildHorizontalCardsOrState(
@@ -643,7 +643,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                               list: _filteredTopDeals,
                               onRetry: _fetchTopDeals,
                               emptyMessage: _selectedCategory != null
-                                  ? 'No top deals for "$_selectedCategory".'
+                                  ? 'No top rated factories for "$_selectedCategory".'
                                   : 'No factories found.',
                             ),
                           ],
