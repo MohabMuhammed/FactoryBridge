@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'constants/colors.dart';
+import 'contract.dart';
 
 class CreateOrderPage extends StatefulWidget {
   static const routeName = '/create-order';
@@ -281,13 +282,16 @@ class _CreateOrderPageState extends State<CreateOrderPage> {
                   onPressed: () {
                     if (_formKey.currentState!.validate()) {
 
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Order Submitted'),
-                        ),
+                      Navigator.push(
+                           context,
+                              MaterialPageRoute(
+                              builder: (context) => const ContractPage(),
+                      ),
                       );
-                    }
-                  },
+                }
+                    },
+                     
+                        
 
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.buttonBlue,

@@ -12,6 +12,7 @@ import 'api/factory_product_api.dart';
 import 'api/order_api.dart';
 import 'profile_data_store.dart';
 import 'api/sample_request_api.dart';
+import 'package:factorybridge/order.dart';
 
 class FactoryViewScreen extends StatefulWidget {
   static const routeName = '/factory-view';
