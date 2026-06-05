@@ -391,8 +391,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                 width: double.infinity,
                                 child: ElevatedButton.icon(
                                   onPressed: () async {
-                                    await Navigator.pushNamed(context, '/my-orders');
-                                    _loadNotifications();
+await Navigator.pushNamed(
+  context,
+  '/my-orders',
+  arguments: {
+    'factoryId': notification.data?['factoryId']?.toString() ?? '',
+    'productName': notification.data?['productName'] as String? ?? '',
+  },
+);                                    _loadNotifications();
                                   },
                                   icon: const Icon(Icons.edit_note, size: 16),
                                   label: const Text('Go Fill Your Order Details'),

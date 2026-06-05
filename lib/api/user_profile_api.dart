@@ -76,6 +76,8 @@ class UserProfileApi {
     List<String>? mediaFileNames,
     // ✅ Existing media URLs (user didn't delete) — send them to the backend
     List<String>? existingMediaUrls,
+    List<File>? productImageFiles, // ← ضيفي دي
+
   }) async {
     final request = http.MultipartRequest(method, url)
       ..headers['Authorization'] = 'Bearer $token'
@@ -94,6 +96,19 @@ class UserProfileApi {
         );
       }
     }
+    
+
+    // Product images
+if (productImageFiles != null) {
+  for (int i = 0; i < productImageFiles.length; i++) {
+    request.files.add(
+      await http.MultipartFile.fromPath(
+        'productImages',
+        productImageFiles[i].path,
+      ),
+    );
+  }
+}
 
     if (mediaBytes != null) {
       for (int i = 0; i < mediaBytes.length; i++) {
@@ -233,6 +248,7 @@ static UserProfileData _parseResponse(
     List<String>? mediaFileNames,
     // ✅ Pass existing ones so backend can merge with new ones
     List<String>? existingMediaUrls,
+    List<File>? productImageFiles, // ← ضيفي دي
   }) async {
     final url = apiUri('${profile.userType}/profile');
     http.StreamedResponse streamed;
@@ -251,6 +267,7 @@ existingMediaUrls: (mediaFiles != null && mediaFiles.isNotEmpty) ||
            (mediaBytes != null && mediaBytes.isNotEmpty) 
   ? []  // ✅ Replace old with new
   : existingMediaUrls ?? profile.mediaUrls,
+  productImageFiles: productImageFiles,
       );
     } else {
       final fields = _brandFields(profile);
@@ -284,6 +301,8 @@ existingMediaUrls: (mediaFiles != null && mediaFiles.isNotEmpty) ||
     List<String>? mediaFileNames,
     // ✅ Existing URLs the user didn't delete
     List<String>? existingMediaUrls,
+    List<File>? productImageFiles, // ← ضيفي دي
+
   }) async {
     final existing = await fetchProfile(profile.userType, token);
     if (existing == null) {
@@ -308,6 +327,7 @@ existingMediaUrls: (mediaFiles != null && mediaFiles.isNotEmpty) ||
       mediaBytes: mediaBytes,
       mediaFileNames: mediaFileNames,
       existingMediaUrls: existingMediaUrls ?? profile.mediaUrls,
+      productImageFiles: productImageFiles,
     );
   }
 }

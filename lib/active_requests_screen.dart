@@ -41,8 +41,8 @@ class _IncomingRequest {
   });
 
   static _IncomingRequest? fromNotification(NotificationModel n) {
-    final isOrder = n.title == 'New Order Received!';
-    final requestId =
+final isOrder = n.title == 'New Order Received!' || 
+                n.title == 'Order Details Received!';    final requestId =
         n.data?['requestId']?.toString() ?? n.data?['orderId']?.toString();
     final productName = n.data?['productName'] as String?;
     if (requestId == null || productName == null) return null;

@@ -83,7 +83,7 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
             fontFamily: 'Crimson',
             fontWeight: FontWeight.w700,
             fontSize: 20,
-            color: Colors.white,
+            color: AppColors.accentBeige,
           ),
         ),
         iconTheme: const IconThemeData(color: Colors.white),
@@ -167,7 +167,7 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
                       fontFamily: 'Crimson',
                       fontWeight: FontWeight.w700,
                       fontSize: 20,
-                      color: Colors.black87,
+                      color: AppColors.primaryBlue,
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -195,7 +195,7 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
     final isFavorite = FavoritesManager.instance.isFavorite(item.id);
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.primaryBlue,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -217,7 +217,7 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
                 child: item.imageUrl.isEmpty
                     ? Container(
                         height: 145,
-                        color: const Color(0xFFD4C4B0),
+                        color: AppColors.navyBlue,
                         child: const Icon(
                           Icons.image,
                           color: Colors.white54,
@@ -232,7 +232,7 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
                         fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) => Container(
                           height: 145,
-                          color: const Color(0xFFD4C4B0),
+                          color: AppColors.navyBlue,
                           child: const Icon(
                             Icons.image,
                             color: Colors.white54,
@@ -247,7 +247,7 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
                         fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) => Container(
                           height: 145,
-                          color: const Color(0xFFD4C4B0),
+                          color: AppColors.navyBlue,
                           child: const Icon(
                             Icons.image,
                             color: Colors.white54,
@@ -266,13 +266,13 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.black,
+                      color: AppColors.accentBeige,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: const Text(
                       'BestFactory',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: AppColors.primaryBlue,
                         fontSize: 10,
                         fontFamily: 'Crimson',
                         fontWeight: FontWeight.w700,
@@ -292,13 +292,17 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
                     width: 30,
                     height: 30,
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.85),
+                      color: AppColors.primaryBlue.withValues(alpha: 0.85),
                       shape: BoxShape.circle,
+                      border: Border.all(
+                        color: AppColors.accentBeige.withValues(alpha: 0.4),
+                        width: 1,
+                      ),
                     ),
                     child: Icon(
                       isFavorite ? Icons.favorite : Icons.favorite_border,
                       size: 16,
-                      color: isFavorite ? Colors.red : Colors.black54,
+                      color: isFavorite ? Colors.red : AppColors.accentBeige,
                     ),
                   ),
                 ),
@@ -312,11 +316,12 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppColors.primaryBlue.withValues(alpha: 0.85),
                     borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(color: AppColors.shadowColor, blurRadius: 4),
-                    ],
+                    border: Border.all(
+                      color: AppColors.accentBeige.withValues(alpha: 0.4),
+                      width: 1,
+                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -326,14 +331,14 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
-                          color: Colors.black87,
+                          color: AppColors.accentBeige,
                         ),
                       ),
                       const SizedBox(width: 2),
                       const Icon(
                         Icons.star,
                         size: 12,
-                        color: Color(0xFFB5451B),
+                        color: Color(0xFFE8C97A),
                       ),
                     ],
                   ),
@@ -353,7 +358,7 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
                       fontFamily: 'Crimson',
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
-                      color: Colors.black87,
+                      color: AppColors.accentBeige,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -362,10 +367,10 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
                       item.description,
                       maxLines: 4,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'Crimson',
                         fontSize: 11,
-                        color: Colors.black54,
+                        color: AppColors.accentBeige.withValues(alpha: 0.7),
                       ),
                     ),
                   ),
@@ -374,7 +379,7 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
                     width: double.infinity,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primaryBlue,
+                        backgroundColor: AppColors.accentBeige,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
                         ),
@@ -395,7 +400,7 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
                           Text(
                             'View',
                             style: TextStyle(
-                              color: Colors.white,
+                              color: AppColors.primaryBlue,
                               fontFamily: 'Crimson',
                               fontWeight: FontWeight.w700,
                               fontSize: 15,
@@ -405,7 +410,7 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
                           Icon(
                             Icons.arrow_forward,
                             size: 14,
-                            color: Colors.white,
+                            color: AppColors.primaryBlue,
                           ),
                         ],
                       ),

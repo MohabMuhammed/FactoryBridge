@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:shimmer/shimmer.dart';
 import 'constants/colors.dart';
 import 'favorites_manager.dart';
@@ -9,16 +11,17 @@ import 'api/chat_api.dart';
 import 'api/factory_api.dart';
 import 'api/review_api.dart';
 import 'api/factory_product_api.dart';
-import 'api/order_api.dart';
 import 'profile_data_store.dart';
 import 'api/sample_request_api.dart';
-import 'package:factorybridge/order.dart';
+import 'api/api_config.dart';
 
 class FactoryViewScreen extends StatefulWidget {
+  final List<FactoryProductOption> factoryProducts;
   static const routeName = '/factory-view';
   final FactoryListingModel factory;
 
-  const FactoryViewScreen({super.key, required this.factory});
+  const FactoryViewScreen({super.key,
+   required this.factory, required this.factoryProducts});
 
   @override
   State<FactoryViewScreen> createState() => _FactoryViewScreenState();
@@ -40,6 +43,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
   @override
   void initState() {
     super.initState();
+    _factoryProducts = widget.factoryProducts;
     _loadData();
   }
 
@@ -165,17 +169,17 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                     borderSide: BorderSide.none,
                   ),
                 ),
-                items: _factoryProducts
-                    .map(
-                      (product) => DropdownMenuItem(
-                        value: product,
-                        child: Text(
-                          '${product.productName} • ${product.unit}',
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    )
-                    .toList(),
+items: _factoryProducts
+    .map(
+      (product) => DropdownMenuItem(
+        value: product,
+        child: Text(
+          '${product.productName} • ${product.unit}',
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+    )
+    .toList(),
                 onChanged: (value) => setModalState(() {
                   selectedOption = value;
                   selectedSize = null;
@@ -316,13 +320,6 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
 
   // ── Make Order Dialog ────────────────────────────────────────────────────────
   Future<void> _showMakeOrderDialog() async {
-    final parentContext = context;
-    final quantityController = TextEditingController(text: '1');
-    final notesController = TextEditingController();
-    FactoryProductOption? selectedOption;
-    String? selectedSize;
-    String? selectedColor;
-
     if (_factoryProducts.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -340,212 +337,10 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (context) => StatefulBuilder(
-        builder: (context, setModalState) => Padding(
-          padding: EdgeInsets.only(
-            left: 20,
-            right: 20,
-            top: 24,
-            bottom: MediaQuery.of(context).viewInsets.bottom + 24,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Place an Order',
-                style: TextStyle(
-                  fontFamily: 'Crimson',
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<FactoryProductOption>(
-                value: selectedOption,
-                decoration: InputDecoration(
-                  labelText: 'Choose product',
-                  filled: true,
-                  fillColor: AppColors.lightBackground.withAlpha(100),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-                items: _factoryProducts
-                    .map(
-                      (product) => DropdownMenuItem(
-                        value: product,
-                        child: Text(
-                          '${product.productName} • ${product.unit}',
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (value) => setModalState(() {
-                  selectedOption = value;
-                  selectedSize = null;
-                  selectedColor = null;
-                }),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: quantityController,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: 'Quantity',
-                  hintText: 'Enter quantity',
-                  filled: true,
-                  fillColor: AppColors.lightBackground.withAlpha(100),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              if (selectedOption != null &&
-                  selectedOption!.availableSizes.isNotEmpty) ...[
-                DropdownButtonFormField<String>(
-                  value: selectedSize,
-                  decoration: InputDecoration(
-                    labelText: 'Select size',
-                    filled: true,
-                    fillColor: AppColors.lightBackground.withAlpha(100),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide.none,
-                    ),
-                  ),
-                  items: selectedOption!.availableSizes
-                      .map(
-                        (size) =>
-                            DropdownMenuItem(value: size, child: Text(size)),
-                      )
-                      .toList(),
-                  onChanged: (value) =>
-                      setModalState(() => selectedSize = value),
-                ),
-                const SizedBox(height: 12),
-              ],
-              if (selectedOption != null &&
-                  selectedOption!.availableColors.isNotEmpty) ...[
-                DropdownButtonFormField<String>(
-                  value: selectedColor,
-                  decoration: InputDecoration(
-                    labelText: 'Select color / finish',
-                    filled: true,
-                    fillColor: AppColors.lightBackground.withAlpha(100),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide.none,
-                    ),
-                  ),
-                  items: selectedOption!.availableColors
-                      .map(
-                        (color) =>
-                            DropdownMenuItem(value: color, child: Text(color)),
-                      )
-                      .toList(),
-                  onChanged: (value) =>
-                      setModalState(() => selectedColor = value),
-                ),
-                const SizedBox(height: 12),
-              ],
-              TextField(
-                controller: notesController,
-                maxLines: 3,
-                decoration: InputDecoration(
-                  hintText: 'Order specifications & details (optional)',
-                  hintStyle: const TextStyle(fontFamily: 'Crimson'),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: AppColors.primaryBlue),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.buttonBlue,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
-                  onPressed: selectedOption == null
-                      ? null
-                      : () async {
-                          final quantityText = quantityController.text.trim();
-                          if (quantityText.isEmpty ||
-                              int.tryParse(quantityText) == null ||
-                              int.parse(quantityText) < 1) {
-                            ScaffoldMessenger.of(parentContext).showSnackBar(
-                              const SnackBar(
-                                content: Text('Please enter a valid quantity'),
-                                backgroundColor: AppColors.errorRed,
-                              ),
-                            );
-                            return;
-                          }
-                          try {
-                            final token =
-                                UserProfileStore.instance.authToken ?? '';
-                            final quantity = int.parse(quantityText);
-                            final productData = {
-                              ...selectedOption!.toJson(),
-                              if (selectedSize != null)
-                                'selectedSize': selectedSize,
-                              if (selectedColor != null)
-                                'selectedColor': selectedColor,
-                            };
-                            final orderRequest = OrderRequest(
-                              factoryId: widget.factory.id,
-                              productName: selectedOption!.productName,
-                              quantity: quantity,
-                              selectedSize: selectedSize,
-                              selectedColor: selectedColor,
-                              specifications: notesController.text.trim(),
-                              notes: '',
-                              productData: productData,
-                            );
-                            await OrderApi.createOrder(orderRequest, token);
-                            Navigator.pop(context);
-                            ScaffoldMessenger.of(parentContext).showSnackBar(
-                              const SnackBar(
-                                content: Text('Order placed successfully!'),
-                                backgroundColor: AppColors.primaryBlue,
-                              ),
-                            );
-                          } catch (e) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text('Failed to place order: $e'),
-                                backgroundColor: Colors.red,
-                              ),
-                            );
-                          }
-                        },
-                  child: const Text(
-                    'Place Order',
-                    style: TextStyle(
-                      color: AppColors.accentBeige,
-                      fontFamily: 'Crimson',
-                      fontWeight: FontWeight.w700,
-                      fontSize: 16,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+      builder: (context) => CreateOrderSheet(
+        factoryId: widget.factory.id,
+        productName: _factoryProducts.first.productName,
+        factoryProducts: _factoryProducts,
       ),
     );
   }
@@ -1046,14 +841,13 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
     );
   }
 
-  // ── التعديل هنا: container = navy blue، bubble = beige ──────────────────────
   Widget _buildTabSwitcher() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Container(
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: AppColors.primaryBlue, // ← navy blue
+          color: AppColors.primaryBlue,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: AppColors.primaryBlue.withValues(alpha: 0.8),
@@ -1075,9 +869,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
           height: 50,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: isActive
-                ? AppColors.accentBeige
-                : Colors.transparent, // ← bubble beige
+            color: isActive ? AppColors.accentBeige : Colors.transparent,
             borderRadius: BorderRadius.circular(14),
           ),
           child: Text(
@@ -1086,10 +878,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
               fontFamily: 'Crimson',
               fontWeight: FontWeight.w700,
               fontSize: 15,
-              color: isActive
-                  ? AppColors
-                        .primaryBlue // ← نص active: navy على beige
-                  : AppColors.accentBeige, // ← نص inactive: beige على navy
+              color: isActive ? AppColors.primaryBlue : AppColors.accentBeige,
             ),
           ),
         ),
@@ -1220,37 +1009,37 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
           ),
           const SizedBox(height: 20),
 
-          if (_isLoadingProducts) ...[
-            const Text(
-              'Available products',
-              style: TextStyle(
-                fontFamily: 'Crimson',
-                fontWeight: FontWeight.w700,
-                fontSize: 16,
-                color: AppColors.primaryBlue,
-              ),
-            ),
-            const SizedBox(height: 12),
-            _buildLoadingProductPlaceholder(),
-            const SizedBox(height: 20),
-          ] else if (_factoryProducts.isNotEmpty) ...[
-            const Text(
-              'Available products',
-              style: TextStyle(
-                fontFamily: 'Crimson',
-                fontWeight: FontWeight.w700,
-                fontSize: 16,
-                color: AppColors.primaryBlue,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Column(
-              children: _factoryProducts
-                  .map((product) => _buildProductOptionCard(product))
-                  .toList(),
-            ),
-            const SizedBox(height: 20),
-          ],
+        //  if (_isLoadingProducts) ...[
+        //     const Text(
+        //       'Available products',
+        //       style: TextStyle(
+        //         fontFamily: 'Crimson',
+        //         fontWeight: FontWeight.w700,
+        //         fontSize: 16,
+        //         color: AppColors.primaryBlue,
+        //       ),
+        //     ),
+        //     const SizedBox(height: 12),
+        //     _buildLoadingProductPlaceholder(),
+        //     const SizedBox(height: 20),
+        //   ] else if (_factoryProducts.isNotEmpty) ...[
+        //     const Text(
+        //       'Available products',
+        //       style: TextStyle(
+        //         fontFamily: 'Crimson',
+        //         fontWeight: FontWeight.w700,
+        //         fontSize: 16,
+        //         color: AppColors.primaryBlue,
+        //       ),
+        //     ),
+        //     const SizedBox(height: 12),
+        //     Column(
+        //       children: _factoryProducts
+        //           .map((product) => _buildProductOptionCard(product))
+        //           .toList(),
+        //     ),
+        //     const SizedBox(height: 20),
+        //   ],
 
           const Text(
             'Factory details',
@@ -1963,3 +1752,704 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
     );
   }
 }
+
+// ── Create Order Bottom Sheet ────────────────────────────────────────────────
+class CreateOrderSheet extends StatefulWidget {
+  final String factoryId;
+  final String productName;
+  final List<FactoryProductOption> factoryProducts;
+
+  const CreateOrderSheet({
+    super.key,
+    required this.factoryId,
+    required this.productName,
+    required this.factoryProducts,
+  });
+
+  @override
+  State<CreateOrderSheet> createState() => _CreateOrderSheetState();
+}
+
+class _CreateOrderSheetState extends State<CreateOrderSheet> {
+  final _formKey = GlobalKey<FormState>();
+  bool _isSubmitting = false;
+  List<String> materials = [];
+
+  final _fullNameController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _anotherPhoneController = TextEditingController();
+  final _locationController = TextEditingController();
+  final _cityController = TextEditingController();
+  final _quantityController = TextEditingController(text: '100');
+  final _targetPriceController = TextEditingController();
+  final _packagingController = TextEditingController();
+  final _specificationsController = TextEditingController();
+
+  String? selectedProductType;
+  FactoryProductOption? selectedProduct;
+  String? selectedMaterial;
+  String? selectedSize;
+  String? selectedUrgency = 'Normal';
+  DateTime? selectedDeliveryDate;
+  final List<String> selectedColors = [];
+
+  List<FactoryProductOption> _factoryProducts = [];
+  bool _isLoadingProducts = true;
+
+  final List<String> urgencyLevels = ['Normal', 'Urgent', 'Very Urgent'];
+
+  @override
+  void initState() {
+    super.initState();
+    _factoryProducts = List.from(widget.factoryProducts);
+    _isLoadingProducts = false;
+    if (_factoryProducts.isNotEmpty) {
+      selectedProduct = _factoryProducts.first;
+      selectedProductType = _factoryProducts.first.productName;
+    }
+  }
+
+  @override
+  void dispose() {
+    _fullNameController.dispose();
+    _phoneController.dispose();
+    _anotherPhoneController.dispose();
+    _locationController.dispose();
+    _cityController.dispose();
+    _quantityController.dispose();
+    _targetPriceController.dispose();
+    _packagingController.dispose();
+    _specificationsController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDeliveryDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: now.add(const Duration(days: 14)),
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 365)),
+      builder: (context, child) => Theme(
+        data: Theme.of(context).copyWith(
+          colorScheme: const ColorScheme.light(
+            primary: AppColors.primaryBlue,
+            onPrimary: AppColors.accentBeige,
+          ),
+        ),
+        child: child!,
+      ),
+    );
+    if (picked != null) setState(() => selectedDeliveryDate = picked);
+  }
+
+  Future<void> _submitOrder() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _isSubmitting = true);
+
+    try {
+      final token = UserProfileStore.instance.authToken ?? '';
+      final body = {
+        'factoryId': widget.factoryId,
+        'productName': selectedProductType ?? widget.productName,
+        'quantity': int.tryParse(_quantityController.text.trim()) ?? 1,
+        'selectedSize': selectedSize,
+        'selectedColor': selectedColors.join(', '),
+        'specifications': _specificationsController.text.trim(),
+        'notes': '',
+        'productData': {
+          'fullName': _fullNameController.text.trim(),
+          'phone': _phoneController.text.trim(),
+          'anotherPhone': _anotherPhoneController.text.trim(),
+          'location': _locationController.text.trim(),
+          'city': _cityController.text.trim(),
+          'material': selectedMaterial,
+          'size': selectedSize,
+          'colors': selectedColors,
+          'targetPrice': _targetPriceController.text.trim(),
+          'packaging': _packagingController.text.trim(),
+          'urgency': selectedUrgency,
+          'deliveryDate': selectedDeliveryDate?.toIso8601String(),
+        },
+      };
+
+      final response = await http
+          .post(
+            apiUri('orders/create'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode(body),
+          )
+          .timeout(const Duration(seconds: 15));
+
+      if (!mounted) return;
+
+      if (response.statusCode == 201) {
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Order placed successfully!'),
+            backgroundColor: AppColors.primaryBlue,
+          ),
+        );
+      } else {
+        final msg =
+            jsonDecode(response.body)['message'] ?? 'Failed to send order';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(msg), backgroundColor: Colors.red),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Connection error. Check your internet.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return DraggableScrollableSheet(
+      initialChildSize: 0.92,
+      minChildSize: 0.5,
+      maxChildSize: 0.95,
+      expand: false,
+      builder: (context, scrollController) => Container(
+        decoration: const BoxDecoration(
+          color: Color(0xFFF5F0E8),
+          borderRadius: BorderRadius.only(
+            topLeft: Radius.circular(24),
+            topRight: Radius.circular(24),
+          ),
+        ),
+        child: Padding(
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 16,
+            bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+          ),
+          child: Form(
+            key: _formKey,
+            child: ListView(
+              controller: scrollController,
+              children: [
+                // ── Drag Handle ──────────────────────────────────────────────
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 16),
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryBlue.withAlpha(80),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+
+                // ── Title ────────────────────────────────────────────────────
+                const Text(
+                  'Create Order',
+                  style: TextStyle(
+                    fontFamily: 'Lobster',
+                    fontSize: 26,
+                    color: AppColors.primaryBlue,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 20),
+
+                // ── Contact Information ──────────────────────────────────────
+                _buildSectionTitle('Contact Information', Icons.person_outline),
+                _buildTextField(
+                  controller: _fullNameController,
+                  label: 'Full Name',
+                  hint: 'Enter your full name',
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildTextField(
+                        controller: _phoneController,
+                        label: 'Phone',
+                        hint: '+20 xxx xxx xxxx',
+                        keyboardType: TextInputType.phone,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _buildTextField(
+                        controller: _anotherPhoneController,
+                        label: 'Another Phone',
+                        hint: 'Optional',
+                        keyboardType: TextInputType.phone,
+                        isRequired: false,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+
+                // ── Shipping Address ─────────────────────────────────────────
+                _buildSectionTitle(
+                  'Shipping Address',
+                  Icons.location_on_outlined,
+                ),
+                _buildTextField(
+                  controller: _locationController,
+                  label: 'Address',
+                  hint: 'Enter your address',
+                ),
+                const SizedBox(height: 12),
+                _buildTextField(
+                  controller: _cityController,
+                  label: 'City',
+                  hint: 'Enter city',
+                ),
+                const SizedBox(height: 24),
+
+                // ── Order Details ────────────────────────────────────────────
+                _buildSectionTitle(
+                  'Order Details',
+                  Icons.inventory_2_outlined,
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: DropdownButtonFormField<FactoryProductOption>(
+                        value: selectedProduct,
+                        dropdownColor: const Color(0xFFF5F0E8),
+                        decoration: InputDecoration(
+                          labelText: 'Product Type',
+                          filled: true,
+                          fillColor: AppColors.accentBeige.withAlpha(80),
+                          labelStyle: const TextStyle(color: AppColors.primaryBlue),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(18),
+                            borderSide: BorderSide.none,
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(18),
+                            borderSide: const BorderSide(
+                                color: AppColors.primaryBlue, width: 1.5),
+                          ),
+                        ),
+                        iconEnabledColor: AppColors.primaryBlue,
+                        items: _factoryProducts.map((product) {
+                          return DropdownMenuItem<FactoryProductOption>(
+                            value: product,
+                            child: Text(
+                              '${product.productName} • ${product.price}/${product.unit}',
+                              style: const TextStyle(color: AppColors.navyBlue),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          );
+                        }).toList(),
+                        onChanged: (product) {
+                          if (product == null) return;
+                          setState(() {
+                            selectedProduct = product;
+                            selectedProductType = product.productName;
+                            selectedSize = null;
+                            selectedColors.clear();
+                          });
+                        },
+                        validator: (value) =>
+                            value == null ? 'Product Type is required' : null,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _buildTextField(
+                        controller: _quantityController,
+                        label: 'Quantity',
+                        hint: 'e.g. 100',
+                        keyboardType: TextInputType.number,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildDropdown(
+                        value: selectedMaterial,
+                        label: 'Material',
+                        items: materials,
+                        onChanged: (v) => setState(() => selectedMaterial = v),
+                        isRequired: false,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _buildDropdown(
+                        value: selectedSize,
+                        label: 'Size',
+                       items: selectedProduct?.availableSizes ?? [],
+                        onChanged: (v) => setState(() => selectedSize = v),
+                        isRequired: false,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildTextField(
+                        controller: _targetPriceController,
+                        label: 'Target Price / Unit',
+                        hint: 'e.g. \$5.00',
+                        isRequired: false,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _buildDropdown(
+                        value: selectedUrgency,
+                        label: 'Urgency Level',
+                        items: urgencyLevels,
+                        onChanged: (v) => setState(() => selectedUrgency = v),
+                        isRequired: false,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildTextField(
+                        controller: _packagingController,
+                        label: 'Packaging Requirements',
+                        hint: 'e.g. poly bags...',
+                        isRequired: false,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: _pickDeliveryDate,
+                        child: AbsorbPointer(
+                          child: TextFormField(
+                            readOnly: true,
+                            decoration: InputDecoration(
+                              labelText: 'Delivery Date',
+                              hintText: selectedDeliveryDate == null
+                                  ? 'Pick a date'
+                                  : '${selectedDeliveryDate!.day}/${selectedDeliveryDate!.month}/${selectedDeliveryDate!.year}',
+                              filled: true,
+                              fillColor: AppColors.accentBeige.withAlpha(80),
+                              labelStyle: const TextStyle(
+                                color: AppColors.primaryBlue,
+                              ),
+                              suffixIcon: const Icon(
+                                Icons.calendar_today,
+                                size: 18,
+                                color: AppColors.primaryBlue,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(18),
+                                borderSide: BorderSide.none,
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(18),
+                                borderSide: const BorderSide(
+                                  color: AppColors.primaryBlue,
+                                  width: 1.5,
+                                ),
+                              ),
+                            ),
+                            controller: TextEditingController(
+                              text: selectedDeliveryDate == null
+                                  ? ''
+                                  : '${selectedDeliveryDate!.day}/${selectedDeliveryDate!.month}/${selectedDeliveryDate!.year}',
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+
+                // ── Select Colors ────────────────────────────────────────────
+                _buildSectionTitle('Select Colors', Icons.palette_outlined),
+
+                if (selectedProduct == null || selectedProduct!.availableColors.isEmpty)
+                  const Text(
+                    'No colors added by factory for this product.',
+                    style: TextStyle(
+                      fontFamily: 'Crimson',
+                      color: Colors.grey,
+                      fontSize: 13,
+                    ),
+                  )
+                else
+                Wrap(
+  spacing: 10,
+  runSpacing: 10,
+  children: selectedProduct!.availableColors.map((colorName) {
+    final isSelected = selectedColors.contains(colorName);
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          if (isSelected) {
+            selectedColors.remove(colorName);
+          } else {
+            selectedColors.add(colorName);
+          }
+        });
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? AppColors.primaryBlue.withAlpha(30)
+              : AppColors.accentBeige.withAlpha(80),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isSelected ? AppColors.primaryBlue : Colors.grey.shade300,
+            width: isSelected ? 2 : 1,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              colorName,
+              style: TextStyle(
+                fontFamily: 'Crimson',
+                fontSize: 13,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.normal,
+                color: isSelected ? AppColors.primaryBlue : Colors.black87,
+              ),
+            ),
+            if (isSelected) ...[
+              const SizedBox(width: 6),
+              const Icon(Icons.check, size: 14, color: AppColors.primaryBlue),
+            ],
+          ],
+        ),
+      ),
+    );
+  }).toList(),
+),
+                const SizedBox(height: 24),
+
+                // ── Order Specifications ─────────────────────────────────────
+                _buildSectionTitle(
+                  'Order Specifications',
+                  Icons.notes_outlined,
+                ),
+                TextFormField(
+                  controller: _specificationsController,
+                  maxLines: 4,
+                  decoration: InputDecoration(
+                    hintText:
+                        'Sizes breakdown, color ratios, logo placement...',
+                    filled: true,
+                    fillColor: AppColors.accentBeige.withAlpha(80),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(18),
+                      borderSide: const BorderSide(
+                        color: AppColors.primaryBlue,
+                        width: 1.5,
+                      ),
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(18),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 32),
+
+                // ── Submit Button ────────────────────────────────────────────
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: _isSubmitting ? null : _submitOrder,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primaryBlue,
+                      disabledBackgroundColor:
+                          AppColors.primaryBlue.withAlpha(120),
+                      padding: const EdgeInsets.symmetric(vertical: 18),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      elevation: 0,
+                    ),
+                    child: _isSubmitting
+                        ? const CircularProgressIndicator(
+                            color: AppColors.accentBeige,
+                          )
+                        : const Text(
+                            'Submit Order',
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontFamily: 'Lobster',
+                              color: AppColors.accentBeige,
+                            ),
+                          ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Center(
+                  child: Text(
+                    'The factory will review and confirm within 24–48 hours.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.navyBlue,
+                      fontFamily: 'Crimson',
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ── Section Title ──────────────────────────────────────────────────────────
+  Widget _buildSectionTitle(String title, IconData icon) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Row(
+        children: [
+          Icon(icon, color: AppColors.primaryBlue, size: 20),
+          const SizedBox(width: 8),
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: AppColors.primaryBlue,
+              fontFamily: 'Crimson',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Text Field ─────────────────────────────────────────────────────────────
+  Widget _buildTextField({
+    required TextEditingController controller,
+    required String label,
+    required String hint,
+    TextInputType keyboardType = TextInputType.text,
+    bool isRequired = true,
+  }) {
+    return TextFormField(
+      controller: controller,
+      keyboardType: keyboardType,
+      validator: (value) {
+        if (isRequired && (value == null || value.isEmpty)) {
+          return '$label is required';
+        }
+        return null;
+      },
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint,
+        filled: true,
+        fillColor: AppColors.accentBeige.withAlpha(80),
+        labelStyle: const TextStyle(color: AppColors.primaryBlue),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: const BorderSide(
+            color: AppColors.primaryBlue,
+            width: 1.5,
+          ),
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide.none,
+        ),
+      ),
+    );
+  }
+
+  // ── Dropdown ───────────────────────────────────────────────────────────────
+  Widget _buildDropdown({
+    required String? value,
+    required String label,
+    required List<String> items,
+    required Function(String?) onChanged,
+    bool isRequired = true,
+  }) {
+    final safeValue = items.contains(value) ? value : null;
+
+    return DropdownButtonFormField<String>(
+      value: safeValue,
+      dropdownColor: const Color(0xFFF5F0E8),
+      decoration: InputDecoration(
+        labelText: label,
+        filled: true,
+        fillColor: AppColors.accentBeige.withAlpha(80),
+        labelStyle: const TextStyle(color: AppColors.primaryBlue),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: const BorderSide(
+            color: AppColors.primaryBlue,
+            width: 1.5,
+          ),
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide.none,
+        ),
+      ),
+      iconEnabledColor: AppColors.primaryBlue,
+      items: items
+          .map(
+            (item) => DropdownMenuItem(
+              value: item,
+              child: Text(
+                item,
+                style: const TextStyle(color: AppColors.navyBlue),
+              ),
+            ),
+          )
+          .toList(),
+      onChanged: onChanged,
+      validator: isRequired
+          ? (value) {
+              if (value == null || value.isEmpty) return '$label is required';
+              return null;
+            }
+          : null,
+    );
+  }
+
+  Widget _productImagePlaceholder() {
+    return Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        color: AppColors.primaryBlue.withAlpha(20),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: const Icon(
+        Icons.image_outlined,
+        size: 18,
+        color: AppColors.primaryBlue,
+      ),
+    );
+  }
+
+}  

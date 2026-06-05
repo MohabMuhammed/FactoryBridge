@@ -9,6 +9,7 @@ class FactoryProductOption {
   String details;
   List<String> availableColors;
   List<String> availableSizes;
+  String imageUrl; // ← ضيفي دي
 
   FactoryProductOption({
     required this.productName,
@@ -16,6 +17,7 @@ class FactoryProductOption {
     required this.price,
     this.minimumOrder = '',
     this.details = '',
+    this.imageUrl = '',
     List<String>? availableColors,
     List<String>? availableSizes,
   }) : availableColors = List.from(availableColors ?? []),
@@ -42,6 +44,7 @@ class FactoryProductOption {
       details: json['details']?.toString() ?? '',
       availableColors: availableColors,
       availableSizes: availableSizes,
+      imageUrl: json['imageUrl']?.toString() ?? '',
     );
   }
 
@@ -54,6 +57,8 @@ class FactoryProductOption {
       'details': details,
       'availableColors': availableColors,
       'availableSizes': availableSizes,
+     'imageUrl': imageUrl, // ← ضيفي دي
+
     };
   }
 
@@ -106,6 +111,7 @@ class UserProfileData {
     }
 
     return UserProfileData(
+
       userType: json['userType']?.toString() ?? '',
       username: json['username']?.toString() ?? '',
       email: json['email']?.toString() ?? '',

@@ -22,7 +22,7 @@ import 'favorites_screen.dart';
 import 'chat_list_screen.dart';
 import 'chat_conversation_screen.dart';
 import 'models/chat_models.dart';
-import 'order.dart';
+
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -39,8 +39,7 @@ class MyApp extends StatelessWidget {
       theme: ThemeData(useMaterial3: true),
       initialRoute: LoadingScreen.routeName,
       routes: {
-        '/create-order': (_) => const CreateOrderPage(),
-        '/my-orders': (_) => const CreateOrderPage(),
+
         LoadingScreen.routeName: (_) => const LoadingScreen(),
         SelectUserScreen.routeName: (_) => const SelectUserScreen(),
         SignupScreen.routeName: (context) {
@@ -78,7 +77,12 @@ class MyApp extends StatelessWidget {
           final args =
               ModalRoute.of(context)?.settings.arguments
                   as FactoryListingModel?;
-          return FactoryViewScreen(factory: args!);
+          return FactoryViewScreen(
+            factory: args!,
+            // 💡 نقوم بتمرير المنتجات من الـ args مباشرة هنا:
+factoryProducts: const [],            // ⚠️ ملاحظة: إذا كان اسم المتغير في الـ Model هو products وليس factoryProducts،
+            // قومي بتغيير args.factoryProducts إلى args.products
+          );
         },
         ForgotPasswordScreen.routeName: (_) => const ForgotPasswordScreen(),
         ResetPasswordScreen.routeName: (_) => const ResetPasswordScreen(),
