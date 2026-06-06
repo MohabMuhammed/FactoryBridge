@@ -74,21 +74,17 @@ class UserProfileApi {
     List<File>? mediaFiles,
     List<Uint8List>? mediaBytes,
     List<String>? mediaFileNames,
-    // ✅ Existing media URLs (user didn't delete) — send them to the backend
     List<String>? existingMediaUrls,
-    List<File>? productImageFiles, // ← ضيفي دي
-
+    List<Uint8List?>? productImageBytes, // ← Uint8List بدل File
   }) async {
     final request = http.MultipartRequest(method, url)
       ..headers['Authorization'] = 'Bearer $token'
       ..fields.addAll(fields);
 
-    // ✅ Send existing URLs to backend as a JSON string
     if (existingMediaUrls != null && existingMediaUrls.isNotEmpty) {
       request.fields['existingMediaUrls'] = jsonEncode(existingMediaUrls);
     }
 
-    // New files
     if (mediaFiles != null) {
       for (final file in mediaFiles) {
         request.files.add(
@@ -96,19 +92,22 @@ class UserProfileApi {
         );
       }
     }
-    
 
-    // Product images
-if (productImageFiles != null) {
-  for (int i = 0; i < productImageFiles.length; i++) {
-    request.files.add(
-      await http.MultipartFile.fromPath(
-        'productImages',
-        productImageFiles[i].path,
-      ),
-    );
-  }
-}
+    // ← Product images as Uint8List (يشتغل على web وmobile)
+    if (productImageBytes != null) {
+      for (int i = 0; i < productImageBytes.length; i++) {
+        final bytes = productImageBytes[i];
+        if (bytes != null) {
+          request.files.add(
+            http.MultipartFile.fromBytes(
+              'productImages',
+              bytes,
+              filename: 'product_$i.jpg',
+            ),
+          );
+        }
+      }
+    }
 
     if (mediaBytes != null) {
       for (int i = 0; i < mediaBytes.length; i++) {
@@ -159,35 +158,34 @@ if (productImageFiles != null) {
   }
 
   // ── Parse response ─────────────────────────────────────────────────────────
-  // ✅ Core fix: pass the media array from the response
-static UserProfileData _parseResponse(
-  http.Response response,
-  UserProfileData original,
-) {
-  final body = jsonDecode(response.body) as Map<String, dynamic>;
-  final data = body['data'] as Map<String, dynamic>?;
-  if (data != null) {
-    // ✅ Get the media array
-    List<String> mediaUrls = [];
-    if (data['media'] is List) {
-      mediaUrls = (data['media'] as List).map((e) => e.toString()).toList();
-    }
+  static UserProfileData _parseResponse(
+    http.Response response,
+    UserProfileData original,
+  ) {
+    final body = jsonDecode(response.body) as Map<String, dynamic>;
+    final data = body['data'] as Map<String, dynamic>?;
+    if (data != null) {
+      List<String> mediaUrls = [];
+      if (data['media'] is List) {
+        mediaUrls = (data['media'] as List).map((e) => e.toString()).toList();
+      }
 
-    return UserProfileData.fromJson({
-      ...data,
-      'userType': original.userType,
-      'email': original.email,
-      'username': original.username,
-      'profileImageUrl':
-          data['logo']?.toString().isNotEmpty == true
-              ? data['logo']
-              : mediaUrls.isNotEmpty
-                  ? mediaUrls.first  // ✅ First image from the media
-                  : original.profileImageUrl,
-    });
+      return UserProfileData.fromJson({
+        ...data,
+        'userType': original.userType,
+        'email': original.email,
+        'username': original.username,
+        'profileImageUrl':
+            data['logo']?.toString().isNotEmpty == true
+                ? data['logo']
+                : mediaUrls.isNotEmpty
+                    ? mediaUrls.first
+                    : original.profileImageUrl,
+      });
+    }
+    return original;
   }
-  return original;
-}
+
   // ── Create Profile ─────────────────────────────────────────────────────────
   static Future<UserProfileData> createProfile(
     UserProfileData profile,
@@ -198,6 +196,7 @@ static UserProfileData _parseResponse(
     List<File>? mediaFiles,
     List<Uint8List>? mediaBytes,
     List<String>? mediaFileNames,
+    List<Uint8List?>? productImageBytes, // ←
   }) async {
     final url = apiUri('${profile.userType}/profile');
     http.StreamedResponse streamed;
@@ -213,6 +212,7 @@ static UserProfileData _parseResponse(
         mediaFiles: mediaFiles,
         mediaBytes: mediaBytes,
         mediaFileNames: mediaFileNames,
+        productImageBytes: productImageBytes,
       );
     } else {
       final fields = profile.userType == 'brand'
@@ -246,9 +246,8 @@ static UserProfileData _parseResponse(
     List<File>? mediaFiles,
     List<Uint8List>? mediaBytes,
     List<String>? mediaFileNames,
-    // ✅ Pass existing ones so backend can merge with new ones
     List<String>? existingMediaUrls,
-    List<File>? productImageFiles, // ← ضيفي دي
+    List<Uint8List?>? productImageBytes, // ←
   }) async {
     final url = apiUri('${profile.userType}/profile');
     http.StreamedResponse streamed;
@@ -262,12 +261,11 @@ static UserProfileData _parseResponse(
         mediaFiles: mediaFiles,
         mediaBytes: mediaBytes,
         mediaFileNames: mediaFileNames,
-// If there are new images, send an empty list to replace the old ones
-existingMediaUrls: (mediaFiles != null && mediaFiles.isNotEmpty) || 
-           (mediaBytes != null && mediaBytes.isNotEmpty) 
-  ? []  // ✅ Replace old with new
-  : existingMediaUrls ?? profile.mediaUrls,
-  productImageFiles: productImageFiles,
+        existingMediaUrls: (mediaFiles != null && mediaFiles.isNotEmpty) ||
+                (mediaBytes != null && mediaBytes.isNotEmpty)
+            ? []
+            : existingMediaUrls ?? profile.mediaUrls,
+        productImageBytes: productImageBytes,
       );
     } else {
       final fields = _brandFields(profile);
@@ -299,10 +297,8 @@ existingMediaUrls: (mediaFiles != null && mediaFiles.isNotEmpty) ||
     List<File>? mediaFiles,
     List<Uint8List>? mediaBytes,
     List<String>? mediaFileNames,
-    // ✅ Existing URLs the user didn't delete
     List<String>? existingMediaUrls,
-    List<File>? productImageFiles, // ← ضيفي دي
-
+    List<Uint8List?>? productImageBytes, // ←
   }) async {
     final existing = await fetchProfile(profile.userType, token);
     if (existing == null) {
@@ -315,6 +311,7 @@ existingMediaUrls: (mediaFiles != null && mediaFiles.isNotEmpty) ||
         mediaFiles: mediaFiles,
         mediaBytes: mediaBytes,
         mediaFileNames: mediaFileNames,
+        productImageBytes: productImageBytes,
       );
     }
     return updateProfile(
@@ -327,7 +324,7 @@ existingMediaUrls: (mediaFiles != null && mediaFiles.isNotEmpty) ||
       mediaBytes: mediaBytes,
       mediaFileNames: mediaFileNames,
       existingMediaUrls: existingMediaUrls ?? profile.mediaUrls,
-      productImageFiles: productImageFiles,
+      productImageBytes: productImageBytes,
     );
   }
 }

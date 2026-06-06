@@ -38,22 +38,23 @@ final List<Uint8List?> _productImageFiles = [];
     // Load existing media URLs from store
     _existingMediaUrls = List.from(profile?.mediaUrls ?? []);
 
-    _products = profile?.factoryProducts.isNotEmpty == true
-        ? profile!.factoryProducts
-              .map(
-                (item) => FactoryProductOption(
-                  productName: item.productName,
-                  unit: item.unit.isNotEmpty
-                      ? item.unit
-                      : _defaultUnitForCategory(_factoryCategory),
-                  price: item.price,
-                  minimumOrder: item.minimumOrder,
-                  details: item.details,
-                  availableColors: item.availableColors,
-                  availableSizes: item.availableSizes,
-                ),
-              )
-              .toList()
+ _products = profile?.factoryProducts.isNotEmpty == true
+    ? profile!.factoryProducts
+          .map(
+            (item) => FactoryProductOption(
+              productName: item.productName,
+              unit: item.unit.isNotEmpty
+                  ? item.unit
+                  : _defaultUnitForCategory(_factoryCategory),
+              price: item.price,
+              minimumOrder: item.minimumOrder,
+              details: item.details,
+              availableColors: item.availableColors,
+              availableSizes: item.availableSizes,
+              imageUrl: item.imageUrl, // ← أضيفي السطر ده
+            ),
+          )
+          .toList()
         : [
             FactoryProductOption(
               productName: '',
@@ -162,12 +163,15 @@ final List<Uint8List?> _productImageFiles = [];
   token,
   mediaFiles: _selectedMediaFiles.isNotEmpty ? _selectedMediaFiles : null,
   existingMediaUrls: _existingMediaUrls,
-productImageFiles: [], // هنتعامل معاها differently
-);
+productImageBytes: _productImageFiles,);
 
         // ✅ Update the store with the new URLs returned from the backend
-        UserProfileStore.instance.updateMediaUrls(updatedProfile.mediaUrls);
-        await UserProfileStore.instance.saveSession();
+      
+UserProfileStore.instance.updateMediaUrls(updatedProfile.mediaUrls);
+if (updatedProfile.factoryProducts.isNotEmpty) {
+  UserProfileStore.instance.updateFactoryProducts(updatedProfile.factoryProducts);
+}
+await UserProfileStore.instance.saveSession();
 
         setState(() {
           _existingMediaUrls = List.from(updatedProfile.mediaUrls);
