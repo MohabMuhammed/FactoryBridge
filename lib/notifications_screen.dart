@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'constants/colors.dart';
 import 'api/notifications_api.dart';
+import 'api/factory_api.dart';
 import 'profile_data_store.dart';
 import 'active_requests_screen.dart';
 import 'brand_home.dart';
+import 'contract.dart';
+import 'chat_conversation_screen.dart';
+import 'api/chat_api.dart';
 
 class NotificationsScreen extends StatefulWidget {
   static const routeName = '/notifications';
@@ -90,6 +94,29 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (diff.inHours > 0) return '${diff.inHours}h ago';
     if (diff.inMinutes > 0) return '${diff.inMinutes}m ago';
     return 'Just now';
+  }
+
+  void _showFactoryBottomSheet(
+    BuildContext context, {
+    String? factoryName,
+    String? factoryLogo,
+    required NotificationModel notification,
+  }) {
+    final factoryId = notification.data?['factoryId']?.toString();
+    if (factoryId == null) return;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFFF9F3EC),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => _FactoryInfoSheet(
+        factoryId: factoryId,
+        factoryName: factoryName,
+        factoryLogo: factoryLogo,
+      ),
+    );
   }
 
   @override
@@ -279,10 +306,23 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(factoryName ?? 'Factory',
-                              style: const TextStyle(
-                                fontFamily: 'Crimson', fontWeight: FontWeight.w700,
-                                fontSize: 15, color: Color(0xFF2D3142),
+                            GestureDetector(
+                              onTap: () => _showFactoryBottomSheet(
+                                context,
+                                factoryName: factoryName,
+                                factoryLogo: factoryLogo,
+                                notification: notification,
+                              ),
+                              child: Text(
+                                factoryName ?? 'Factory',
+                                style: TextStyle(
+                                  fontFamily: 'Crimson',
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 15,
+                                  color: const Color(0xFF2D3142),
+                                  decoration: TextDecoration.underline,
+                                  decorationColor: beigeColor,
+                                ),
                               ),
                             ),
                             Text(
@@ -390,18 +430,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               child: SizedBox(
                                 width: double.infinity,
                                 child: ElevatedButton.icon(
-                                  onPressed: () async {
-await Navigator.pushNamed(
-  context,
-  '/my-orders',
-  arguments: {
-    'factoryId': notification.data?['factoryId']?.toString() ?? '',
-    'productName': notification.data?['productName'] as String? ?? '',
-  },
-);                                    _loadNotifications();
+                                  onPressed: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(builder: (_) => const ContractPage()),
+                                    );
                                   },
-                                  icon: const Icon(Icons.edit_note, size: 16),
-                                  label: const Text('Go Fill Your Order Details'),
+                                  icon: const Icon(Icons.description_outlined, size: 16),
+                                  label: const Text('View Contract'),
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: AppColors.buttonBlue,
                                     foregroundColor: Colors.white,
@@ -421,28 +457,78 @@ await Navigator.pushNamed(
                           if (isDeclined)
                             Padding(
                               padding: const EdgeInsets.only(top: 12),
-                              child: SizedBox(
-                                width: double.infinity,
-                                child: ElevatedButton.icon(
-                                  onPressed: () {
-                                    Navigator.pushReplacementNamed(
-                                      context, BrandHomeScreen.routeName);
-                                  },
-                                  icon: const Icon(Icons.search, size: 16),
-                                  label: const Text('Find Another Factory'),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.red[400],
-                                    foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(vertical: 10),
-                                    shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(10)),
-                                    textStyle: const TextStyle(
-                                      fontFamily: 'Crimson',
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: ElevatedButton.icon(
+                                      onPressed: () {
+                                        Navigator.pushReplacementNamed(
+                                          context, BrandHomeScreen.routeName);
+                                      },
+                                      icon: const Icon(Icons.search, size: 16),
+                                      label: const Text('Find Another'),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: Colors.red[400],
+                                        foregroundColor: Colors.white,
+                                        padding: const EdgeInsets.symmetric(vertical: 10),
+                                        shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(10)),
+                                        textStyle: const TextStyle(
+                                          fontFamily: 'Crimson',
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: ElevatedButton.icon(
+                          onPressed: () async {
+  final myId = UserProfileStore.instance.userId ?? '';
+  final factoryUserId = notification.data?['factoryUserId']?.toString() ?? '';
+  final token = UserProfileStore.instance.authToken;
+
+  // ← تأكد إن الاسم موجود
+  final name = (factoryName != null && factoryName.isNotEmpty)
+      ? factoryName
+      : (notification.data?['factoryName']?.toString() ?? 'Factory');
+
+  final logo = factoryLogo ?? notification.data?['factoryLogo']?.toString() ?? '';
+
+  final conversation = await ChatApi.getOrCreateConversation(
+    myId: myId,
+    otherId: factoryUserId,
+    otherName: name,      // ← بيوصل صح دلوقتي
+    otherImageUrl: logo,
+    token: token,
+  );
+
+  if (!context.mounted) return;
+  Navigator.pushNamed(
+    context,
+    ChatConversationScreen.routeName,
+    arguments: conversation,
+  );
+
+},
+                                      icon: const Icon(Icons.chat_bubble_outline, size: 16),
+                                      label: const Text('Contact'),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: AppColors.buttonBlue,
+                                        foregroundColor: Colors.white,
+                                        padding: const EdgeInsets.symmetric(vertical: 10),
+                                        shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(10)),
+                                        textStyle: const TextStyle(
+                                          fontFamily: 'Crimson',
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                         ],
@@ -472,5 +558,132 @@ await Navigator.pushNamed(
       case 'system': return Icons.info;
       default: return Icons.notifications;
     }
+  }
+}
+
+// ── Factory Info Bottom Sheet ─────────────────────────────────────────────────
+
+class _FactoryInfoSheet extends StatefulWidget {
+  final String factoryId;
+  final String? factoryName;
+  final String? factoryLogo;
+
+  const _FactoryInfoSheet({
+    required this.factoryId,
+    this.factoryName,
+    this.factoryLogo,
+  });
+
+  @override
+  State<_FactoryInfoSheet> createState() => _FactoryInfoSheetState();
+}
+
+class _FactoryInfoSheetState extends State<_FactoryInfoSheet> {
+  FactoryDetailModel? _details;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDetails();
+  }
+
+  Future<void> _loadDetails() async {
+    try {
+      final token = UserProfileStore.instance.authToken;
+      final details = await FactoryApi.fetchFactoryDetails(widget.factoryId, token);
+      if (mounted) setState(() { _details = details; _isLoading = false; });
+    } catch (_) {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const beigeColor = Color(0xFFC8A97E);
+    const bgBeige = Color(0xFFF9F3EC);
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+      decoration: const BoxDecoration(
+        color: bgBeige,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 40, height: 4,
+            margin: const EdgeInsets.only(bottom: 20),
+            decoration: BoxDecoration(
+              color: Colors.grey[300],
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          CircleAvatar(
+            radius: 40,
+            backgroundColor: beigeColor.withValues(alpha: 0.2),
+            backgroundImage: (widget.factoryLogo?.isNotEmpty ?? false)
+                ? NetworkImage(widget.factoryLogo!) : null,
+            child: (widget.factoryLogo == null || widget.factoryLogo!.isEmpty)
+                ? const Icon(Icons.factory, size: 40, color: beigeColor) : null,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            _details?.name ?? widget.factoryName ?? 'Factory',
+            style: const TextStyle(
+              fontFamily: 'Crimson', fontWeight: FontWeight.w700,
+              fontSize: 22, color: Color(0xFF2D3142),
+            ),
+          ),
+          const SizedBox(height: 4),
+          if (_isLoading)
+            const Padding(
+              padding: EdgeInsets.all(24),
+              child: CircularProgressIndicator(color: beigeColor),
+            )
+          else if (_details != null) ...[
+            const SizedBox(height: 16),
+            _infoRow(Icons.location_on_outlined, 'Location', _details!.location),
+            const SizedBox(height: 10),
+            _infoRow(Icons.description_outlined, 'About', _details!.description, maxLines: 3),
+            if (_details!.certifications.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              _infoRow(Icons.verified_outlined, 'Certifications', _details!.certifications.join(', ')),
+            ],
+            if (_details!.verificationStatus.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              _infoRow(Icons.shield_outlined, 'Status', _details!.verificationStatus),
+            ],
+          ],
+          const SizedBox(height: 8),
+        ],
+      ),
+    );
+  }
+
+  Widget _infoRow(IconData icon, String label, String value, {int maxLines = 1}) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 18, color: const Color(0xFFC8A97E)),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: const TextStyle(
+                fontFamily: 'Crimson', fontSize: 12,
+                color: Colors.grey, fontWeight: FontWeight.w600,
+              )),
+              Text(value, maxLines: maxLines, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontFamily: 'Crimson', fontSize: 14, color: Color(0xFF2D3142),
+                )),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }

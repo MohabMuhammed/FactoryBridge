@@ -12,10 +12,13 @@ class PrivacySecurityScreen extends StatefulWidget {
 class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
   bool _hideContactInfo = true;
 
+  static const _navy  = Color(0xFF081B36);
+  static const _beige = Color(0xFFE8D8C4);
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.lightBackground,
+backgroundColor: const Color(0xFFF0E8DE),
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -27,15 +30,11 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                 child: Container(
                   width: 36,
                   height: 36,
-                  decoration: BoxDecoration(
-                    color: AppColors.iconBlue.withValues(alpha: 0.15),
+                  decoration: const BoxDecoration(
+                    color: Color(0x26081B36),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
-                    Icons.arrow_back_ios_new,
-                    size: 16,
-                    color: AppColors.iconBlue,
-                  ),
+                  child: const Icon(Icons.arrow_back_ios_new, size: 16, color: _navy),
                 ),
               ),
             ),
@@ -44,21 +43,14 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
               margin: const EdgeInsets.symmetric(horizontal: 20),
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    AppColors.primaryBlue.withValues(alpha: 0.85),
-                    AppColors.iconBlue.withValues(alpha: 0.70),
-                  ],
+                gradient: const LinearGradient(
+                  colors: [_navy, Color(0xFF122A50)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
                 borderRadius: BorderRadius.circular(20),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.primaryBlue.withValues(alpha: 0.25),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
+                boxShadow: const [
+                  BoxShadow(color: Color(0x33081B36), blurRadius: 12, offset: Offset(0, 4)),
                 ],
               ),
               child: Row(
@@ -70,37 +62,27 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                         const Text(
                           'Your security is\nour priority',
                           style: TextStyle(
-                            fontFamily: 'Crimson',
-                            fontWeight: FontWeight.w700,
-                            fontSize: 24,
-                            color: Colors.white,
-                            height: 1.2,
+                            fontFamily: 'Crimson', fontWeight: FontWeight.w700,
+                            fontSize: 24, color: _beige, height: 1.2,
                           ),
                         ),
                         const SizedBox(height: 6),
                         Text(
                           'Manage your privacy settings\nand keep your account secure.',
                           style: TextStyle(
-                            fontFamily: 'Crimson',
-                            fontSize: 13,
-                            color: Colors.white.withValues(alpha: 0.85),
+                            fontFamily: 'Crimson', fontSize: 13,
+                            color: _beige.withValues(alpha: 0.75),
                           ),
                         ),
                       ],
                     ),
                   ),
                   Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.15),
-                      shape: BoxShape.circle,
+                    width: 64, height: 64,
+                    decoration: const BoxDecoration(
+                      color: Color(0x26E8D8C4), shape: BoxShape.circle,
                     ),
-                    child: const Icon(
-                      Icons.shield_rounded,
-                      size: 36,
-                      color: Colors.white,
-                    ),
+                    child: const Icon(Icons.shield_rounded, size: 36, color: _beige),
                   ),
                 ],
               ),
@@ -150,14 +132,9 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                                   child: const Text('Cancel'),
                                 ),
                                 ElevatedButton(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.red,
-                                  ),
+                                  style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
                                   onPressed: () => Navigator.pop(context),
-                                  child: const Text(
-                                    'Delete',
-                                    style: TextStyle(color: Colors.white),
-                                  ),
+                                  child: const Text('Delete', style: TextStyle(color: Colors.white)),
                                 ),
                               ],
                             ),
@@ -182,11 +159,9 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                         subtitle: 'Hide your email and phone number',
                         trailing: Switch(
                           value: _hideContactInfo,
-                          onChanged: (val) =>
-                              setState(() => _hideContactInfo = val),
-                          activeColor: AppColors.primaryBlue,
-                          materialTapTargetSize:
-                              MaterialTapTargetSize.shrinkWrap,
+                          onChanged: (val) => setState(() => _hideContactInfo = val),
+                          activeColor: _navy,
+                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
                       ),
                       _buildItem(
@@ -198,33 +173,22 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                         isLast: true,
                       ),
                     ]),
-                    _buildSectionTitle(
-                      'Data Protection',
-                      Icons.security_rounded,
-                    ),
+                    _buildSectionTitle('Data Protection', Icons.security_rounded),
                     _buildBox([
                       _buildItem(
                         icon: Icons.storage_outlined,
                         title: 'Secure Data Storage',
                         subtitle: 'Your data is encrypted and securely stored',
-                        trailing: _buildBadge(
-                          'Protected',
-                          Colors.green,
-                          icon: Icons.verified_user_rounded,
-                        ),
+                        trailing: _buildBadge('Protected', Colors.green, icon: Icons.verified_user_rounded),
                         isLast: true,
                       ),
                     ]),
-                    _buildSectionTitle(
-                      'Safety',
-                      Icons.health_and_safety_outlined,
-                    ),
+                    _buildSectionTitle('Safety', Icons.health_and_safety_outlined),
                     _buildBox([
                       _buildItem(
                         icon: Icons.block_rounded,
                         title: 'Block Users',
-                        subtitle:
-                            'Block users you don\'t want to interact with',
+                        subtitle: "Block users you don't want to interact with",
                         onTap: () {},
                       ),
                       _buildItem(
@@ -263,22 +227,27 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
 
   Widget _buildSectionTitle(String title, IconData icon) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
-      child: Row(
-        children: [
-          Icon(icon, size: 16, color: AppColors.primaryBlue),
-          const SizedBox(width: 6),
-          Text(
-            title,
-            style: const TextStyle(
-              fontFamily: 'Crimson',
-              fontWeight: FontWeight.w700,
-              fontSize: 16,
-              color: AppColors.primaryBlue,
-              letterSpacing: 0.3,
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: _navy,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 16, color: _beige),
+            const SizedBox(width: 8),
+            Text(
+              title,
+              style: const TextStyle(
+                fontFamily: 'Crimson', fontWeight: FontWeight.w700,
+                fontSize: 16, color: _beige, letterSpacing: 0.3,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -288,14 +257,11 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: const Color(0xFFFBF7F2),
           borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.primaryBlue.withValues(alpha: 0.08),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
-            ),
+          border: Border.all(color: const Color(0x33E8D8C4), width: 1.5),
+          boxShadow: const [
+            BoxShadow(color: Color(0x12081B36), blurRadius: 10, offset: Offset(0, 3)),
           ],
         ),
         child: Column(children: children),
@@ -322,19 +288,16 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
             child: Row(
               children: [
                 Container(
-                  width: 38,
-                  height: 38,
+                  width: 38, height: 38,
                   decoration: BoxDecoration(
-                    color: isDanger
-                        ? Colors.red.withValues(alpha: 0.08)
-                        : AppColors.primaryBlue.withValues(alpha: 0.08),
+                    color: isDanger ? const Color(0x14FF0000) : const Color(0x18E8D8C4),
                     borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: isDanger ? const Color(0x22FF0000) : const Color(0x44E8D8C4),
+                      width: 1,
+                    ),
                   ),
-                  child: Icon(
-                    icon,
-                    size: 19,
-                    color: isDanger ? Colors.red : AppColors.primaryBlue,
-                  ),
+                  child: Icon(icon, size: 19, color: isDanger ? Colors.red : _navy),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -344,19 +307,17 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                       Text(
                         title,
                         style: TextStyle(
-                          fontFamily: 'Crimson',
-                          fontSize: 15,
+                          fontFamily: 'Crimson', fontSize: 15,
                           fontWeight: FontWeight.w600,
-                          color: isDanger ? Colors.red : AppColors.iconBlue,
+                          color: isDanger ? Colors.red : _navy,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         subtitle,
                         style: const TextStyle(
-                          fontFamily: 'Crimson',
-                          fontSize: 12,
-                          color: Colors.black45,
+                          fontFamily: 'Crimson', fontSize: 12,
+                          color: Color(0x99081B36),
                         ),
                       ),
                     ],
@@ -366,22 +327,14 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                 if (trailing != null)
                   trailing
                 else if (onTap != null)
-                  const Icon(
-                    Icons.arrow_forward_ios_rounded,
-                    size: 14,
-                    color: Colors.black26,
-                  ),
+                  const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Color(0x44081B36)),
               ],
             ),
           ),
           if (!isLast)
-            Padding(
-              padding: const EdgeInsets.only(left: 66, right: 16),
-              child: Divider(
-                color: Colors.black.withValues(alpha: 0.07),
-                thickness: 1,
-                height: 1,
-              ),
+            const Padding(
+              padding: EdgeInsets.only(left: 66, right: 16),
+              child: Divider(color: Color(0x1AE8D8C4), thickness: 1, height: 1),
             ),
         ],
       ),
@@ -406,10 +359,8 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
           Text(
             label,
             style: TextStyle(
-              fontFamily: 'Crimson',
-              fontSize: 12,
-              color: color,
-              fontWeight: FontWeight.w700,
+              fontFamily: 'Crimson', fontSize: 12,
+              color: color, fontWeight: FontWeight.w700,
             ),
           ),
         ],
@@ -421,16 +372,15 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.05),
+        color: const Color(0xFFE8D8C4),
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0x66081B36), width: 1),
       ),
       child: Text(
         label,
         style: const TextStyle(
-          fontFamily: 'Crimson',
-          fontSize: 12,
-          color: Colors.black54,
-          fontWeight: FontWeight.w600,
+          fontFamily: 'Crimson', fontSize: 12,
+          color: _navy, fontWeight: FontWeight.w600,
         ),
       ),
     );

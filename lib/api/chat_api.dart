@@ -163,9 +163,38 @@ class ChatApi {
     return ChatMessageModel.fromJson(data);
   }
 
+
   /// Delete a conversation by chatId. Returns true when deletion succeeded
   /// (HTTP 200/204). This is a safe no-op (returns false) when token is
   /// missing or on error so frontend can handle optimistic updates.
+ static Future<ChatConversationModel> getOrCreateConversation({
+    required String myId,
+    required String otherId,
+    required String otherName,
+    required String otherImageUrl,
+    String? token,
+  }) async {
+    final chatId = makeChatId(myId, otherId);
+
+    try {
+      final convos = await fetchConversations(token);
+      final existing = convos.where((c) => c.id == chatId).firstOrNull;
+      if (existing != null) return existing;
+    } catch (_) {}
+
+    try {
+      await sendMessage(chatId, '👋', token);
+    } catch (_) {}
+
+    return startConversationLocally(
+      myId: myId,
+      otherId: otherId,
+      otherName: otherName,
+      otherImageUrl: otherImageUrl,
+    );
+  }
+
+
   static Future<bool> deleteConversation(String chatId, String? token) async {
     if (token == null || token.isEmpty) return false;
 

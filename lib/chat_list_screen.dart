@@ -20,6 +20,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
   String _error = '';
   List<ChatConversationModel> _conversations = [];
 
+  static const Color _navy = Color(0xFF081B36);
+static const Color _beige = Color(0xFFF5EDE3);
   @override
   void initState() {
     super.initState();
@@ -56,10 +58,11 @@ class _ChatListScreenState extends State<ChatListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.lightBackground,
+      backgroundColor: _beige,
       appBar: AppBar(
-        backgroundColor: AppColors.primaryBlue,
+        backgroundColor: _navy,
         centerTitle: true,
+        iconTheme: const IconThemeData(color: Colors.white),
         title: const Text(
           'Messages',
           style: TextStyle(
@@ -77,7 +80,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
   Widget _buildBody() {
     if (_isLoading) {
       return const Center(
-        child: CircularProgressIndicator(color: AppColors.primaryBlue),
+        child: CircularProgressIndicator(color: _navy),
       );
     }
 
@@ -100,7 +103,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
               const SizedBox(height: 14),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryBlue,
+                  backgroundColor: _navy,
+                  foregroundColor: Colors.white,
                 ),
                 onPressed: _loadConversations,
                 child: const Text('Retry'),
@@ -112,11 +116,11 @@ class _ChatListScreenState extends State<ChatListScreen> {
     }
 
     if (_conversations.isEmpty) {
-      return Center(
+      return const Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          children: const [
-            Icon(Icons.chat_bubble_outline, size: 64, color: Colors.black38),
+          children: [
+            Icon(Icons.chat_bubble_outline, size: 64, color: _navy),
             SizedBox(height: 16),
             Text(
               'No conversations yet.',
@@ -133,6 +137,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
     }
 
     return RefreshIndicator(
+      color: _navy,
       onRefresh: _loadConversations,
       child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -167,7 +172,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
                   ),
                   TextButton(
                     onPressed: () => Navigator.of(ctx).pop(true),
-                    child: const Text('Delete'),
+                    child: const Text(
+                      'Delete',
+                      style: TextStyle(color: Colors.red),
+                    ),
                   ),
                 ],
               ),
@@ -214,11 +222,11 @@ class _ChatListScreenState extends State<ChatListScreen> {
           margin: const EdgeInsets.symmetric(horizontal: 16),
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
+color: const Color(0xFFE8D8C4),
+         borderRadius: BorderRadius.circular(18),
             boxShadow: [
               BoxShadow(
-                color: AppColors.shadowColor,
+                color: _navy.withValues(alpha: 0.08),
                 blurRadius: 8,
                 offset: const Offset(0, 4),
               ),
@@ -228,7 +236,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
             children: [
               CircleAvatar(
                 radius: 26,
-                backgroundColor: AppColors.lightBackground,
+                backgroundColor: _beige,
                 backgroundImage: conversation.participantImageUrl.isNotEmpty
                     ? NetworkImage(conversation.participantImageUrl)
                     : null,
@@ -239,8 +247,9 @@ class _ChatListScreenState extends State<ChatListScreen> {
                             : 'U',
                         style: const TextStyle(
                           fontFamily: 'Crimson',
-                          color: AppColors.iconBlue,
+                          color: _navy,
                           fontWeight: FontWeight.w700,
+                          fontSize: 18,
                         ),
                       )
                     : null,
@@ -256,7 +265,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                         fontFamily: 'Crimson',
                         fontWeight: FontWeight.w700,
                         fontSize: 17,
-                        color: Colors.black87,
+                        color: _navy,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -292,7 +301,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.buttonBlue,
+                        color: _navy,
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Text(
@@ -317,14 +326,12 @@ class _ChatListScreenState extends State<ChatListScreen> {
     final token = UserProfileStore.instance.authToken;
     final removedIndex = _conversations.indexOf(conversation);
 
-    // Optimistic remove
     if (removedIndex != -1) {
       setState(() => _conversations.removeAt(removedIndex));
     }
 
     final success = await ChatApi.deleteConversation(conversation.id, token);
     if (!success) {
-      // Reinsert on failure
       if (mounted) {
         setState(() {
           _conversations.insert(
@@ -339,7 +346,6 @@ class _ChatListScreenState extends State<ChatListScreen> {
       return;
     }
 
-    // Adjust unread count
     final currentCount = ChatUnreadNotifier.instance.count.value;
     ChatUnreadNotifier.instance.count.value =
         (currentCount - conversation.unreadCount).clamp(0, currentCount);
