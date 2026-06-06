@@ -787,7 +787,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
               Expanded(
                 child: _buildActionButton(
                   icon: Icons.shopping_cart,
-                 label: 'Place an order',
+                  label: 'Place an order',
                   color: AppColors.buttonBlue,
                   onPressed: _showMakeOrderDialog,
                 ),
@@ -2040,12 +2040,18 @@ class _CreateOrderSheetState extends State<CreateOrderSheet> {
                       child: DropdownButtonFormField<FactoryProductOption>(
                         value: selectedProduct,
                         isExpanded: true,
+                        isDense: true,
                         dropdownColor: const Color(0xFFF5F0E8),
                         decoration: InputDecoration(
                           labelText: 'Product Type',
                           filled: true,
                           fillColor: AppColors.accentBeige.withAlpha(80),
-contentPadding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
+                          contentPadding: const EdgeInsets.fromLTRB(
+                            12,
+                            4,
+                            8,
+                            4,
+                          ),
                           labelStyle: const TextStyle(
                             color: AppColors.primaryBlue,
                           ),
@@ -2062,58 +2068,103 @@ contentPadding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
                           ),
                         ),
                         iconEnabledColor: AppColors.primaryBlue,
-        items: _factoryProducts.map((product) {
-  return DropdownMenuItem<FactoryProductOption>(
-    value: product,
-    child: SizedBox(
-      height: 48,
-      child: Row(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: product.imageUrl.isNotEmpty
-                ? Image.network(
-                    product.imageUrl,
-                    width: 36,
-                    height: 36,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => _productImagePlaceholder(),
-                  )
-                : _productImagePlaceholder(),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  product.productName,
-                  style: const TextStyle(
-                    color: AppColors.navyBlue,
-                    fontFamily: 'Crimson',
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  '${product.price} / ${product.unit}',
-                  style: const TextStyle(
-                    color: Colors.grey,
-                    fontFamily: 'Crimson',
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-}).toList(),
+                        items: _factoryProducts.map((product) {
+                          return DropdownMenuItem<FactoryProductOption>(
+                            value: product,
+                            child: SizedBox(
+                              height: 44,
+                              child: Row(
+                                children: [
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(8),
+                                    child: product.imageUrl.isNotEmpty
+                                        ? Image.network(
+                                            product.imageUrl,
+                                            width: 36,
+                                            height: 36,
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (_, __, ___) =>
+                                                _productImagePlaceholder(),
+                                          )
+                                        : _productImagePlaceholder(),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Text(
+                                          product.productName,
+                                          style: const TextStyle(
+                                            color: AppColors.navyBlue,
+                                            fontFamily: 'Crimson',
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 14,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        Text(
+                                          '${product.price} / ${product.unit}',
+                                          style: const TextStyle(
+                                            color: Colors.grey,
+                                            fontFamily: 'Crimson',
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                        selectedItemBuilder: (context) {
+                          return _factoryProducts.map((product) {
+                            return Row(
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: product.imageUrl.isNotEmpty
+                                      ? Image.network(
+                                          product.imageUrl,
+                                          width: 28,
+                                          height: 28,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, __, ___) =>
+                                              _productImagePlaceholder(),
+                                        )
+                                      : _productImagePlaceholder(),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        product.productName,
+                                        style: const TextStyle(
+                                          color: AppColors.navyBlue,
+                                          fontFamily: 'Crimson',
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 14,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            );
+                          }).toList();
+                        },
                         onChanged: (product) {
                           if (product == null) return;
                           setState(() {
