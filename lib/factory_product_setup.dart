@@ -162,8 +162,13 @@ final List<Uint8List?> _productImageFiles = [];
   token,
   mediaFiles: _selectedMediaFiles.isNotEmpty ? _selectedMediaFiles : null,
   existingMediaUrls: _existingMediaUrls,
-productImageFiles: [], // هنتعامل معاها differently
-);
+productImageFiles: _productImageFiles
+    .map((bytes) => bytes != null
+        ? File.fromRawPath(bytes) // مش هيشتغل على web
+        : null)
+    .whereType<File>()
+    .toList(),
+    );
 
         // ✅ Update the store with the new URLs returned from the backend
         UserProfileStore.instance.updateMediaUrls(updatedProfile.mediaUrls);
