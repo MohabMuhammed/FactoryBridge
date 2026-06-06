@@ -163,7 +163,6 @@ class _UserProfileFormState extends State<UserProfileForm> {
   }
 
   // ── Pick media files (factory) ─────────────────────────────────────────────
-  // ✅ Works on Web and Mobile
   Future<void> _pickMediaFiles() async {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.image,
@@ -172,7 +171,6 @@ class _UserProfileFormState extends State<UserProfileForm> {
     );
     if (result != null) {
       setState(() {
-        // ✅ Clear the old and replace with the new
         _mediaBytes = [];
         _mediaFileNames = [];
         _mediaFiles.clear();
@@ -206,7 +204,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
       }
 
       _saveProfileData();
-      final profile = UserProfileStore.instance.current!; // ✅ Added this line
+      final profile = UserProfileStore.instance.current!;
       final savedProfile = await UserProfileApi.saveOrUpdateProfile(
         profile,
         token,
@@ -378,9 +376,24 @@ class _UserProfileFormState extends State<UserProfileForm> {
         // ── Logo Upload ──────────────────────────────────────────────────────
         _buildUploadSection(
           title: 'Upload Logo',
-          subtitle: 'Choose your brand logo',
+          subtitle:
+              UserProfileStore.instance.current?.profileImageUrl?.isNotEmpty ==
+                  true
+              ? 'Your logo is already set'
+              : 'Choose your brand logo',
           onTap: _pickLogo,
           fileName: _logoFileName ?? 'No file selected',
+          actionText:
+              (_logoFile != null ||
+                  _logoBytes != null ||
+                  UserProfileStore
+                          .instance
+                          .current
+                          ?.profileImageUrl
+                          ?.isNotEmpty ==
+                      true)
+              ? 'Tap to change'
+              : 'Tap to upload',
           previewFile: _logoFile,
         ),
         const SizedBox(height: 20),
@@ -437,6 +450,13 @@ class _UserProfileFormState extends State<UserProfileForm> {
                   _mediaFiles.isEmpty
               ? 'No files selected'
               : '${(_mediaBytes?.length ?? 0) + _mediaFiles.length} file(s) selected',
+          actionText:
+              (_mediaBytes != null && _mediaBytes!.isNotEmpty) ||
+                  _mediaFiles.isNotEmpty ||
+                  UserProfileStore.instance.current?.mediaUrls.isNotEmpty ==
+                      true
+              ? 'Tap to add more'
+              : 'Tap to upload',
         ),
         const SizedBox(height: 20),
       ],
@@ -575,6 +595,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
     required String subtitle,
     required Future<void> Function() onTap,
     required String fileName,
+    required String actionText,
     File? previewFile,
   }) {
     return Column(
@@ -657,9 +678,9 @@ class _UserProfileFormState extends State<UserProfileForm> {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
-                    'Tap to upload',
-                    style: TextStyle(
+                  Text(
+                    actionText,
+                    style: const TextStyle(
                       color: AppColors.secondaryText,
                       fontSize: 12,
                     ),

@@ -130,33 +130,6 @@ class _ProfileDetailsState extends State<ProfileDetails> {
                           ),
                   ),
                 ),
-                Positioned(
-                  bottom: 0,
-                  right: 0,
-                  child: GestureDetector(
-                    onTap: () async {
-                      await Navigator.pushNamed(
-                        context,
-                        UserProfileForm.routeName,
-                        arguments: profile.userType,
-                      );
-                      if (mounted) setState(() {});
-                    },
-                    child: Container(
-                      width: 28,
-                      height: 28,
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.edit,
-                        size: 16,
-                        color: Colors.black87,
-                      ),
-                    ),
-                  ),
-                ),
               ],
             ),
             const SizedBox(height: 14),
