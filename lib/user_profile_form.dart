@@ -465,6 +465,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
           value: items.contains(value) ? value : null,
+          isExpanded: true,
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: const TextStyle(color: Color(0xFFB0B0B0), fontSize: 14),
@@ -502,6 +503,8 @@ class _UserProfileFormState extends State<UserProfileForm> {
                   child: Text(
                     item,
                     style: const TextStyle(color: Colors.black87, fontSize: 14),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               )
@@ -614,7 +617,10 @@ class _UserProfileFormState extends State<UserProfileForm> {
                   const SizedBox(height: 8),
                   const Text(
                     'Tap to change',
-                    style: TextStyle(color: AppColors.secondaryText, fontSize: 11),
+                    style: TextStyle(
+                      color: AppColors.secondaryText,
+                      fontSize: 11,
+                    ),
                   ),
                 ] else if (previewFile != null) ...[
                   // Mobile: display from File
@@ -630,7 +636,10 @@ class _UserProfileFormState extends State<UserProfileForm> {
                   const SizedBox(height: 8),
                   const Text(
                     'Tap to change',
-                    style: TextStyle(color: AppColors.secondaryText, fontSize: 11),
+                    style: TextStyle(
+                      color: AppColors.secondaryText,
+                      fontSize: 11,
+                    ),
                   ),
                 ] else ...[
                   Icon(
@@ -650,7 +659,10 @@ class _UserProfileFormState extends State<UserProfileForm> {
                   const SizedBox(height: 4),
                   const Text(
                     'Tap to upload',
-                    style: TextStyle(color: AppColors.secondaryText, fontSize: 12),
+                    style: TextStyle(
+                      color: AppColors.secondaryText,
+                      fontSize: 12,
+                    ),
                   ),
                 ],
                 const SizedBox(height: 8),
@@ -716,7 +728,10 @@ class _UserProfileFormState extends State<UserProfileForm> {
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.lightBackground, width: 2),
+                      border: Border.all(
+                        color: AppColors.lightBackground,
+                        width: 2,
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

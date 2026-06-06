@@ -460,13 +460,17 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
             children: [
               Row(
                 children: [
-                  const Text(
-                    'Filter by Category',
-                    style: TextStyle(
-                      fontFamily: 'Crimson',
-                      fontWeight: FontWeight.w700,
-                      fontSize: 20,
-                      color: Colors.black87,
+                  Flexible(
+                    child: Text(
+                      'Filter by Category',
+                      style: const TextStyle(
+                        fontFamily: 'Crimson',
+                        fontWeight: FontWeight.w700,
+                        fontSize: 20,
+                        color: Colors.black87,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   const Spacer(),

@@ -23,7 +23,6 @@ import 'chat_list_screen.dart';
 import 'chat_conversation_screen.dart';
 import 'models/chat_models.dart';
 
-
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const MyApp());
@@ -39,7 +38,6 @@ class MyApp extends StatelessWidget {
       theme: ThemeData(useMaterial3: true),
       initialRoute: LoadingScreen.routeName,
       routes: {
-
         LoadingScreen.routeName: (_) => const LoadingScreen(),
         SelectUserScreen.routeName: (_) => const SelectUserScreen(),
         SignupScreen.routeName: (context) {
@@ -80,7 +78,8 @@ class MyApp extends StatelessWidget {
           return FactoryViewScreen(
             factory: args!,
             // 💡 نقوم بتمرير المنتجات من الـ args مباشرة هنا:
-factoryProducts: const [],            // ⚠️ ملاحظة: إذا كان اسم المتغير في الـ Model هو products وليس factoryProducts،
+            factoryProducts:
+                const [], // ⚠️ ملاحظة: إذا كان اسم المتغير في الـ Model هو products وليس factoryProducts،
             // قومي بتغيير args.factoryProducts إلى args.products
           );
         },

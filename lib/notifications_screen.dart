@@ -167,10 +167,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             ),
           ),
           const SizedBox(width: 16),
-          const Text('Notifications', style: TextStyle(
-            fontFamily: 'Crimson', fontSize: 28,
-            fontWeight: FontWeight.bold, color: Color(0xFF2D3142),
-          )),
+          Flexible(
+            child: Text(
+              'Notifications',
+              style: const TextStyle(
+                fontFamily: 'Crimson', fontSize: 28,
+                fontWeight: FontWeight.bold, color: Color(0xFF2D3142),
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
           const Spacer(),
           if (_notifications.isNotEmpty && _notifications.any((n) => !n.isRead))
             TextButton(

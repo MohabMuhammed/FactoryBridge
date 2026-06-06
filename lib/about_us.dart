@@ -16,7 +16,10 @@ class AboutFactoryBridgePage extends StatelessWidget {
             children: [
               // HEADER
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 16,
+                ),
                 child: Row(
                   children: [
                     Container(
@@ -82,13 +85,11 @@ class AboutFactoryBridgePage extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 24),
+                  ],
+                ),
+              ),
 
-                    ],
-                    ),
-                    ),
-
-
-              const SizedBox(height: 30), 
+              const SizedBox(height: 30),
 
               // STATS
               Padding(
@@ -99,10 +100,7 @@ class AboutFactoryBridgePage extends StatelessWidget {
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(24),
                     boxShadow: [
-                      BoxShadow(
-                        color: Colors.grey.shade200,
-                        blurRadius: 10,
-                      ),
+                      BoxShadow(color: Colors.grey.shade200, blurRadius: 10),
                     ],
                   ),
                   child: Row(
@@ -203,7 +201,10 @@ class AboutFactoryBridgePage extends StatelessWidget {
                         children: [
                           CircleAvatar(
                             backgroundColor: primary,
-                            child: const Icon(Icons.menu_book, color: Colors.white),
+                            child: const Icon(
+                              Icons.menu_book,
+                              color: Colors.white,
+                            ),
                           ),
                           const SizedBox(width: 12),
                           Text(
@@ -285,12 +286,7 @@ class InfoCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.shade200,
-            blurRadius: 8,
-          ),
-        ],
+        boxShadow: [BoxShadow(color: Colors.grey.shade200, blurRadius: 8)],
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -316,10 +312,7 @@ class InfoCard extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(
                   desc,
-                  style: TextStyle(
-                    color: Colors.grey.shade700,
-                    height: 1.6,
-                  ),
+                  style: TextStyle(color: Colors.grey.shade700, height: 1.6),
                 ),
               ],
             ),
@@ -352,9 +345,7 @@ class FeatureItem extends StatelessWidget {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontWeight: FontWeight.bold,
-            ),
+            style: const TextStyle(fontWeight: FontWeight.bold),
           ),
         ],
       ),

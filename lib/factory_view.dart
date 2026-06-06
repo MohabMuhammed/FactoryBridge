@@ -20,8 +20,11 @@ class FactoryViewScreen extends StatefulWidget {
   static const routeName = '/factory-view';
   final FactoryListingModel factory;
 
-  const FactoryViewScreen({super.key,
-   required this.factory, required this.factoryProducts});
+  const FactoryViewScreen({
+    super.key,
+    required this.factory,
+    required this.factoryProducts,
+  });
 
   @override
   State<FactoryViewScreen> createState() => _FactoryViewScreenState();
@@ -169,17 +172,17 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                     borderSide: BorderSide.none,
                   ),
                 ),
-items: _factoryProducts
-    .map(
-      (product) => DropdownMenuItem(
-        value: product,
-        child: Text(
-          '${product.productName} • ${product.unit}',
-          overflow: TextOverflow.ellipsis,
-        ),
-      ),
-    )
-    .toList(),
+                items: _factoryProducts
+                    .map(
+                      (product) => DropdownMenuItem(
+                        value: product,
+                        child: Text(
+                          '${product.productName} • ${product.unit}',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    )
+                    .toList(),
                 onChanged: (value) => setModalState(() {
                   selectedOption = value;
                   selectedSize = null;
@@ -191,6 +194,7 @@ items: _factoryProducts
                   selectedOption!.availableSizes.isNotEmpty) ...[
                 DropdownButtonFormField<String>(
                   value: selectedSize,
+                  isExpanded: true,
                   decoration: InputDecoration(
                     labelText: 'Select size',
                     filled: true,
@@ -202,8 +206,14 @@ items: _factoryProducts
                   ),
                   items: selectedOption!.availableSizes
                       .map(
-                        (size) =>
-                            DropdownMenuItem(value: size, child: Text(size)),
+                        (size) => DropdownMenuItem(
+                          value: size,
+                          child: Text(
+                            size,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
                       )
                       .toList(),
                   onChanged: (value) => setModalState(() {
@@ -216,6 +226,7 @@ items: _factoryProducts
                   selectedOption!.availableColors.isNotEmpty) ...[
                 DropdownButtonFormField<String>(
                   value: selectedColor,
+                  isExpanded: true,
                   decoration: InputDecoration(
                     labelText: 'Select color / finish',
                     filled: true,
@@ -227,8 +238,14 @@ items: _factoryProducts
                   ),
                   items: selectedOption!.availableColors
                       .map(
-                        (color) =>
-                            DropdownMenuItem(value: color, child: Text(color)),
+                        (color) => DropdownMenuItem(
+                          value: color,
+                          child: Text(
+                            color,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
                       )
                       .toList(),
                   onChanged: (value) =>
@@ -990,57 +1007,56 @@ items: _factoryProducts
             const SizedBox(height: 20),
           ],
 
-          const Text(
-            'Capabilities',
-            style: TextStyle(
-              fontFamily: 'Crimson',
-              fontWeight: FontWeight.w700,
-              fontSize: 16,
-              color: AppColors.primaryBlue,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: _capabilities
-                .map((cap) => _buildTag(cap, _getIconForCapability(cap)))
-                .toList(),
-          ),
-          const SizedBox(height: 20),
+          // const Text(
+          //   'Capabilities',
+          //   style: TextStyle(
+          //     fontFamily: 'Crimson',
+          //     fontWeight: FontWeight.w700,
+          //     fontSize: 16,
+          //     color: AppColors.primaryBlue,
+          //   ),
+          // ),
+          // const SizedBox(height: 12),
+          // Wrap(
+          //   spacing: 10,
+          //   runSpacing: 10,
+          //   children: _capabilities
+          //       .map((cap) => _buildTag(cap, _getIconForCapability(cap)))
+          //       .toList(),
+          // ),
+          // const SizedBox(height: 20),
 
-        //  if (_isLoadingProducts) ...[
-        //     const Text(
-        //       'Available products',
-        //       style: TextStyle(
-        //         fontFamily: 'Crimson',
-        //         fontWeight: FontWeight.w700,
-        //         fontSize: 16,
-        //         color: AppColors.primaryBlue,
-        //       ),
-        //     ),
-        //     const SizedBox(height: 12),
-        //     _buildLoadingProductPlaceholder(),
-        //     const SizedBox(height: 20),
-        //   ] else if (_factoryProducts.isNotEmpty) ...[
-        //     const Text(
-        //       'Available products',
-        //       style: TextStyle(
-        //         fontFamily: 'Crimson',
-        //         fontWeight: FontWeight.w700,
-        //         fontSize: 16,
-        //         color: AppColors.primaryBlue,
-        //       ),
-        //     ),
-        //     const SizedBox(height: 12),
-        //     Column(
-        //       children: _factoryProducts
-        //           .map((product) => _buildProductOptionCard(product))
-        //           .toList(),
-        //     ),
-        //     const SizedBox(height: 20),
-        //   ],
-
+          //  if (_isLoadingProducts) ...[
+          //     const Text(
+          //       'Available products',
+          //       style: TextStyle(
+          //         fontFamily: 'Crimson',
+          //         fontWeight: FontWeight.w700,
+          //         fontSize: 16,
+          //         color: AppColors.primaryBlue,
+          //       ),
+          //     ),
+          //     const SizedBox(height: 12),
+          //     _buildLoadingProductPlaceholder(),
+          //     const SizedBox(height: 20),
+          //   ] else if (_factoryProducts.isNotEmpty) ...[
+          //     const Text(
+          //       'Available products',
+          //       style: TextStyle(
+          //         fontFamily: 'Crimson',
+          //         fontWeight: FontWeight.w700,
+          //         fontSize: 16,
+          //         color: AppColors.primaryBlue,
+          //       ),
+          //     ),
+          //     const SizedBox(height: 12),
+          //     Column(
+          //       children: _factoryProducts
+          //           .map((product) => _buildProductOptionCard(product))
+          //           .toList(),
+          //     ),
+          //     const SizedBox(height: 20),
+          //   ],
           const Text(
             'Factory details',
             style: TextStyle(
@@ -2017,21 +2033,21 @@ class _CreateOrderSheetState extends State<CreateOrderSheet> {
                 const SizedBox(height: 24),
 
                 // ── Order Details ────────────────────────────────────────────
-                _buildSectionTitle(
-                  'Order Details',
-                  Icons.inventory_2_outlined,
-                ),
+                _buildSectionTitle('Order Details', Icons.inventory_2_outlined),
                 Row(
                   children: [
                     Expanded(
                       child: DropdownButtonFormField<FactoryProductOption>(
                         value: selectedProduct,
+                        isExpanded: true,
                         dropdownColor: const Color(0xFFF5F0E8),
                         decoration: InputDecoration(
                           labelText: 'Product Type',
                           filled: true,
                           fillColor: AppColors.accentBeige.withAlpha(80),
-                          labelStyle: const TextStyle(color: AppColors.primaryBlue),
+                          labelStyle: const TextStyle(
+                            color: AppColors.primaryBlue,
+                          ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(18),
                             borderSide: BorderSide.none,
@@ -2039,7 +2055,9 @@ class _CreateOrderSheetState extends State<CreateOrderSheet> {
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(18),
                             borderSide: const BorderSide(
-                                color: AppColors.primaryBlue, width: 1.5),
+                              color: AppColors.primaryBlue,
+                              width: 1.5,
+                            ),
                           ),
                         ),
                         iconEnabledColor: AppColors.primaryBlue,
@@ -2049,6 +2067,7 @@ class _CreateOrderSheetState extends State<CreateOrderSheet> {
                             child: Text(
                               '${product.productName} • ${product.price}/${product.unit}',
                               style: const TextStyle(color: AppColors.navyBlue),
+                              maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
                           );
@@ -2094,7 +2113,7 @@ class _CreateOrderSheetState extends State<CreateOrderSheet> {
                       child: _buildDropdown(
                         value: selectedSize,
                         label: 'Size',
-                       items: selectedProduct?.availableSizes ?? [],
+                        items: selectedProduct?.availableSizes ?? [],
                         onChanged: (v) => setState(() => selectedSize = v),
                         isRequired: false,
                       ),
@@ -2185,7 +2204,8 @@ class _CreateOrderSheetState extends State<CreateOrderSheet> {
                 // ── Select Colors ────────────────────────────────────────────
                 _buildSectionTitle('Select Colors', Icons.palette_outlined),
 
-                if (selectedProduct == null || selectedProduct!.availableColors.isEmpty)
+                if (selectedProduct == null ||
+                    selectedProduct!.availableColors.isEmpty)
                   const Text(
                     'No colors added by factory for this product.',
                     style: TextStyle(
@@ -2195,56 +2215,69 @@ class _CreateOrderSheetState extends State<CreateOrderSheet> {
                     ),
                   )
                 else
-                Wrap(
-  spacing: 10,
-  runSpacing: 10,
-  children: selectedProduct!.availableColors.map((colorName) {
-    final isSelected = selectedColors.contains(colorName);
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          if (isSelected) {
-            selectedColors.remove(colorName);
-          } else {
-            selectedColors.add(colorName);
-          }
-        });
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? AppColors.primaryBlue.withAlpha(30)
-              : AppColors.accentBeige.withAlpha(80),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected ? AppColors.primaryBlue : Colors.grey.shade300,
-            width: isSelected ? 2 : 1,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              colorName,
-              style: TextStyle(
-                fontFamily: 'Crimson',
-                fontSize: 13,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.normal,
-                color: isSelected ? AppColors.primaryBlue : Colors.black87,
-              ),
-            ),
-            if (isSelected) ...[
-              const SizedBox(width: 6),
-              const Icon(Icons.check, size: 14, color: AppColors.primaryBlue),
-            ],
-          ],
-        ),
-      ),
-    );
-  }).toList(),
-),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: selectedProduct!.availableColors.map((colorName) {
+                      final isSelected = selectedColors.contains(colorName);
+                      return GestureDetector(
+                        onTap: () {
+                          setState(() {
+                            if (isSelected) {
+                              selectedColors.remove(colorName);
+                            } else {
+                              selectedColors.add(colorName);
+                            }
+                          });
+                        },
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? AppColors.primaryBlue.withAlpha(30)
+                                : AppColors.accentBeige.withAlpha(80),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: isSelected
+                                  ? AppColors.primaryBlue
+                                  : Colors.grey.shade300,
+                              width: isSelected ? 2 : 1,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                colorName,
+                                style: TextStyle(
+                                  fontFamily: 'Crimson',
+                                  fontSize: 13,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w700
+                                      : FontWeight.normal,
+                                  color: isSelected
+                                      ? AppColors.primaryBlue
+                                      : Colors.black87,
+                                ),
+                              ),
+                              if (isSelected) ...[
+                                const SizedBox(width: 6),
+                                const Icon(
+                                  Icons.check,
+                                  size: 14,
+                                  color: AppColors.primaryBlue,
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
                 const SizedBox(height: 24),
 
                 // ── Order Specifications ─────────────────────────────────────
@@ -2282,8 +2315,9 @@ class _CreateOrderSheetState extends State<CreateOrderSheet> {
                     onPressed: _isSubmitting ? null : _submitOrder,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primaryBlue,
-                      disabledBackgroundColor:
-                          AppColors.primaryBlue.withAlpha(120),
+                      disabledBackgroundColor: AppColors.primaryBlue.withAlpha(
+                        120,
+                      ),
                       padding: const EdgeInsets.symmetric(vertical: 18),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(18),
@@ -2396,6 +2430,7 @@ class _CreateOrderSheetState extends State<CreateOrderSheet> {
 
     return DropdownButtonFormField<String>(
       value: safeValue,
+      isExpanded: true,
       dropdownColor: const Color(0xFFF5F0E8),
       decoration: InputDecoration(
         labelText: label,
@@ -2422,6 +2457,8 @@ class _CreateOrderSheetState extends State<CreateOrderSheet> {
               child: Text(
                 item,
                 style: const TextStyle(color: AppColors.navyBlue),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
           )
@@ -2451,5 +2488,4 @@ class _CreateOrderSheetState extends State<CreateOrderSheet> {
       ),
     );
   }
-
-}  
+}

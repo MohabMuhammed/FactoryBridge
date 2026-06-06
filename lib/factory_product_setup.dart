@@ -676,6 +676,7 @@ productImageFiles: [], // هنتعامل معاها differently
       initialValue: product.unit.isNotEmpty
           ? product.unit
           : _defaultUnitForCategory(_factoryCategory),
+      isExpanded: true,
       decoration: InputDecoration(
         labelText: 'Unit',
         filled: true,
@@ -686,7 +687,16 @@ productImageFiles: [], // هنتعامل معاها differently
         ),
       ),
       items: _unitOptions
-          .map((u) => DropdownMenuItem(value: u, child: Text(u)))
+          .map(
+            (u) => DropdownMenuItem(
+              value: u,
+              child: Text(
+                u,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          )
           .toList(),
       onChanged: (value) {
         if (value != null) setState(() => product.unit = value);
