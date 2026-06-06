@@ -787,7 +787,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
               Expanded(
                 child: _buildActionButton(
                   icon: Icons.shopping_cart,
-                  label: 'Make order',
+                 label: 'Place an order',
                   color: AppColors.buttonBlue,
                   onPressed: _showMakeOrderDialog,
                 ),
@@ -2066,7 +2066,7 @@ contentPadding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
   return DropdownMenuItem<FactoryProductOption>(
     value: product,
     child: SizedBox(
-      height: 40,
+      height: 48,
       child: Row(
         children: [
           ClipRRect(
