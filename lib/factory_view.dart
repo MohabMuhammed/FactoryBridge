@@ -2045,6 +2045,7 @@ class _CreateOrderSheetState extends State<CreateOrderSheet> {
                           labelText: 'Product Type',
                           filled: true,
                           fillColor: AppColors.accentBeige.withAlpha(80),
+contentPadding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
                           labelStyle: const TextStyle(
                             color: AppColors.primaryBlue,
                           ),
@@ -2061,17 +2062,58 @@ class _CreateOrderSheetState extends State<CreateOrderSheet> {
                           ),
                         ),
                         iconEnabledColor: AppColors.primaryBlue,
-                        items: _factoryProducts.map((product) {
-                          return DropdownMenuItem<FactoryProductOption>(
-                            value: product,
-                            child: Text(
-                              '${product.productName} • ${product.price}/${product.unit}',
-                              style: const TextStyle(color: AppColors.navyBlue),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          );
-                        }).toList(),
+        items: _factoryProducts.map((product) {
+  return DropdownMenuItem<FactoryProductOption>(
+    value: product,
+    child: SizedBox(
+      height: 40,
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: product.imageUrl.isNotEmpty
+                ? Image.network(
+                    product.imageUrl,
+                    width: 36,
+                    height: 36,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => _productImagePlaceholder(),
+                  )
+                : _productImagePlaceholder(),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  product.productName,
+                  style: const TextStyle(
+                    color: AppColors.navyBlue,
+                    fontFamily: 'Crimson',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  '${product.price} / ${product.unit}',
+                  style: const TextStyle(
+                    color: Colors.grey,
+                    fontFamily: 'Crimson',
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}).toList(),
                         onChanged: (product) {
                           if (product == null) return;
                           setState(() {
