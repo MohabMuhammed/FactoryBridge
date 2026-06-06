@@ -162,13 +162,8 @@ final List<Uint8List?> _productImageFiles = [];
   token,
   mediaFiles: _selectedMediaFiles.isNotEmpty ? _selectedMediaFiles : null,
   existingMediaUrls: _existingMediaUrls,
-productImageFiles: _productImageFiles
-    .map((bytes) => bytes != null
-        ? File.fromRawPath(bytes) // مش هيشتغل على web
-        : null)
-    .whereType<File>()
-    .toList(),
-    );
+productImageFiles: [], // هنتعامل معاها differently
+);
 
         // ✅ Update the store with the new URLs returned from the backend
         UserProfileStore.instance.updateMediaUrls(updatedProfile.mediaUrls);
@@ -681,7 +676,6 @@ productImageFiles: _productImageFiles
       initialValue: product.unit.isNotEmpty
           ? product.unit
           : _defaultUnitForCategory(_factoryCategory),
-      isExpanded: true,
       decoration: InputDecoration(
         labelText: 'Unit',
         filled: true,
@@ -692,16 +686,7 @@ productImageFiles: _productImageFiles
         ),
       ),
       items: _unitOptions
-          .map(
-            (u) => DropdownMenuItem(
-              value: u,
-              child: Text(
-                u,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          )
+          .map((u) => DropdownMenuItem(value: u, child: Text(u)))
           .toList(),
       onChanged: (value) {
         if (value != null) setState(() => product.unit = value);
