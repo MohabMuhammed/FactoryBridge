@@ -1,7 +1,8 @@
 import 'dart:async';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'constants/colors.dart';
+import 'active_requests_screen.dart';
+import 'incoming_order_requests_screen.dart';
 import 'factory_dashboard.dart';
 import 'settings_screen.dart';
 import 'chat_list_screen.dart';
@@ -23,6 +24,24 @@ class ProductionJobModel {
   });
 }
 
+class FactoryRequestItem {
+  final String id;
+  final String productName;
+  final int units;
+  final String requestType;
+  final bool isOrder;
+  final DateTime createdAt;
+
+  const FactoryRequestItem({
+    required this.id,
+    required this.productName,
+    required this.units,
+    required this.requestType,
+    required this.isOrder,
+    required this.createdAt,
+  });
+}
+
 class FactoryHomeScreen extends StatefulWidget {
   static const routeName = '/factory-home';
   const FactoryHomeScreen({super.key});
@@ -31,40 +50,138 @@ class FactoryHomeScreen extends StatefulWidget {
 }
 
 class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
-  double _revenue = 0;
   double _rating = 0;
   int _newReviewsCount = 0;
-  int _activeProductions = 0;
-  int _capacityPercent = 0;
-  int _totalCapacityUnits = 0;
-  int _availableUnits = 0;
+  int _incomingSampleRequestsCount = 0;
+  int _incomingOrderRequestsCount = 0;
+  bool _isLoadingIncomingRequests = true;
+  Timer? _incomingCountTimer;
 
   List<FactoryProductOption> _factoryProducts = [];
-
-  final List<ProductionJobModel> _recentJobs = const [
-    ProductionJobModel(
-      orderNumber: '123456',
-      progressPercent: 38,
-      dueDate: '10/5/2026',
-    ),
-    ProductionJobModel(
-      orderNumber: '123457',
-      progressPercent: 72,
-      dueDate: '15/5/2026',
-    ),
-  ];
+  List<FactoryRequestItem> _recentRequests = [];
 
   @override
   void initState() {
     super.initState();
     _refreshProductOptions();
     _loadFactoryRating();
+    _loadIncomingRequestsCount();
+    _incomingCountTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => _loadIncomingRequestsCount(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _incomingCountTimer?.cancel();
+    super.dispose();
   }
 
   void _refreshProductOptions() {
     _factoryProducts = UserProfileStore.instance.current?.factoryProducts ?? [];
     _loadFactoryRating();
     if (mounted) setState(() {});
+  }
+
+  Future<void> _loadIncomingRequestsCount() async {
+    try {
+      final token = UserProfileStore.instance.authToken;
+      final notifications = await NotificationsApi.fetchNotifications(
+        token,
+        limit: 100,
+      );
+      final requests = notifications
+          .where(
+            (n) =>
+                (n.title == 'New Sample Request' &&
+                    n.data?['requestId'] != null) ||
+                (n.title == 'New Order Received!' &&
+                    n.data?['orderId'] != null),
+          )
+          .toList();
+      requests.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+      final recent = requests
+          .map(_toFactoryRequestItem)
+          .whereType<FactoryRequestItem>()
+          .take(2)
+          .toList();
+      final sampleCount = requests
+          .where(
+            (n) =>
+                n.title == 'New Sample Request' && n.data?['requestId'] != null,
+          )
+          .length;
+      final orderCount = requests
+          .where(
+            (n) =>
+                n.title == 'New Order Received!' && n.data?['orderId'] != null,
+          )
+          .length;
+
+      if (mounted) {
+        setState(() {
+          _incomingSampleRequestsCount = sampleCount;
+          _incomingOrderRequestsCount = orderCount;
+          _recentRequests = recent;
+          _isLoadingIncomingRequests = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _isLoadingIncomingRequests = false);
+    }
+  }
+
+  FactoryRequestItem? _toFactoryRequestItem(NotificationModel n) {
+    final productName = n.data?['productName']?.toString();
+    if (productName == null) return null;
+    final quantity = int.tryParse(n.data?['quantity']?.toString() ?? '') ?? 0;
+    final isOrder = n.title == 'New Order Received!';
+    final orderId = n.data?['orderId']?.toString();
+    final sampleRequestId = n.data?['requestId']?.toString();
+    final requestId = isOrder ? orderId : sampleRequestId;
+    if (requestId == null) return null;
+
+    return FactoryRequestItem(
+      id: requestId,
+      productName: productName,
+      units: quantity,
+      requestType: isOrder ? 'Order' : 'Sample',
+      isOrder: isOrder,
+      createdAt: n.createdAt,
+    );
+  }
+
+  Future<void> _openActiveRequests() async {
+    await Navigator.pushNamed(context, IncomingRequestsScreen.routeName);
+    _loadIncomingRequestsCount();
+  }
+
+  Future<void> _openRequest(FactoryRequestItem request) async {
+    if (request.isOrder) {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) =>
+              IncomingOrderRequestsScreen(highlightOrderId: request.id),
+        ),
+      );
+    } else {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) =>
+              IncomingRequestsScreen(highlightRequestId: request.id),
+        ),
+      );
+    }
+    _loadIncomingRequestsCount();
+  }
+
+  Future<void> _openOrderRequests() async {
+    await Navigator.pushNamed(context, IncomingOrderRequestsScreen.routeName);
+    _loadIncomingRequestsCount();
   }
 
   Future<void> _loadFactoryRating() async {
@@ -123,7 +240,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
       body: Stack(
         children: [
           Container(
-            color: Colors.white,
+            color: AppColors.lightBackground,
             child: SafeArea(
               child: Column(
                 children: [
@@ -139,18 +256,13 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             _buildProductSetupBanner(),
-                            _buildTopStatsRow(),
+                            _buildRatingCard(),
                             const SizedBox(height: 14),
-                            _buildStatCard(
-                              title: 'Active production',
-                              value: '$_activeProductions',
-                              icon: Icons.inventory_2_outlined,
-                              iconColor: Colors.brown,
-                            ),
+                            _buildIncomingSampleRequestsCard(),
                             const SizedBox(height: 14),
-                            _buildCapacityCard(),
+                            _buildIncomingOrderRequestsCard(),
                             const SizedBox(height: 14),
-                            _buildRecentJobsCard(),
+                            _buildRecentRequestsCard(),
                           ],
                         ),
                       ),
@@ -176,16 +288,27 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Row(
         children: [
-          const Icon(Icons.factory, size: 26, color: Colors.black87),
-          const SizedBox(width: 6),
-          Text(
-            'FB',
-            style: TextStyle(
-              fontFamily: 'Lobster',
-              fontSize: 22,
-              color: AppColors.primaryBlue,
-              fontWeight: FontWeight.w400,
-            ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'FactoryBridge',
+                style: TextStyle(
+                  fontFamily: 'Lobster',
+                  fontSize: 28,
+                  color: AppColors.navyBlue,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
+              Text(
+                'Bridging Factories to Fashion',
+                style: TextStyle(
+                  fontFamily: 'Lobster',
+                  fontSize: 12,
+                  color: AppColors.navyBlue.withValues(alpha: 0.75),
+                ),
+              ),
+            ],
           ),
           const Spacer(),
           const NotificationBellWidget(color: AppColors.navyBlue, size: 25),
@@ -206,23 +329,27 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
         margin: const EdgeInsets.symmetric(vertical: 14),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: isComplete
-              ? AppColors.lightBackground
-              : const Color(0xFFEEF5FF),
+          color: AppColors.navyBlue,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: isComplete ? Colors.transparent : AppColors.primaryBlue,
+            color: isComplete
+                ? Colors.transparent
+                : AppColors.accentBeige.withValues(alpha: 0.3),
             width: 1.6,
           ),
-          boxShadow: isComplete
-              ? []
-              : [
-                  BoxShadow(
-                    color: AppColors.primaryBlue.withOpacity(0.14),
-                    blurRadius: 20,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
+          boxShadow: [
+            const BoxShadow(
+              color: Color.fromRGBO(0, 0, 0, 0.06),
+              blurRadius: 14,
+              offset: Offset(0, 6),
+            ),
+            if (!isComplete)
+              BoxShadow(
+                color: AppColors.accentBeige.withValues(alpha: 0.08),
+                blurRadius: 20,
+                offset: const Offset(0, 6),
+              ),
+          ],
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -238,9 +365,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
-                      color: isComplete
-                          ? Colors.black87
-                          : AppColors.primaryBlue,
+                      color: AppColors.accentBeige,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -250,9 +375,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
                         : 'Add products, pricing and minimum order details so buyers can find you faster.',
                     style: TextStyle(
                       fontSize: 13,
-                      color: isComplete
-                          ? Colors.black54
-                          : AppColors.primaryBlue.withOpacity(0.9),
+                      color: AppColors.accentBeige.withValues(alpha: 0.9),
                       height: 1.4,
                     ),
                   ),
@@ -263,7 +386,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
             Icon(
               isComplete ? Icons.edit : Icons.add_circle_outline,
               size: 28,
-              color: AppColors.primaryBlue,
+              color: AppColors.accentBeige,
             ),
           ],
         ),
@@ -271,81 +394,146 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
     );
   }
 
-  Widget _buildTopStatsRow() {
-    return Row(
-      children: [
-        Expanded(
-          child: _buildSmallCard(
-            title: 'Revenue',
-            valueWidget: Text(
-              '\$${_fmt(_revenue)}',
-              style: const TextStyle(
-                fontSize: 20,
-                fontFamily: 'Crimson',
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF2E7D32),
-              ),
-            ),
-            trailing: const Icon(
-              Icons.monetization_on,
-              size: 36,
-              color: Color(0xFF2E7D32),
-            ),
+  Widget _buildIncomingRequestCountCard({
+    required String title,
+    required int count,
+    required bool isLoading,
+    required Color iconColor,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: AppColors.primaryBlue.withValues(alpha: 0.12),
           ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _buildSmallCard(
-            title: 'Rating',
-            valueWidget: Text(
-              _rating > 0 ? _rating.toStringAsFixed(1) : 'No rating yet',
-              style: const TextStyle(
-                fontSize: 20,
-                fontFamily: 'Crimson',
-                fontWeight: FontWeight.w700,
-                color: Colors.black87,
-              ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+          boxShadow: const [
+            BoxShadow(
+              color: Color.fromRGBO(0, 0, 0, 0.06),
+              blurRadius: 12,
+              offset: Offset(0, 6),
             ),
-            trailing: SizedBox(
-              width: 48,
-              height: 48,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  const Icon(Icons.star, size: 36, color: Color(0xFFFFC107)),
-                  if (_newReviewsCount > 0)
-                    Positioned(
-                      right: -6,
-                      top: -6,
-                      child: Container(
-                        padding: const EdgeInsets.all(2),
-                        decoration: const BoxDecoration(
-                          color: Colors.red,
-                          shape: BoxShape.circle,
-                        ),
-                        constraints: const BoxConstraints(
-                          minWidth: 18,
-                          minHeight: 18,
-                        ),
-                        child: Text(
-                          '$_newReviewsCount',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    style: const TextStyle(
+                      fontFamily: 'Crimson',
+                      fontWeight: FontWeight.w700,
+                      fontSize: 17,
+                      color: AppColors.navyBlue,
                     ),
-                ],
-              ),
+                  ),
+                ),
+                const Icon(
+                  Icons.arrow_forward_ios,
+                  size: 14,
+                  color: AppColors.accentBeige,
+                ),
+              ],
             ),
-          ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  isLoading ? 'Loading...' : '$count requests',
+                  style: const TextStyle(
+                    fontFamily: 'Crimson',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 24,
+                    color: AppColors.navyBlue,
+                  ),
+                ),
+                Icon(Icons.receipt_long_outlined, size: 42, color: iconColor),
+              ],
+            ),
+          ],
         ),
-      ],
+      ),
+    );
+  }
+
+  Widget _buildIncomingSampleRequestsCard() {
+    return _buildIncomingRequestCountCard(
+      title: 'Incoming sample requests',
+      count: _incomingSampleRequestsCount,
+      isLoading: _isLoadingIncomingRequests,
+      iconColor: AppColors.primaryBlue,
+      onTap: _openActiveRequests,
+    );
+  }
+
+  Widget _buildIncomingOrderRequestsCard() {
+    return _buildIncomingRequestCountCard(
+      title: 'Incoming order requests',
+      count: _incomingOrderRequestsCount,
+      isLoading: _isLoadingIncomingRequests,
+      iconColor: AppColors.navyBlue,
+      onTap: _openOrderRequests,
+    );
+  }
+
+  Widget _buildRatingCard() {
+    return _buildSmallCard(
+      title: 'Rating',
+      valueWidget: Text(
+        _rating > 0 ? _rating.toStringAsFixed(1) : 'No rating yet',
+        style: const TextStyle(
+          fontSize: 20,
+          fontFamily: 'Crimson',
+          fontWeight: FontWeight.w700,
+          color: AppColors.navyBlue,
+        ),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+      trailing: SizedBox(
+        width: 48,
+        height: 48,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            const Icon(Icons.star, size: 36, color: Color(0xFFFFC107)),
+            if (_newReviewsCount > 0)
+              Positioned(
+                right: -6,
+                top: -6,
+                child: Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: const BoxDecoration(
+                    color: Colors.red,
+                    shape: BoxShape.circle,
+                  ),
+                  constraints: const BoxConstraints(
+                    minWidth: 18,
+                    minHeight: 18,
+                  ),
+                  child: Text(
+                    '$_newReviewsCount',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -357,8 +545,18 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.lightBackground,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppColors.primaryBlue.withValues(alpha: 0.12),
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color.fromRGBO(0, 0, 0, 0.06),
+            blurRadius: 12,
+            offset: Offset(0, 6),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -369,7 +567,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
               fontFamily: 'Crimson',
               fontWeight: FontWeight.w700,
               fontSize: 15,
-              color: Colors.black87,
+              color: AppColors.navyBlue,
             ),
           ),
           const SizedBox(height: 12),
@@ -385,256 +583,145 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
     );
   }
 
-  Widget _buildStatCard({
-    required String title,
-    required String value,
-    required IconData icon,
-    Color iconColor = Colors.black87,
-  }) {
+  Widget _buildRecentRequestsCard() {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.lightBackground,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppColors.primaryBlue.withValues(alpha: 0.12),
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color.fromRGBO(0, 0, 0, 0.06),
+            blurRadius: 12,
+            offset: Offset(0, 6),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const Text(
+            'Recent production requests',
+            style: TextStyle(
+              fontFamily: 'Crimson',
+              fontWeight: FontWeight.w700,
+              fontSize: 17,
+              color: AppColors.navyBlue,
+            ),
+          ),
           Text(
-            title,
-            style: const TextStyle(
-              fontFamily: 'Crimson',
-              fontWeight: FontWeight.w700,
-              fontSize: 17,
-              color: Colors.black87,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                value,
-                style: const TextStyle(
-                  fontFamily: 'Crimson',
-                  fontWeight: FontWeight.w700,
-                  fontSize: 36,
-                  color: Colors.black87,
-                ),
-              ),
-              Icon(icon, size: 42, color: iconColor),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCapacityCard() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppColors.lightBackground,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Capacity overview',
-            style: TextStyle(
-              fontFamily: 'Crimson',
-              fontWeight: FontWeight.w700,
-              fontSize: 17,
-              color: Colors.black87,
-            ),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Current capacity',
-                style: TextStyle(
-                  fontFamily: 'Crimson',
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
-                  color: Colors.black87,
-                ),
-              ),
-              Text(
-                '$_capacityPercent%',
-                style: const TextStyle(
-                  fontFamily: 'Crimson',
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
-                  color: Colors.black87,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: LinearProgressIndicator(
-              value: _capacityPercent / 100.0,
-              minHeight: 8,
-              backgroundColor: Colors.white.withValues(alpha: 0.6),
-              valueColor: const AlwaysStoppedAnimation<Color>(Colors.black87),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Capacity',
-                    style: TextStyle(
-                      fontFamily: 'Crimson',
-                      fontSize: 12,
-                      color: Colors.black54,
-                    ),
-                  ),
-                  Text(
-                    '${_fmt(_totalCapacityUnits.toDouble())} Units',
-                    style: const TextStyle(
-                      fontFamily: 'Crimson',
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
-                      color: Colors.black87,
-                    ),
-                  ),
-                ],
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  const Text(
-                    'Available',
-                    style: TextStyle(
-                      fontFamily: 'Crimson',
-                      fontSize: 12,
-                      color: Colors.black54,
-                    ),
-                  ),
-                  Text(
-                    '$_availableUnits Units',
-                    style: const TextStyle(
-                      fontFamily: 'Crimson',
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
-                      color: Color(0xFF2E7D32),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRecentJobsCard() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppColors.lightBackground,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Recent production jobs',
-            style: TextStyle(
-              fontFamily: 'Crimson',
-              fontWeight: FontWeight.w700,
-              fontSize: 17,
-              color: Colors.black87,
-            ),
-          ),
-          const Text(
-            'Current manufacturing orders',
+            'Your latest manufacturing inquiries',
             style: TextStyle(
               fontFamily: 'Crimson',
               fontSize: 12,
-              color: Colors.black54,
+              color: AppColors.navyBlue.withValues(alpha: 0.75),
             ),
           ),
           const SizedBox(height: 14),
-          ..._recentJobs.map(
-            (job) => Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Order #${job.orderNumber}',
-                        style: const TextStyle(
-                          fontFamily: 'Crimson',
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
-                          color: Colors.black87,
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          '${job.progressPercent}% Complete',
-                          style: const TextStyle(
-                            fontFamily: 'Crimson',
-                            fontSize: 11,
-                            color: Colors.black87,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
-                    child: LinearProgressIndicator(
-                      value: job.progressPercent / 100.0,
-                      minHeight: 6,
-                      backgroundColor: Colors.white.withValues(alpha: 0.5),
-                      valueColor: const AlwaysStoppedAnimation<Color>(
-                        Colors.black54,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Due ${job.dueDate}',
-                    style: const TextStyle(
-                      fontFamily: 'Crimson',
-                      fontSize: 12,
-                      color: Colors.black45,
-                    ),
-                  ),
-                ],
+          if (_recentRequests.isEmpty)
+            const Text(
+              'No recent requests yet.',
+              style: TextStyle(
+                fontFamily: 'Crimson',
+                fontSize: 13,
+                color: Colors.black54,
               ),
-            ),
-          ),
+            )
+          else
+            ..._recentRequests.map((req) => _requestItem(req)),
         ],
       ),
     );
+  }
+
+  Widget _requestItem(FactoryRequestItem req) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  req.productName,
+                  style: const TextStyle(
+                    fontFamily: 'Crimson',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                    color: AppColors.navyBlue,
+                  ),
+                ),
+                Text(
+                  '${_fmt(req.units.toDouble())} units',
+                  style: TextStyle(
+                    fontFamily: 'Crimson',
+                    fontSize: 12,
+                    color: AppColors.navyBlue.withValues(alpha: 0.8),
+                  ),
+                ),
+              ],
+            ),
+            TextButton(
+              onPressed: () => _openRequest(req),
+              child: const Text(
+                'View',
+                style: TextStyle(
+                  fontFamily: 'Crimson',
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                  color: AppColors.navyBlue,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.primaryBlue,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                req.requestType,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontFamily: 'Crimson',
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              _formatTimeAgo(req.createdAt),
+              style: const TextStyle(
+                fontFamily: 'Crimson',
+                fontSize: 12,
+                color: Colors.black45,
+              ),
+            ),
+          ],
+        ),
+        const Divider(height: 24, color: Color(0xFFEEEEEE)),
+      ],
+    );
+  }
+
+  String _formatTimeAgo(DateTime dateTime) {
+    final diff = DateTime.now().difference(dateTime);
+    if (diff.inDays > 0) return '${diff.inDays}d ago';
+    if (diff.inHours > 0) return '${diff.inHours}h ago';
+    if (diff.inMinutes > 0) return '${diff.inMinutes}m ago';
+    return 'Just now';
   }
 
   String _fmt(double v) =>

@@ -1,0 +1,922 @@
+import 'package:flutter/material.dart';
+import 'api/notifications_api.dart';
+import 'profile_data_store.dart';
+import 'api/order_api.dart';
+
+class _IncomingOrder {
+  final String? brandName;
+  final String? brandLogo;
+  final String? brandDescription;
+  final String? brandLocation;
+  final String? brandCategory;
+  final String? brandIndustry;
+  final String? brandContact;
+  final String notificationId;
+  final String orderId;
+  final String productName;
+  final int quantity;
+  final String? selectedSize;
+  final String? selectedColor;
+  final String? notes;
+  final DateTime createdAt;
+
+  _IncomingOrder({
+    required this.notificationId,
+    required this.orderId,
+    required this.productName,
+    required this.quantity,
+    this.selectedSize,
+    this.selectedColor,
+    this.notes,
+    this.brandName,
+    this.brandLogo,
+    this.brandDescription,
+    this.brandLocation,
+    this.brandCategory,
+    this.brandIndustry,
+    this.brandContact,
+    required this.createdAt,
+  });
+
+  static _IncomingOrder? fromNotification(NotificationModel n) {
+    final orderId = n.data?['orderId']?.toString();
+    final productName = n.data?['productName'] as String?;
+    if (orderId == null || productName == null) return null;
+    final qty = n.data?['quantity'];
+    return _IncomingOrder(
+      notificationId: n.id,
+      orderId: orderId,
+      productName: productName,
+      brandName: n.data?['brandName'] as String? ?? n.brandName,
+      brandLogo: n.data?['brandLogo'] as String?,
+      brandDescription: n.data?['brandDescription'] as String?,
+      brandLocation: n.data?['brandLocation'] as String?,
+      brandCategory: n.data?['brandCategory'] as String?,
+      brandIndustry: n.data?['brandIndustry'] as String?,
+      brandContact: n.data?['brandContact'] as String?,
+      quantity: qty is int ? qty : int.tryParse(qty?.toString() ?? '') ?? 0,
+      selectedSize: n.data?['selectedSize']?.toString(),
+      selectedColor: n.data?['selectedColor']?.toString(),
+      notes: n.data?['notes'] as String?,
+      createdAt: n.createdAt,
+    );
+  }
+}
+
+class IncomingOrderRequestsScreen extends StatefulWidget {
+  static const routeName = '/incoming-orders';
+  final String? highlightOrderId;
+
+  const IncomingOrderRequestsScreen({super.key, this.highlightOrderId});
+
+  @override
+  State<IncomingOrderRequestsScreen> createState() =>
+      _IncomingOrderRequestsScreenState();
+}
+
+class _IncomingOrderRequestsScreenState
+    extends State<IncomingOrderRequestsScreen> {
+  List<_IncomingOrder> _orders = [];
+  bool _isLoading = true;
+  String? _error;
+  String? _highlightedOrderId;
+
+  static const _navy = Color(0xFF1C2B4A);
+  static const _gold = Color(0xFFC8A97E);
+  static const _goldLight = Color(0xFFF5EDE3);
+  static const _surface = Color(0xFFF5EFE8); // AppColors.lightBackground
+  static const _border = Color(0xFFE8E2DA);
+  static const _textPrimary = Color(0xFF1C2B4A);
+  static const _textSecondary = Color(0xFF7A7A8A);
+
+  @override
+  void initState() {
+    super.initState();
+    _highlightedOrderId = widget.highlightOrderId;
+    if (_highlightedOrderId != null) {
+      Future.delayed(const Duration(seconds: 3), () {
+        if (!mounted) return;
+        setState(() => _highlightedOrderId = null);
+      });
+    }
+    _load();
+  }
+
+  Future<void> _load() async {
+    if (!mounted) return;
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+    try {
+      final token = UserProfileStore.instance.authToken;
+      final notifications = await NotificationsApi.fetchNotifications(
+        token,
+        limit: 100,
+      );
+      final orders = notifications
+          .where(
+            (n) =>
+                n.title == 'New Order Received!' || n.data?['orderId'] != null,
+          )
+          .map(_IncomingOrder.fromNotification)
+          .whereType<_IncomingOrder>()
+          .toList();
+      if (!mounted) return;
+      setState(() {
+        _orders = orders;
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.toString();
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _respond(_IncomingOrder order, String status) async {
+    try {
+      final token = UserProfileStore.instance.authToken ?? '';
+      await OrderApi.updateOrderStatus(order.orderId, status, token);
+      await NotificationsApi.markAsRead(order.notificationId, token);
+      if (!mounted) return;
+      setState(() => _orders.removeWhere((o) => o.orderId == order.orderId));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              Icon(
+                status == 'accepted' ? Icons.check_circle : Icons.cancel,
+                color: Colors.white,
+                size: 18,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  status == 'accepted'
+                      ? 'Order accepted — the brand has been notified.'
+                      : 'Order declined — the brand has been notified.',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.white),
+                ),
+              ),
+            ],
+          ),
+          backgroundColor: status == 'accepted'
+              ? Colors.green[700]
+              : Colors.red[400],
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Error: $e')));
+    }
+  }
+
+  String _formatTimeAgo(DateTime dateTime) {
+    final diff = DateTime.now().difference(dateTime);
+    if (diff.inDays > 0) return '${diff.inDays}d ago';
+    if (diff.inHours > 0) return '${diff.inHours}h ago';
+    if (diff.inMinutes > 0) return '${diff.inMinutes}m ago';
+    return 'Just now';
+  }
+
+  void _showBrandProfile(_IncomingOrder order) {
+    final hasBrand = order.brandName != null && order.brandName!.isNotEmpty;
+    final hasLogo = order.brandLogo != null && order.brandLogo!.isNotEmpty;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (_) => Container(
+        decoration: const BoxDecoration(
+          color: Color(0xFFF5EFE8),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 40,
+              height: 4,
+              margin: const EdgeInsets.only(bottom: 20),
+              decoration: BoxDecoration(
+                color: Colors.grey[300],
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            Container(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: _gold, width: 3),
+              ),
+              child: CircleAvatar(
+                radius: 45,
+                backgroundColor: _gold.withValues(alpha: 0.2),
+                backgroundImage: hasLogo
+                    ? NetworkImage(order.brandLogo!)
+                    : null,
+                child: !hasLogo
+                    ? Text(
+                        hasBrand ? order.brandName![0].toUpperCase() : 'B',
+                        style: const TextStyle(
+                          color: _gold,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 32,
+                          fontFamily: 'Crimson',
+                        ),
+                      )
+                    : null,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              hasBrand ? order.brandName! : 'Unknown Brand',
+              style: const TextStyle(
+                fontFamily: 'Crimson',
+                fontWeight: FontWeight.w700,
+                fontSize: 22,
+                color: _navy,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              decoration: BoxDecoration(
+                color: _goldLight,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: _gold.withValues(alpha: 0.5)),
+              ),
+              child: Text(
+                'Placed a Factory Order',
+                style: const TextStyle(
+                  color: _gold,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            const Divider(),
+            const SizedBox(height: 12),
+            if (order.brandDescription != null &&
+                order.brandDescription!.isNotEmpty)
+              _brandInfoRow(
+                Icons.info_outline,
+                'About',
+                order.brandDescription!,
+              ),
+            if (order.brandLocation != null && order.brandLocation!.isNotEmpty)
+              _brandInfoRow(
+                Icons.location_on_outlined,
+                'Location',
+                order.brandLocation!,
+              ),
+            if (order.brandCategory != null && order.brandCategory!.isNotEmpty)
+              _brandInfoRow(
+                Icons.category_outlined,
+                'Category',
+                order.brandCategory!,
+              ),
+            if (order.brandIndustry != null && order.brandIndustry!.isNotEmpty)
+              _brandInfoRow(
+                Icons.business_outlined,
+                'Industry',
+                order.brandIndustry!,
+              ),
+            if (order.brandContact != null && order.brandContact!.isNotEmpty)
+              _brandInfoRow(
+                Icons.phone_outlined,
+                'Contact',
+                order.brandContact!,
+              ),
+            const SizedBox(height: 16),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _brandInfoRow(IconData icon, String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: _gold),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: _textSecondary,
+                    fontFamily: 'Crimson',
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: _textPrimary,
+                    fontFamily: 'Crimson',
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: SafeArea(
+        top: false,
+        bottom: true,
+        child: Container(
+          decoration: const BoxDecoration(
+            image: DecorationImage(
+              image: AssetImage('assets/SilksBackground.jpg'),
+              fit: BoxFit.cover,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(height: MediaQuery.of(context).padding.top),
+              _buildHeader(),
+              Expanded(
+                child: Container(
+                  margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF5EFE8),
+                    borderRadius: BorderRadius.circular(24),
+                    boxShadow: [
+                      BoxShadow(
+                        color: _navy.withValues(alpha: 0.08),
+                        blurRadius: 20,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: _buildContent(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+      child: Row(
+        children: [
+          GestureDetector(
+            onTap: () => Navigator.pop(context),
+            child: Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.2),
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white.withValues(alpha: 0.4)),
+              ),
+              child: const Icon(
+                Icons.arrow_back_ios_new,
+                size: 16,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          const Expanded(
+            child: Text(
+              'Incoming Orders',
+              style: TextStyle(
+                fontFamily: 'Crimson',
+                fontSize: 26,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+                shadows: [Shadow(color: Colors.black26, blurRadius: 4)],
+              ),
+            ),
+          ),
+          if (!_isLoading && _orders.isNotEmpty)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+              decoration: BoxDecoration(
+                color: _gold,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(color: _gold.withValues(alpha: 0.4), blurRadius: 8),
+                ],
+              ),
+              child: Text(
+                '${_orders.length} pending',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                  letterSpacing: 0.3,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildContent() {
+    if (_isLoading) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            CircularProgressIndicator(color: _gold, strokeWidth: 2.5),
+            const SizedBox(height: 16),
+            Text(
+              'Loading orders...',
+              style: TextStyle(
+                color: _textSecondary,
+                fontFamily: 'Crimson',
+                fontSize: 16,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    if (_error != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.red[50],
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.error_outline,
+                  size: 40,
+                  color: Colors.red[400],
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Failed to load orders',
+                style: TextStyle(
+                  color: _textPrimary,
+                  fontSize: 17,
+                  fontFamily: 'Crimson',
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                _error!,
+                style: TextStyle(color: _textSecondary, fontSize: 12),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 20),
+              ElevatedButton.icon(
+                onPressed: _load,
+                icon: const Icon(Icons.refresh, size: 16),
+                label: const Text('Try Again'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _navy,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    if (_orders.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: _goldLight,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.inbox_outlined, size: 48, color: _gold),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              'No Incoming Orders',
+              style: TextStyle(
+                fontFamily: 'Crimson',
+                color: _textPrimary,
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 40),
+              child: Text(
+                'When a brand places an order, it will appear here for your review.',
+                style: TextStyle(
+                  fontFamily: 'Crimson',
+                  color: _textSecondary,
+                  fontSize: 15,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return RefreshIndicator(
+      onRefresh: _load,
+      color: _gold,
+      child: ListView.builder(
+        padding: const EdgeInsets.all(16),
+        itemCount: _orders.length,
+        itemBuilder: (_, i) => _buildOrderCard(_orders[i]),
+      ),
+    );
+  }
+
+  Widget _buildOrderCard(_IncomingOrder order) {
+    final hasBrand = order.brandName != null && order.brandName!.isNotEmpty;
+    final hasLogo = order.brandLogo != null && order.brandLogo!.isNotEmpty;
+
+    final isHighlighted =
+        _highlightedOrderId != null && _highlightedOrderId == order.orderId;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 300),
+      margin: const EdgeInsets.only(bottom: 16),
+      decoration: BoxDecoration(
+        color: isHighlighted ? const Color(0xFFFFF6E5) : _surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isHighlighted ? const Color(0xFFE5C07B) : _border,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: _navy.withValues(alpha: 0.06),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: _navy,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(20),
+              ),
+            ),
+            child: Row(
+              children: [
+                GestureDetector(
+                  onTap: () => _showBrandProfile(order),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: _gold, width: 2),
+                    ),
+                    child: CircleAvatar(
+                      radius: 22,
+                      backgroundColor: _gold.withValues(alpha: 0.2),
+                      backgroundImage: hasLogo
+                          ? NetworkImage(order.brandLogo!)
+                          : null,
+                      child: !hasLogo
+                          ? Text(
+                              hasBrand
+                                  ? order.brandName![0].toUpperCase()
+                                  : 'B',
+                              style: const TextStyle(
+                                color: _gold,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 18,
+                                fontFamily: 'Crimson',
+                              ),
+                            )
+                          : null,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        hasBrand ? order.brandName! : 'Unknown Brand',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontFamily: 'Crimson',
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                        ),
+                      ),
+                      Text(
+                        'Wants to place an order with your factory',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.6),
+                          fontSize: 11,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  margin: const EdgeInsets.only(right: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _gold.withValues(alpha: 0.25),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: _gold),
+                  ),
+                  child: Text(
+                    'Order',
+                    style: TextStyle(
+                      color: _gold,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.2),
+                    ),
+                  ),
+                  child: Text(
+                    _formatTimeAgo(order.createdAt),
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.85),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: _goldLight,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(
+                        Icons.shopping_cart_outlined,
+                        color: _gold,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: RichText(
+                        text: TextSpan(
+                          children: [
+                            TextSpan(
+                              text: 'Item: ',
+                              style: TextStyle(
+                                fontFamily: 'Crimson',
+                                fontWeight: FontWeight.w500,
+                                fontSize: 20,
+                                color: _textSecondary,
+                              ),
+                            ),
+                            TextSpan(
+                              text: order.productName,
+                              style: const TextStyle(
+                                fontFamily: 'Crimson',
+                                fontWeight: FontWeight.w700,
+                                fontSize: 20,
+                                color: _textPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                const Divider(color: _border, height: 1),
+                const SizedBox(height: 14),
+                _detailChip(
+                  Icons.numbers_outlined,
+                  'Quantity',
+                  '${order.quantity} units',
+                ),
+                if (order.selectedSize != null &&
+                    order.selectedSize!.isNotEmpty)
+                  _detailChip(
+                    Icons.straighten_outlined,
+                    'Size',
+                    order.selectedSize!,
+                  ),
+                if (order.selectedColor != null &&
+                    order.selectedColor!.isNotEmpty)
+                  _detailChip(
+                    Icons.palette_outlined,
+                    'Color',
+                    order.selectedColor!,
+                  ),
+                if (order.notes != null && order.notes!.isNotEmpty)
+                  _detailChip(Icons.notes_outlined, 'Notes', order.notes!),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _showConfirmDialog(order, 'rejected'),
+                        icon: Icon(
+                          Icons.close,
+                          size: 16,
+                          color: Colors.red[600],
+                        ),
+                        label: Text(
+                          'Decline',
+                          style: TextStyle(
+                            fontFamily: 'Crimson',
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15,
+                            color: Colors.red[600],
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          side: BorderSide(color: Colors.red[300]!),
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 2,
+                      child: ElevatedButton.icon(
+                        onPressed: () => _showConfirmDialog(order, 'accepted'),
+                        icon: const Icon(Icons.check, size: 16),
+                        label: const Text(
+                          'Accept Order',
+                          style: TextStyle(
+                            fontFamily: 'Crimson',
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _navy,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          elevation: 0,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _detailChip(IconData icon, String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        children: [
+          Icon(icon, size: 15, color: _textSecondary),
+          const SizedBox(width: 8),
+          Text(
+            '$label: ',
+            style: const TextStyle(
+              color: _textSecondary,
+              fontSize: 13,
+              fontFamily: 'Crimson',
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: const TextStyle(
+                color: _textPrimary,
+                fontSize: 13,
+                fontFamily: 'Crimson',
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showConfirmDialog(_IncomingOrder order, String status) async {
+    final isAccept = status == 'accepted';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          isAccept ? 'Accept Order?' : 'Decline Order?',
+          style: const TextStyle(
+            fontFamily: 'Crimson',
+            fontWeight: FontWeight.w700,
+            fontSize: 20,
+          ),
+        ),
+        content: Text(
+          isAccept
+              ? 'You\'re confirming this order from ${order.brandName ?? "this brand"} for "${order.productName}". They will be notified once confirmed.'
+              : 'You\'re declining this order from ${order.brandName ?? "this brand"} for "${order.productName}". They will be notified of your decision.',
+          style: TextStyle(
+            color: _textSecondary,
+            fontFamily: 'Crimson',
+            fontSize: 15,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('Cancel', style: TextStyle(color: _textSecondary)),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: isAccept ? _navy : Colors.red[600],
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            child: Text(isAccept ? 'Confirm & Accept' : 'Decline'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) _respond(order, status);
+  }
+}

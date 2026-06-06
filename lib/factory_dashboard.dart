@@ -1,11 +1,7 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'constants/colors.dart';
 import 'factory_home.dart';
-import 'active_requests_screen.dart';
-import 'api/notifications_api.dart';
 import 'notification_bell.dart';
-import 'profile_data_store.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // MODELS
@@ -24,6 +20,17 @@ class RecentRequestModel {
   });
 }
 
+class DashboardJobModel {
+  final String orderNumber;
+  final int progressPercent;
+  final String dueDate;
+  const DashboardJobModel({
+    required this.orderNumber,
+    required this.progressPercent,
+    required this.dueDate,
+  });
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // FACTORY DASHBOARD SCREEN
 // ─────────────────────────────────────────────────────────────────────────────
@@ -37,76 +44,26 @@ class FactoryDashboardScreen extends StatefulWidget {
 }
 
 class _FactoryDashboardScreenState extends State<FactoryDashboardScreen> {
-  int _activeRequestsCount = 0;
-  bool _isLoadingCount = true;
-
   // TODO: replace remaining stats with API — GET /factory/dashboard
   static const int _pendingQuotes = 2;
   static const int _activeOrders = 1;
-  static const double _totalSpending = 12600;
 
-  static const List<RecentRequestModel> _recentRequests = [
-    RecentRequestModel(
-      productName: 'Cotton T-shirts',
-      units: 5000,
-      status: 'QUOTED',
-      deadline: '30/6/2026',
+  static const List<DashboardJobModel> _recentJobs = [
+    DashboardJobModel(
+      orderNumber: '123456',
+      progressPercent: 38,
+      dueDate: '10/5/2026',
     ),
-    RecentRequestModel(
-      productName: 'Packing Boxes',
-      units: 1000,
-      status: 'In-Prod',
-      deadline: '30/6/2026',
+    DashboardJobModel(
+      orderNumber: '123457',
+      progressPercent: 72,
+      dueDate: '15/5/2026',
     ),
   ];
-
-  Timer? _countTimer;
 
   @override
   void initState() {
     super.initState();
-    _loadActiveRequestsCount();
-    _countTimer = Timer.periodic(
-      const Duration(seconds: 30),
-      (_) => _loadActiveRequestsCount(),
-    );
-  }
-
-  @override
-  void dispose() {
-    _countTimer?.cancel();
-    super.dispose();
-  }
-
-  Future<void> _loadActiveRequestsCount() async {
-    try {
-      final token = UserProfileStore.instance.authToken;
-      final notifications = await NotificationsApi.fetchNotifications(
-        token,
-        limit: 100,
-      );
-      final count = notifications
-          .where(
-            (n) =>
-                n.title == 'New Sample Request' &&
-                !n.isRead &&
-                n.data?['requestId'] != null,
-          )
-          .length;
-      if (mounted) {
-        setState(() {
-          _activeRequestsCount = count;
-          _isLoadingCount = false;
-        });
-      }
-    } catch (_) {
-      if (mounted) setState(() => _isLoadingCount = false);
-    }
-  }
-
-  Future<void> _openActiveRequests() async {
-    await Navigator.pushNamed(context, IncomingRequestsScreen.routeName);
-    _loadActiveRequestsCount();
   }
 
   @override
@@ -117,15 +74,15 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen> {
       body: Stack(
         children: [
           Container(
-            color: Colors.white,
+            color: AppColors.lightBackground,
             child: SafeArea(
               child: Column(
                 children: [
                   _buildAppBar(),
-                  const Divider(height: 1, color: Color(0xFFEEEEEE)),
+                  const Divider(height: 1, color: AppColors.borderGray),
                   Expanded(
                     child: RefreshIndicator(
-                      onRefresh: _loadActiveRequestsCount,
+                      onRefresh: () async {},
                       child: SingleChildScrollView(
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.fromLTRB(16, 16, 16, 140),
@@ -138,7 +95,7 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen> {
                                 fontFamily: 'Crimson',
                                 fontWeight: FontWeight.w700,
                                 fontSize: 28,
-                                color: Colors.black87,
+                                color: AppColors.navyBlue,
                               ),
                             ),
                             const Text(
@@ -150,16 +107,6 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen> {
                               ),
                             ),
                             const SizedBox(height: 20),
-                            _tappableStatCard(
-                              title: 'Incoming requests',
-                              value: _isLoadingCount
-                                  ? '...'
-                                  : '$_activeRequestsCount',
-                              icon: Icons.receipt_long_outlined,
-                              iconColor: Colors.brown,
-                              onTap: _openActiveRequests,
-                            ),
-                            const SizedBox(height: 14),
                             _statCard(
                               title: 'Pending quotes',
                               value: '$_pendingQuotes',
@@ -174,15 +121,7 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen> {
                               iconColor: Colors.purple,
                             ),
                             const SizedBox(height: 14),
-                            _statCard(
-                              title: 'Total spending',
-                              value: '\$${_fmt(_totalSpending)}',
-                              icon: Icons.bar_chart,
-                              iconColor: const Color(0xFF2E7D32),
-                              valueFontSize: 28,
-                            ),
-                            const SizedBox(height: 14),
-                            _recentRequestsCard(),
+                            _recentJobsCard(),
                           ],
                         ),
                       ),
@@ -208,83 +147,31 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Row(
         children: [
-          const Icon(Icons.factory, size: 26, color: Colors.black87),
-          const SizedBox(width: 6),
-          Text(
-            'FB',
-            style: TextStyle(
-              fontFamily: 'Lobster',
-              fontSize: 22,
-              color: AppColors.primaryBlue,
-              fontWeight: FontWeight.w400,
-            ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'FactoryBridge',
+                style: TextStyle(
+                  fontFamily: 'Lobster',
+                  fontSize: 28,
+                  color: AppColors.navyBlue,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
+              Text(
+                'Bridging Factories to Fashion',
+                style: TextStyle(
+                  fontFamily: 'Lobster',
+                  fontSize: 12,
+                  color: AppColors.navyBlue.withValues(alpha: 0.75),
+                ),
+              ),
+            ],
           ),
           const Spacer(),
-          const NotificationBellWidget(),
+          const NotificationBellWidget(color: AppColors.navyBlue, size: 25),
         ],
-      ),
-    );
-  }
-
-  // Tappable variant for Active Requests — shows chevron and navigates
-  Widget _tappableStatCard({
-    required String title,
-    required String value,
-    required IconData icon,
-    Color iconColor = Colors.black87,
-    double valueFontSize = 36,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFEEEEEE)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontFamily: 'Crimson',
-                    fontWeight: FontWeight.w700,
-                    fontSize: 17,
-                    color: Colors.black87,
-                  ),
-                ),
-                const Spacer(),
-                const Icon(
-                  Icons.arrow_forward_ios,
-                  size: 14,
-                  color: Colors.black38,
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  value,
-                  style: TextStyle(
-                    fontFamily: 'Crimson',
-                    fontWeight: FontWeight.w700,
-                    fontSize: valueFontSize,
-                    color: Colors.black87,
-                  ),
-                ),
-                Icon(icon, size: 42, color: iconColor),
-              ],
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -293,7 +180,7 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen> {
     required String title,
     required String value,
     required IconData icon,
-    Color iconColor = Colors.black87,
+    Color iconColor = AppColors.accentBeige,
     double valueFontSize = 36,
   }) {
     return Container(
@@ -302,7 +189,16 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFEEEEEE)),
+        border: Border.all(
+          color: AppColors.primaryBlue.withValues(alpha: 0.12),
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color.fromRGBO(0, 0, 0, 0.06),
+            blurRadius: 12,
+            offset: Offset(0, 6),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -313,7 +209,7 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen> {
               fontFamily: 'Crimson',
               fontWeight: FontWeight.w700,
               fontSize: 17,
-              color: Colors.black87,
+              color: AppColors.navyBlue,
             ),
           ),
           const SizedBox(height: 16),
@@ -326,7 +222,7 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen> {
                   fontFamily: 'Crimson',
                   fontWeight: FontWeight.w700,
                   fontSize: valueFontSize,
-                  color: Colors.black87,
+                  color: AppColors.navyBlue,
                 ),
               ),
               Icon(icon, size: 42, color: iconColor),
@@ -337,121 +233,107 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen> {
     );
   }
 
-  static Widget _recentRequestsCard() {
+  static Widget _recentJobsCard() {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFEEEEEE)),
+        border: Border.all(
+          color: AppColors.primaryBlue.withValues(alpha: 0.12),
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color.fromRGBO(0, 0, 0, 0.06),
+            blurRadius: 12,
+            offset: Offset(0, 6),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Recent production requests',
+            'Recent production jobs',
             style: TextStyle(
               fontFamily: 'Crimson',
               fontWeight: FontWeight.w700,
               fontSize: 17,
-              color: Colors.black87,
+              color: AppColors.navyBlue,
             ),
           ),
-          const Text(
-            'Your latest manufacturing inquiries',
+          Text(
+            'Current manufacturing orders',
             style: TextStyle(
               fontFamily: 'Crimson',
               fontSize: 12,
-              color: Colors.black45,
+              color: AppColors.navyBlue.withValues(alpha: 0.75),
             ),
           ),
           const SizedBox(height: 14),
-          ..._recentRequests.map((req) => _requestItem(req)),
+          ..._recentJobs.map((job) => _jobItem(job)),
         ],
       ),
     );
   }
 
-  static Widget _requestItem(RecentRequestModel req) {
-    final isQuoted = req.status == 'QUOTED';
+  static Widget _jobItem(DashboardJobModel job) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  req.productName,
-                  style: const TextStyle(
-                    fontFamily: 'Crimson',
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
-                    color: Colors.black87,
-                  ),
-                ),
-                Text(
-                  '${_fmt(req.units.toDouble())} units',
-                  style: const TextStyle(
-                    fontFamily: 'Crimson',
-                    fontSize: 12,
-                    color: Colors.black54,
-                  ),
-                ),
-              ],
+            Text(
+              'Order #${job.orderNumber}',
+              style: const TextStyle(
+                fontFamily: 'Crimson',
+                fontWeight: FontWeight.w700,
+                fontSize: 14,
+                color: AppColors.navyBlue,
+              ),
             ),
-            TextButton(
-              onPressed: () {},
-              child: const Text(
-                'View',
-                style: TextStyle(
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.primaryBlue,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                '${job.progressPercent}% Complete',
+                style: const TextStyle(
                   fontFamily: 'Crimson',
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
-                  color: Colors.black87,
+                  fontSize: 11,
+                  color: Colors.white,
                 ),
               ),
             ),
           ],
         ),
+        const SizedBox(height: 6),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: LinearProgressIndicator(
+            value: job.progressPercent / 100.0,
+            minHeight: 6,
+            backgroundColor: AppColors.primaryBlue.withValues(alpha: 0.15),
+            valueColor: const AlwaysStoppedAnimation<Color>(
+              AppColors.primaryBlue,
+            ),
+          ),
+        ),
         const SizedBox(height: 4),
-        Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: isQuoted ? Colors.black : const Color(0xFFDDDDDD),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                req.status,
-                style: TextStyle(
-                  color: isQuoted ? Colors.white : Colors.black87,
-                  fontSize: 11,
-                  fontFamily: 'Crimson',
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              'Deadline ${req.deadline}',
-              style: const TextStyle(
-                fontFamily: 'Crimson',
-                fontSize: 12,
-                color: Colors.black45,
-              ),
-            ),
-          ],
+        Text(
+          'Due ${job.dueDate}',
+          style: TextStyle(
+            fontFamily: 'Crimson',
+            fontSize: 12,
+            color: AppColors.navyBlue.withValues(alpha: 0.75),
+          ),
         ),
         const Divider(height: 24, color: Color(0xFFEEEEEE)),
       ],
     );
   }
-
-  static String _fmt(double v) =>
-      v >= 1000 ? '${(v / 1000).toStringAsFixed(0)},000' : v.toStringAsFixed(0);
 }

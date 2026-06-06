@@ -18,6 +18,7 @@ import 'models/factory_listing_model.dart';
 import 'privacy_security_screen.dart';
 import 'notifications_screen.dart';
 import 'active_requests_screen.dart';
+import 'incoming_order_requests_screen.dart';
 import 'favorites_screen.dart';
 import 'chat_list_screen.dart';
 import 'chat_conversation_screen.dart';
@@ -77,10 +78,10 @@ class MyApp extends StatelessWidget {
                   as FactoryListingModel?;
           return FactoryViewScreen(
             factory: args!,
-            // 💡 نقوم بتمرير المنتجات من الـ args مباشرة هنا:
+            // Pass the products from args directly here:
             factoryProducts:
-                const [], // ⚠️ ملاحظة: إذا كان اسم المتغير في الـ Model هو products وليس factoryProducts،
-            // قومي بتغيير args.factoryProducts إلى args.products
+                const [], // If the variable name in the Model is products and not factoryProducts,
+            // change args.factoryProducts to args.products
           );
         },
         ForgotPasswordScreen.routeName: (_) => const ForgotPasswordScreen(),
@@ -88,6 +89,8 @@ class MyApp extends StatelessWidget {
         PrivacySecurityScreen.routeName: (_) => const PrivacySecurityScreen(),
         NotificationsScreen.routeName: (_) => const NotificationsScreen(),
         IncomingRequestsScreen.routeName: (_) => const IncomingRequestsScreen(),
+        IncomingOrderRequestsScreen.routeName: (_) =>
+            const IncomingOrderRequestsScreen(),
       },
     );
   }

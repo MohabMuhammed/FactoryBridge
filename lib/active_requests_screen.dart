@@ -84,7 +84,9 @@ class _IncomingRequest {
 
 class IncomingRequestsScreen extends StatefulWidget {
   static const routeName = '/incoming-requests';
-  const IncomingRequestsScreen({super.key});
+  final String? highlightRequestId;
+
+  const IncomingRequestsScreen({super.key, this.highlightRequestId});
 
   @override
   State<IncomingRequestsScreen> createState() => _IncomingRequestsScreenState();
@@ -94,6 +96,7 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
   List<_IncomingRequest> _requests = [];
   bool _isLoading = true;
   String? _error;
+  String? _highlightedRequestId;
 
   static const _navy = Color(0xFF1C2B4A);
   static const _gold = Color(0xFFC8A97E);
@@ -106,6 +109,13 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
   @override
   void initState() {
     super.initState();
+    _highlightedRequestId = widget.highlightRequestId;
+    if (_highlightedRequestId != null) {
+      Future.delayed(const Duration(seconds: 3), () {
+        if (!mounted) return;
+        setState(() => _highlightedRequestId = null);
+      });
+    }
     _load();
   }
 
@@ -368,6 +378,8 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
+        top: false,
+        bottom: true,
         child: Container(
           decoration: const BoxDecoration(
             image: DecorationImage(
@@ -378,6 +390,7 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              SizedBox(height: MediaQuery.of(context).padding.top),
               _buildHeader(),
               Expanded(
                 child: Container(
@@ -591,12 +604,17 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
     final hasBrand = req.brandName != null && req.brandName!.isNotEmpty;
     final hasLogo = req.brandLogo != null && req.brandLogo!.isNotEmpty;
 
-    return Container(
+    final isHighlighted =
+        _highlightedRequestId != null && _highlightedRequestId == req.requestId;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 300),
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: _surface,
+        color: isHighlighted ? const Color(0xFFFFF6E5) : _surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _border),
+        border: Border.all(
+          color: isHighlighted ? const Color(0xFFE5C07B) : _border,
+        ),
         boxShadow: [
           BoxShadow(
             color: _navy.withValues(alpha: 0.06),
