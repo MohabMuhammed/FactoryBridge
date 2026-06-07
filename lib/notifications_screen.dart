@@ -145,11 +145,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   String _formatTimeAgo(DateTime dateTime) {
     final diff = DateTime.now().difference(dateTime);
 
-    if (diff.inDays > 0) return '${diff.inDays}d ago';
+    if (diff.inDays > 0) {
+      return '${diff.inDays}d ago';
+    }
 
-    if (diff.inHours > 0) return '${diff.inHours}h ago';
+    if (diff.inHours > 0) {
+      return '${diff.inHours}h ago';
+    }
 
-    if (diff.inMinutes > 0) return '${diff.inMinutes}m ago';
+    if (diff.inMinutes > 0) {
+      return '${diff.inMinutes}m ago';
+    }
 
     return 'Just now';
   }
@@ -165,7 +171,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }) {
     final factoryId = notification.data?['factoryId']?.toString();
 
-    if (factoryId == null) return;
+    if (factoryId == null) {
+      return;
+    }
 
     showModalBottomSheet(
       context: context,
@@ -287,22 +295,24 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Widget _buildContent() {
-    if (_isLoading) return const Center(child: CircularProgressIndicator());
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
 
-    if (_error != null)
+    if (_error != null) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
 
           children: [
-            const Icon(Icons.error_outline, size: 48, color: Colors.grey),
+            Icon(Icons.error_outline, size: 48, color: AppColors.secondaryText),
 
             const SizedBox(height: 16),
 
             Text(
               'Failed to load notifications',
 
-              style: TextStyle(color: Colors.grey[600]),
+              style: TextStyle(color: AppColors.secondaryText),
             ),
 
             const SizedBox(height: 16),
@@ -315,25 +325,31 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           ],
         ),
       );
+    }
 
-    if (_notifications.isEmpty)
+    if (_notifications.isEmpty) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
 
           children: [
-            Icon(Icons.notifications_none, size: 64, color: Colors.grey[400]),
+            Icon(
+              Icons.notifications_none,
+              size: 64,
+              color: AppColors.borderGray,
+            ),
 
             const SizedBox(height: 16),
 
             Text(
               'No notifications yet',
 
-              style: TextStyle(color: Colors.grey[600], fontSize: 18),
+              style: TextStyle(color: AppColors.secondaryText, fontSize: 18),
             ),
           ],
         ),
       );
+    }
 
     return RefreshIndicator(
       onRefresh: _refreshNotifications,
@@ -967,14 +983,17 @@ class _FactoryInfoSheetState extends State<_FactoryInfoSheet> {
         token,
       );
 
-      if (mounted)
+      if (mounted) {
         setState(() {
           _details = details;
 
           _isLoading = false;
         });
+      }
     } catch (_) {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
