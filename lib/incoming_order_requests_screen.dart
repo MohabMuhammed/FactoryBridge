@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'constants/colors.dart';
 import 'api/notifications_api.dart';
 import 'profile_data_store.dart';
 import 'api/order_api.dart';
@@ -43,11 +44,15 @@ class _IncomingOrder {
     final productName = n.data?['productName'] as String?;
     if (orderId == null || productName == null) return null;
     final qty = n.data?['quantity'];
-    return _IncomingOrder(
+    final ord = _IncomingOrder(
       notificationId: n.id,
       orderId: orderId,
       productName: productName,
-      brandName: n.data?['brandName'] as String? ?? n.brandName,
+      brandName:
+          n.data?['brandName'] as String? ??
+          n.data?['factoryName'] as String? ??
+          n.data?['businessName'] as String? ??
+          n.brandName,
       brandLogo: n.data?['brandLogo'] as String?,
       brandDescription: n.data?['brandDescription'] as String?,
       brandLocation: n.data?['brandLocation'] as String?,
@@ -60,6 +65,7 @@ class _IncomingOrder {
       notes: n.data?['notes'] as String?,
       createdAt: n.createdAt,
     );
+    return ord;
   }
 }
 
@@ -117,7 +123,9 @@ class _IncomingOrderRequestsScreenState
       final orders = notifications
           .where(
             (n) =>
-                n.title == 'New Order Received!' || n.data?['orderId'] != null,
+                !n.isRead &&
+                (n.title == 'New Order Received!' ||
+                    n.data?['orderId'] != null),
           )
           .map(_IncomingOrder.fromNotification)
           .whereType<_IncomingOrder>()
@@ -355,12 +363,7 @@ class _IncomingOrderRequestsScreenState
         top: false,
         bottom: true,
         child: Container(
-          decoration: const BoxDecoration(
-            image: DecorationImage(
-              image: AssetImage('assets/SilksBackground.jpg'),
-              fit: BoxFit.cover,
-            ),
-          ),
+          color: AppColors.lightBackground,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -397,31 +400,21 @@ class _IncomingOrderRequestsScreenState
         children: [
           GestureDetector(
             onTap: () => Navigator.pop(context),
-            child: Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white.withValues(alpha: 0.4)),
-              ),
-              child: const Icon(
-                Icons.arrow_back_ios_new,
-                size: 16,
-                color: Colors.white,
-              ),
+            child: Icon(
+              Icons.arrow_back_ios_new,
+              size: 20,
+              color: AppColors.navyBlue,
             ),
           ),
           const SizedBox(width: 14),
-          const Expanded(
-            child: Text(
+          Expanded(
+            child: const Text(
               'Incoming Orders',
               style: TextStyle(
                 fontFamily: 'Crimson',
                 fontSize: 26,
                 fontWeight: FontWeight.bold,
-                color: Colors.white,
-                shadows: [Shadow(color: Colors.black26, blurRadius: 4)],
+                color: AppColors.navyBlue,
               ),
             ),
           ),
@@ -612,10 +605,7 @@ class _IncomingOrderRequestsScreenState
                 GestureDetector(
                   onTap: () => _showBrandProfile(order),
                   child: Container(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: _gold, width: 2),
-                    ),
+                    decoration: BoxDecoration(),
                     child: CircleAvatar(
                       radius: 22,
                       backgroundColor: _gold.withValues(alpha: 0.2),
@@ -814,9 +804,9 @@ class _IncomingOrderRequestsScreenState
                       child: ElevatedButton.icon(
                         onPressed: () => _showConfirmDialog(order, 'accepted'),
                         icon: const Icon(Icons.check, size: 16),
-                        label: const Text(
+                        label: Text(
                           'Accept Order',
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontFamily: 'Crimson',
                             fontWeight: FontWeight.w700,
                             fontSize: 15,

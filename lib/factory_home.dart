@@ -112,10 +112,11 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
       final requests = notifications
           .where(
             (n) =>
-                (n.title == 'New Sample Request' &&
-                    n.data?['requestId'] != null) ||
-                (n.title == 'New Order Received!' &&
-                    n.data?['orderId'] != null),
+                !n.isRead &&
+                ((n.title == 'New Sample Request' &&
+                        n.data?['requestId'] != null) ||
+                    (n.title == 'New Order Received!' &&
+                        n.data?['orderId'] != null)),
           )
           .toList();
       requests.sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -128,13 +129,17 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
       final sampleCount = requests
           .where(
             (n) =>
-                n.title == 'New Sample Request' && n.data?['requestId'] != null,
+                !n.isRead &&
+                n.title == 'New Sample Request' &&
+                n.data?['requestId'] != null,
           )
           .length;
       final orderCount = requests
           .where(
             (n) =>
-                n.title == 'New Order Received!' && n.data?['orderId'] != null,
+                !n.isRead &&
+                n.title == 'New Order Received!' &&
+                n.data?['orderId'] != null,
           )
           .length;
 
@@ -421,6 +426,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
     required int count,
     required bool isLoading,
     required Color iconColor,
+    required IconData iconData,
     required VoidCallback onTap,
   }) {
     return GestureDetector(
@@ -478,7 +484,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
                     color: AppColors.navyBlue,
                   ),
                 ),
-                Icon(Icons.receipt_long_outlined, size: 42, color: iconColor),
+                Icon(iconData, size: 42, color: iconColor),
               ],
             ),
           ],
@@ -493,6 +499,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
       count: _incomingSampleRequestsCount,
       isLoading: _isLoadingIncomingRequests,
       iconColor: AppColors.primaryBlue,
+      iconData: Icons.science_outlined,
       onTap: _openActiveRequests,
     );
   }
@@ -503,6 +510,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
       count: _incomingOrderRequestsCount,
       isLoading: _isLoadingIncomingRequests,
       iconColor: AppColors.navyBlue,
+      iconData: Icons.receipt_long_outlined,
       onTap: _openOrderRequests,
     );
   }

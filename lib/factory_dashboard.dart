@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 import 'constants/colors.dart';
 import 'factory_home.dart';
 import 'notification_bell.dart';
+import 'factory_active_orders_screen.dart';
+import 'done_orders.dart';
 
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'api/api_config.dart';
+import 'api/notifications_api.dart';
+import 'api/production_order_api.dart';
 import 'profile_data_store.dart';
-
-
 
 // ─────────────────────────────────────────────────────────────────────────────
 // MODELS
@@ -17,13 +19,16 @@ import 'profile_data_store.dart';
 class RecentRequestModel {
   final String productName;
   final int units;
-  final String status; // 'QUOTED' | 'In-Prod'
-  final String deadline;
+  final String status;
+  final DateTime createdAt;
+  final String dateLabel;
+
   const RecentRequestModel({
     required this.productName,
     required this.units,
     required this.status,
-    required this.deadline,
+    required this.createdAt,
+    required this.dateLabel,
   });
 }
 
@@ -51,56 +56,111 @@ class FactoryDashboardScreen extends StatefulWidget {
 }
 
 class _FactoryDashboardScreenState extends State<FactoryDashboardScreen> {
-  // TODO: replace remaining stats with API — GET /factory/dashboard
- int _pendingQuotes = 2;
-int _activeOrders = 1;
-List<Map<String, dynamic>> _offers = [];
-bool _offersLoading = false;
-
-  static const List<DashboardJobModel> _recentJobs = [
-    DashboardJobModel(
-      orderNumber: '123456',
-      progressPercent: 38,
-      dueDate: '10/5/2026',
-    ),
-    DashboardJobModel(
-      orderNumber: '123457',
-      progressPercent: 72,
-      dueDate: '15/5/2026',
-    ),
-  ];
+  int _activeOrders = 0;
+  int _completedOrders = 0;
+  List<RecentRequestModel> _recentJobs = [];
+  List<Map<String, dynamic>> _offers = [];
+  bool _offersLoading = false;
+  bool _ordersLoading = false;
 
   @override
-void initState() {
-  super.initState();
-  _loadOffers();
-}
-Future<void> _loadOffers() async {
-  setState(() => _offersLoading = true);
-  try {
-    final token = UserProfileStore.instance.authToken;
-    final url = apiUri('factory/offers');
-    final res = await http.get(url, headers: {
-      'Authorization': 'Bearer $token',
-    });
-    if (res.statusCode == 200) {
-      final body = jsonDecode(res.body);
-      setState(() {
-        _offers = List<Map<String, dynamic>>.from(body['data'] ?? []);
-      });
-    }
-  } catch (_) {}
-  setState(() => _offersLoading = false);
-}
-
-Future<void> _deleteOffer(String offerId) async {
-  try {
-    final token = UserProfileStore.instance.authToken;
-    final url = apiUri('factory/offers/$offerId');
-    await http.delete(url, headers: {'Authorization': 'Bearer $token'});
+  void initState() {
+    super.initState();
     _loadOffers();
-  } catch (_) {}
-}
+    _loadOrders();
+  }
+
+  Future<void> _loadOrders() async {
+    setState(() => _ordersLoading = true);
+    try {
+      final token = UserProfileStore.instance.authToken ?? '';
+      final accepted = await ProductionOrderApi.getAcceptedOrders(token);
+      final completed = await ProductionOrderApi.getCompletedOrders(token);
+      final recent = await _fetchRecentRequests(token);
+      setState(() {
+        _activeOrders = accepted.length;
+        _completedOrders = completed.length;
+        _recentJobs = recent;
+      });
+    } catch (e) {
+      debugPrint('Failed to load active orders data: $e');
+    }
+    setState(() => _ordersLoading = false);
+  }
+
+  Future<void> _loadOffers() async {
+    setState(() => _offersLoading = true);
+    try {
+      final token = UserProfileStore.instance.authToken;
+      final url = apiUri('factory/offers');
+      final res = await http.get(
+        url,
+        headers: {'Authorization': 'Bearer $token'},
+      );
+      if (res.statusCode == 200) {
+        final body = jsonDecode(res.body);
+        setState(() {
+          _offers = List<Map<String, dynamic>>.from(body['data'] ?? []);
+        });
+      }
+    } catch (_) {}
+    setState(() => _offersLoading = false);
+  }
+
+  Future<List<RecentRequestModel>> _fetchRecentRequests(String? token) async {
+    final notifications = await NotificationsApi.fetchNotifications(
+      token,
+      limit: 200,
+    );
+
+    // Keep any notification that references a request or order id so history remains
+    final referenced = notifications
+        .where(
+          (n) => n.data?['requestId'] != null || n.data?['orderId'] != null,
+        )
+        .toList();
+
+    // Group by the request/order id and pick the latest notification per id
+    final Map<String, NotificationModel> latestById = {};
+    for (final n in referenced) {
+      final String? id =
+          n.data?['requestId']?.toString() ?? n.data?['orderId']?.toString();
+      if (id == null) continue;
+      final existing = latestById[id];
+      if (existing == null || n.createdAt.isAfter(existing.createdAt)) {
+        latestById[id] = n;
+      }
+    }
+
+    final recentRequests = latestById.values.map((n) {
+      final quantityValue = n.data?['quantity'];
+      final product = n.data?['productName'] as String? ?? n.message;
+      final statusFromData = n.data?['status'] as String?;
+      final statusLabel = statusFromData ?? n.title;
+      return RecentRequestModel(
+        productName: product,
+        units: quantityValue is int
+            ? quantityValue
+            : int.tryParse(quantityValue?.toString() ?? '') ?? 0,
+        status: statusLabel,
+        createdAt: n.createdAt,
+        dateLabel:
+            '${n.createdAt.day}/${n.createdAt.month}/${n.createdAt.year}',
+      );
+    }).toList();
+
+    recentRequests.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return recentRequests.take(3).toList();
+  }
+
+  Future<void> _deleteOffer(String offerId) async {
+    try {
+      final token = UserProfileStore.instance.authToken;
+      final url = apiUri('factory/offers/$offerId');
+      await http.delete(url, headers: {'Authorization': 'Bearer $token'});
+      _loadOffers();
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -118,47 +178,27 @@ Future<void> _deleteOffer(String offerId) async {
                   const Divider(height: 1, color: AppColors.borderGray),
                   Expanded(
                     child: RefreshIndicator(
-                      onRefresh: () async {},
+                      onRefresh: () async {
+                        await _loadOrders();
+                        await _loadOffers();
+                      },
                       child: SingleChildScrollView(
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.fromLTRB(16, 16, 16, 140),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'Dashboard',
-                              style: TextStyle(
-                                fontFamily: 'Crimson',
-                                fontWeight: FontWeight.w700,
-                                fontSize: 28,
-                                color: AppColors.navyBlue,
-                              ),
-                            ),
-                            const Text(
-                              "Here's your overview",
-                              style: TextStyle(
-                                fontFamily: 'Crimson',
-                                fontSize: 13,
-                                color: Colors.black45,
-                              ),
-                            ),
-                            const SizedBox(height: 20),
-                            _statCard(
-                              title: 'Pending quotes',
-                              value: '$_pendingQuotes',
-                              icon: Icons.attach_money,
-                              iconColor: const Color(0xFF2E7D32),
-                            ),
-                            const SizedBox(height: 14),
-                            _statCard(
-                              title: 'Active orders',
-                              value: '$_activeOrders',
-                              icon: Icons.inventory_2,
-                              iconColor: Colors.purple,
-                            ),
-                            _recentJobsCard(),
-                            const SizedBox(height: 14),
+                            // My Offers Card
                             _myOffersCard(),
+                            const SizedBox(height: 14),
+                            // Active Orders Card
+                            _buildActiveOrdersCard(),
+                            const SizedBox(height: 14),
+                            // Done Orders Card
+                            _buildDoneOrdersCard(),
+                            const SizedBox(height: 14),
+                            // Recent Production Jobs Card
+                            _buildRecentJobsCard(),
                           ],
                         ),
                       ),
@@ -213,64 +253,85 @@ Future<void> _deleteOffer(String offerId) async {
     );
   }
 
-  static Widget _statCard({
-    required String title,
-    required String value,
-    required IconData icon,
-    Color iconColor = AppColors.accentBeige,
-    double valueFontSize = 36,
-  }) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AppColors.primaryBlue.withValues(alpha: 0.12),
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color.fromRGBO(0, 0, 0, 0.06),
-            blurRadius: 12,
-            offset: Offset(0, 6),
+  // Build Active Orders Card
+  Widget _buildActiveOrdersCard() {
+    return GestureDetector(
+      onTap: () =>
+          Navigator.pushNamed(context, FactoryActiveOrdersScreen.routeName),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: AppColors.primaryBlue.withValues(alpha: 0.12),
+            width: 2,
           ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontFamily: 'Crimson',
-              fontWeight: FontWeight.w700,
-              fontSize: 17,
-              color: AppColors.navyBlue,
+          boxShadow: const [
+            BoxShadow(
+              color: Color.fromRGBO(0, 0, 0, 0.06),
+              blurRadius: 12,
+              offset: Offset(0, 6),
             ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                value,
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Active Orders',
+              style: const TextStyle(
+                fontFamily: 'Crimson',
+                fontWeight: FontWeight.w700,
+                fontSize: 17,
+                color: AppColors.navyBlue,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '$_activeOrders',
+                  style: const TextStyle(
+                    fontFamily: 'Crimson',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 36,
+                    color: AppColors.navyBlue,
+                  ),
+                ),
+                const Icon(
+                  Icons.inventory_2,
+                  size: 42,
+                  color: AppColors.primaryBlue,
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.primaryBlue.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Text(
+                'Tap to manage',
                 style: TextStyle(
                   fontFamily: 'Crimson',
-                  fontWeight: FontWeight.w700,
-                  fontSize: valueFontSize,
-                  color: AppColors.navyBlue,
+                  fontSize: 11,
+                  color: AppColors.primaryBlue,
                 ),
               ),
-              Icon(icon, size: 42, color: iconColor),
-            ],
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  static Widget _recentJobsCard() {
+  // Build Recent Production Jobs Card with actual data
+  Widget _buildRecentJobsCard() {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
@@ -301,7 +362,7 @@ Future<void> _deleteOffer(String offerId) async {
             ),
           ),
           Text(
-            'Current manufacturing orders',
+            'Last 3 production requests',
             style: TextStyle(
               fontFamily: 'Crimson',
               fontSize: 12,
@@ -309,274 +370,456 @@ Future<void> _deleteOffer(String offerId) async {
             ),
           ),
           const SizedBox(height: 14),
-          ..._recentJobs.map((job) => _jobItem(job)),
+          if (_ordersLoading)
+            const Padding(
+              padding: EdgeInsets.all(20),
+              child: CircularProgressIndicator(color: AppColors.primaryBlue),
+            )
+          else if (_recentJobs.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              child: Center(
+                child: Text(
+                  'No recent production requests yet',
+                  style: TextStyle(
+                    fontFamily: 'Crimson',
+                    fontSize: 14,
+                    color: Colors.black45,
+                  ),
+                ),
+              ),
+            )
+          else
+            ..._recentJobs.map((job) => _buildJobItem(job)),
         ],
       ),
     );
   }
 
-  static Widget _jobItem(DashboardJobModel job) {
+  // Build individual job item
+  Widget _buildJobItem(RecentRequestModel job) {
+    final statusColor = job.status == 'Sample request'
+        ? AppColors.primaryBlue
+        : AppColors.navyBlue;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Order #${job.orderNumber}',
-              style: const TextStyle(
-                fontFamily: 'Crimson',
-                fontWeight: FontWeight.w700,
-                fontSize: 14,
-                color: AppColors.navyBlue,
-              ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  job.productName,
+                  style: const TextStyle(
+                    fontFamily: 'Crimson',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                    color: AppColors.navyBlue,
+                  ),
+                ),
+                Text(
+                  '${job.units} units',
+                  style: TextStyle(
+                    fontFamily: 'Crimson',
+                    fontSize: 12,
+                    color: AppColors.navyBlue.withValues(alpha: 0.6),
+                  ),
+                ),
+              ],
             ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: AppColors.primaryBlue,
+                color: statusColor.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: statusColor.withValues(alpha: 0.3)),
               ),
               child: Text(
-                '${job.progressPercent}% Complete',
-                style: const TextStyle(
+                job.status,
+                style: TextStyle(
                   fontFamily: 'Crimson',
-                  fontSize: 11,
-                  color: Colors.white,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  color: statusColor,
                 ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(6),
-          child: LinearProgressIndicator(
-            value: job.progressPercent / 100.0,
-            minHeight: 6,
-            backgroundColor: AppColors.primaryBlue.withValues(alpha: 0.15),
-            valueColor: const AlwaysStoppedAnimation<Color>(
-              AppColors.primaryBlue,
+        const SizedBox(height: 8),
+        if (job.dateLabel.isNotEmpty)
+          Text(
+            'Received ${job.dateLabel}',
+            style: TextStyle(
+              fontFamily: 'Crimson',
+              fontSize: 11,
+              color: AppColors.navyBlue.withValues(alpha: 0.6),
             ),
           ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'Due ${job.dueDate}',
-          style: TextStyle(
-            fontFamily: 'Crimson',
-            fontSize: 12,
-            color: AppColors.navyBlue.withValues(alpha: 0.75),
-          ),
-        ),
-        const Divider(height: 24, color: Color(0xFFEEEEEE)),
+        const Divider(height: 20, color: Color(0xFFEEEEEE)),
       ],
     );
   }
-  Widget _myOffersCard() {
-  return Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(18),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: AppColors.primaryBlue.withValues(alpha: 0.12)),
-      boxShadow: const [
-        BoxShadow(color: Color.fromRGBO(0, 0, 0, 0.06), blurRadius: 12, offset: Offset(0, 6)),
-      ],
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+
+  // Build Done Orders Card
+  Widget _buildDoneOrdersCard() {
+    return GestureDetector(
+      onTap: () => Navigator.pushNamed(context, DoneOrdersScreen.routeName),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: AppColors.navyBlue.withValues(alpha: 0.12),
+            width: 2,
+          ),
+          boxShadow: const [
+            BoxShadow(
+              color: Color.fromRGBO(0, 0, 0, 0.06),
+              blurRadius: 12,
+              offset: Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'My Offers',
-              style: TextStyle(
+            Text(
+              'Completed Orders',
+              style: const TextStyle(
                 fontFamily: 'Crimson',
                 fontWeight: FontWeight.w700,
                 fontSize: 17,
                 color: AppColors.navyBlue,
               ),
             ),
-            TextButton.icon(
-              onPressed: _showAddOfferDialog,
-              icon: const Icon(Icons.add, size: 18, color: AppColors.primaryBlue),
-              label: const Text(
-                'Add Offer',
-                style: TextStyle(fontFamily: 'Crimson', color: AppColors.primaryBlue),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '$_completedOrders',
+                  style: const TextStyle(
+                    fontFamily: 'Crimson',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 36,
+                    color: AppColors.navyBlue,
+                  ),
+                ),
+                const Icon(
+                  Icons.check_circle,
+                  size: 42,
+                  color: AppColors.navyBlue,
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.navyBlue.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Text(
+                'Tap to view',
+                style: TextStyle(
+                  fontFamily: 'Crimson',
+                  fontSize: 11,
+                  color: AppColors.navyBlue,
+                ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 8),
-        if (_offersLoading)
-          const Center(child: CircularProgressIndicator(color: AppColors.primaryBlue))
-        else if (_offers.isEmpty)
-          const Text(
-            'No offers yet. Add your first offer!',
-            style: TextStyle(fontFamily: 'Crimson', color: Colors.black45, fontSize: 14),
-          )
-        else
-          ..._offers.map((offer) => _offerItem(offer)),
-      ],
-    ),
-  );
-}
+      ),
+    );
+  }
 
-Widget _offerItem(Map<String, dynamic> offer) {
-  return Container(
-    margin: const EdgeInsets.only(bottom: 10),
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: AppColors.primaryBlue.withValues(alpha: 0.05),
-      borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: AppColors.primaryBlue.withValues(alpha: 0.15)),
-    ),
-    child: Row(
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: AppColors.primaryBlue,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Text(
-            '${offer['discountPercent']}%',
-            style: const TextStyle(
-              fontFamily: 'Crimson',
-              fontWeight: FontWeight.w700,
-              fontSize: 18,
-              color: Colors.white,
-            ),
-          ),
+  Widget _myOffersCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppColors.navyBlue,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: AppColors.accentBeige.withValues(alpha: 0.3),
+          width: 1.4,
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        boxShadow: [
+          const BoxShadow(
+            color: Color.fromRGBO(0, 0, 0, 0.08),
+            blurRadius: 14,
+            offset: Offset(0, 6),
+          ),
+          BoxShadow(
+            color: AppColors.accentBeige.withValues(alpha: 0.08),
+            blurRadius: 20,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                offer['title'] ?? '',
-                style: const TextStyle(
+              const Text(
+                'My Offers',
+                style: TextStyle(
                   fontFamily: 'Crimson',
                   fontWeight: FontWeight.w700,
-                  fontSize: 15,
-                  color: AppColors.navyBlue,
+                  fontSize: 18,
+                  color: AppColors.accentBeige,
                 ),
               ),
-              Text(
-                'Min. order: ${offer['minimumOrder'] ?? ''}',
-                style: const TextStyle(
-                  fontFamily: 'Crimson',
-                  fontSize: 13,
-                  color: Colors.black54,
+              TextButton.icon(
+                onPressed: _showAddOfferDialog,
+                icon: const Icon(
+                  Icons.add,
+                  size: 18,
+                  color: AppColors.accentBeige,
+                ),
+                label: const Text(
+                  'Add Offer',
+                  style: TextStyle(
+                    fontFamily: 'Crimson',
+                    color: AppColors.accentBeige,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (_offersLoading)
+            const Center(
+              child: CircularProgressIndicator(color: AppColors.primaryBlue),
+            )
+          else if (_offers.isEmpty)
+            const Text(
+              'No offers yet. Add your first offer!',
+              style: TextStyle(
+                fontFamily: 'Crimson',
+                color: AppColors.accentBeige,
+                fontSize: 14,
+              ),
+            )
+          else
+            ..._offers.map((offer) => _offerItem(offer)),
+        ],
+      ),
+    );
+  }
+
+  Widget _offerItem(Map<String, dynamic> offer) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.primaryBlue.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: AppColors.primaryBlue.withValues(alpha: 0.15),
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: AppColors.accentBeige,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              '${offer['discountPercent']}%',
+              style: TextStyle(
+                fontFamily: 'Crimson',
+                fontWeight: FontWeight.w700,
+                fontSize: 18,
+                color: AppColors.navyBlue,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  offer['title'] ?? '',
+                  style: TextStyle(
+                    fontFamily: 'Crimson',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                    color: AppColors.accentBeige,
+                  ),
+                ),
+                Text(
+                  'Min. order: ${offer['minimumOrder'] ?? ''}',
+                  style: TextStyle(
+                    fontFamily: 'Crimson',
+                    fontSize: 13,
+                    color: AppColors.accentBeige.withValues(alpha: 0.9),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            icon: const Icon(
+              Icons.delete_outline,
+              color: Colors.redAccent,
+              size: 20,
+            ),
+            onPressed: () => _deleteOffer(offer['_id']),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showAddOfferDialog() {
+    final titleCtrl = TextEditingController();
+    final discountCtrl = TextEditingController();
+    final minOrderCtrl = TextEditingController();
+    final descCtrl = TextEditingController();
+    DateTime? selectedDate;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text(
+          'Add Offer',
+          style: TextStyle(fontFamily: 'Crimson', fontWeight: FontWeight.w700),
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: titleCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Title',
+                  hintText: 'e.g. Bulk Order Discount',
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: discountCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Discount %',
+                  hintText: 'e.g. 50',
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: minOrderCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Minimum Order',
+                  hintText: 'e.g. 200 units',
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: descCtrl,
+                decoration: const InputDecoration(labelText: 'Description'),
+                maxLines: 2,
+              ),
+              const SizedBox(height: 8),
+              StatefulBuilder(
+                builder: (ctx2, setDialogState) => GestureDetector(
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: ctx2,
+                      initialDate: DateTime.now().add(const Duration(days: 30)),
+                      firstDate: DateTime.now(),
+                      lastDate: DateTime.now().add(const Duration(days: 365)),
+                    );
+                    if (picked != null) {
+                      setDialogState(() => selectedDate = picked);
+                    }
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 14,
+                    ),
+                    decoration: BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(color: Colors.grey.shade400),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.calendar_today,
+                          size: 16,
+                          color: Colors.grey,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          selectedDate == null
+                              ? 'Expiry Date (optional)'
+                              : 'Expires: ${selectedDate!.day}/${selectedDate!.month}/${selectedDate!.year}',
+                          style: TextStyle(
+                            fontFamily: 'Crimson',
+                            fontSize: 16,
+                            color: selectedDate == null
+                                ? Colors.grey
+                                : Colors.black87,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ],
           ),
         ),
-        IconButton(
-          icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 20),
-          onPressed: () => _deleteOffer(offer['_id']),
-        ),
-      ],
-    ),
-  );
-}
-
-void _showAddOfferDialog() {
-  final titleCtrl = TextEditingController();
-  final discountCtrl = TextEditingController();
-  final minOrderCtrl = TextEditingController();
-  final descCtrl = TextEditingController();
-  DateTime? _selectedDate; // ✅ هنا
-
-  showDialog(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: const Text('Add Offer', style: TextStyle(fontFamily: 'Crimson', fontWeight: FontWeight.w700)),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: 'Title', hintText: 'e.g. Bulk Order Discount')),
-            const SizedBox(height: 8),
-            TextField(controller: discountCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Discount %', hintText: 'e.g. 50')),
-            const SizedBox(height: 8),
-            TextField(controller: minOrderCtrl, decoration: const InputDecoration(labelText: 'Minimum Order', hintText: 'e.g. 200 units')),
-            const SizedBox(height: 8),
-            TextField(controller: descCtrl, decoration: const InputDecoration(labelText: 'Description'), maxLines: 2),
-            const SizedBox(height: 8),
-StatefulBuilder(
-  builder: (ctx2, setDialogState) => GestureDetector(
-    onTap: () async {
-      final picked = await showDatePicker(
-        context: ctx2,
-        initialDate: DateTime.now().add(const Duration(days: 30)),
-        firstDate: DateTime.now(),
-        lastDate: DateTime.now().add(const Duration(days: 365)),
-      );
-      if (picked != null) {
-        setDialogState(() => _selectedDate = picked);
-      }
-    },
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: Colors.grey.shade400)),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.calendar_today, size: 16, color: Colors.grey),
-          const SizedBox(width: 8),
-          Text(
-            _selectedDate == null
-                ? 'Expiry Date (optional)'
-                : 'Expires: ${_selectedDate!.day}/${_selectedDate!.month}/${_selectedDate!.year}',
-            style: TextStyle(
-              fontFamily: 'Crimson',
-              fontSize: 16,
-              color: _selectedDate == null ? Colors.grey : Colors.black87,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primaryBlue,
             ),
+            onPressed: () async {
+              Navigator.pop(ctx);
+              try {
+                final token = UserProfileStore.instance.authToken;
+                final url = apiUri('factory/offers');
+                await http.post(
+                  url,
+                  headers: {
+                    'Authorization': 'Bearer $token',
+                    'Content-Type': 'application/json',
+                  },
+                  body: jsonEncode({
+                    'title': titleCtrl.text,
+                    'discountPercent':
+                        int.tryParse(discountCtrl.text.trim()) ?? 0,
+                    'minimumOrder': minOrderCtrl.text,
+                    'description': descCtrl.text,
+                    'expiryDate': selectedDate?.toIso8601String(),
+                  }),
+                );
+                _loadOffers();
+              } catch (_) {}
+            },
+            child: const Text('Add', style: TextStyle(color: Colors.white)),
           ),
         ],
       ),
-    ),
-  ),
-),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryBlue),
-          onPressed: () async {
-            Navigator.pop(ctx);
-            try {
-              final token = UserProfileStore.instance.authToken;
-              final url = apiUri('factory/offers');
-              await http.post(
-                url,
-                headers: {'Authorization': 'Bearer $token', 'Content-Type': 'application/json'},
-                body: jsonEncode({
-                  'title': titleCtrl.text,
-                  'discountPercent': int.tryParse(discountCtrl.text.trim()) ?? 0,
-                  'minimumOrder': minOrderCtrl.text,
-                  'description': descCtrl.text,
-                  'expiryDate': _selectedDate?.toIso8601String(), // ✅ هنا
-
-                }),
-              );
-              _loadOffers();
-            } catch (_) {}
-          },
-          child: const Text('Add', style: TextStyle(color: Colors.white)),
-        ),
-      ],
-    ),
-  );
-}
+    );
+  }
 }

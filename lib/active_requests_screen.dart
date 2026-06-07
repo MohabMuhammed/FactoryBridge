@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'constants/colors.dart';
 import 'api/notifications_api.dart';
 import 'profile_data_store.dart';
 import 'api/order_api.dart';
@@ -61,11 +62,15 @@ class _IncomingRequest {
         selectedColor = productOption['selectedColor']?.toString();
       }
     }
-    return _IncomingRequest(
+    final req = _IncomingRequest(
       notificationId: n.id,
       requestId: requestId,
       productName: productName,
-      brandName: n.data?['brandName'] as String? ?? n.brandName,
+      brandName:
+          n.data?['brandName'] as String? ??
+          n.data?['factoryName'] as String? ??
+          n.data?['businessName'] as String? ??
+          n.brandName,
       brandLogo: n.data?['brandLogo'] as String?,
       brandDescription: n.data?['brandDescription'] as String?,
       brandLocation: n.data?['brandLocation'] as String?,
@@ -79,6 +84,7 @@ class _IncomingRequest {
       createdAt: n.createdAt,
       isOrder: isOrder,
     );
+    return req;
   }
 }
 
@@ -134,9 +140,9 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
       final requests = notifications
           .where(
             (n) =>
-                (n.title == 'New Sample Request' ||
-                    n.title == 'New Order Received!') &&
-                (n.data?['requestId'] != null || n.data?['orderId'] != null),
+                !n.isRead &&
+                n.title == 'New Sample Request' &&
+                n.data?['requestId'] != null,
           )
           .map(_IncomingRequest.fromNotification)
           .whereType<_IncomingRequest>()
@@ -162,7 +168,7 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
         await OrderApi.updateOrderStatus(req.requestId, status, token ?? '');
       } else {
         await NotificationsApi.updateSampleRequestStatus(
-          req.requestId.split(':').first,
+          req.requestId,
           status,
           token,
         );
@@ -381,12 +387,7 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
         top: false,
         bottom: true,
         child: Container(
-          decoration: const BoxDecoration(
-            image: DecorationImage(
-              image: AssetImage('assets/SilksBackground.jpg'),
-              fit: BoxFit.cover,
-            ),
-          ),
+          color: AppColors.lightBackground,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -423,31 +424,21 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
         children: [
           GestureDetector(
             onTap: () => Navigator.pop(context),
-            child: Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white.withValues(alpha: 0.4)),
-              ),
-              child: const Icon(
-                Icons.arrow_back_ios_new,
-                size: 16,
-                color: Colors.white,
-              ),
+            child: Icon(
+              Icons.arrow_back_ios_new,
+              size: 20,
+              color: AppColors.navyBlue,
             ),
           ),
           const SizedBox(width: 14),
-          const Expanded(
-            child: Text(
+          Expanded(
+            child: const Text(
               'Incoming Requests',
               style: TextStyle(
                 fontFamily: 'Crimson',
                 fontSize: 26,
                 fontWeight: FontWeight.bold,
-                color: Colors.white,
-                shadows: [Shadow(color: Colors.black26, blurRadius: 4)],
+                color: AppColors.navyBlue,
               ),
             ),
           ),

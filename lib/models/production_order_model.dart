@@ -1,0 +1,161 @@
+import 'package:flutter/material.dart';
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PRODUCTION ORDER MODEL
+// ─────────────────────────────────────────────────────────────────────────────
+
+class ProductionOrderModel {
+  final String id;
+  final String? brandName;
+  final String? brandId;
+  final String productName;
+  final int quantity;
+  final String? specifications;
+  final String? notes;
+  final String status; // pending_payment, in_progress, waiting_delivery, out_for_delivery, delivered, done
+  final bool isPaidByBrand;
+  final DateTime createdAt;
+  final DateTime? dueDate;
+  final String? type; // 'sample' or 'order'
+  final Map<String, dynamic>? productOption;
+  final String? orderId;
+
+  ProductionOrderModel({
+    required this.id,
+    this.brandName,
+    this.brandId,
+    required this.productName,
+    required this.quantity,
+    this.specifications,
+    this.notes,
+    required this.status,
+    this.isPaidByBrand = false,
+    required this.createdAt,
+    this.dueDate,
+    this.type,
+    this.productOption,
+    this.orderId,
+  });
+
+  factory ProductionOrderModel.fromJson(Map<String, dynamic> json) {
+    return ProductionOrderModel(
+      id: json['_id'] as String? ?? json['id'] as String? ?? '',
+      brandName: json['brandName'] as String?,
+      brandId: json['brandId'] as String?,
+      productName: json['productName'] as String? ?? '',
+      quantity: (json['quantity'] as num?)?.toInt() ?? 0,
+      specifications: json['specifications'] as String?,
+      notes: json['notes'] as String?,
+      status: json['status'] as String? ?? 'pending_payment',
+      isPaidByBrand: json['isPaidByBrand'] as bool? ?? false,
+      createdAt: json['createdAt'] != null
+          ? DateTime.parse(json['createdAt'] as String)
+          : DateTime.now(),
+      dueDate: json['dueDate'] != null
+          ? DateTime.parse(json['dueDate'] as String)
+          : null,
+      type: json['type'] as String?,
+      productOption: json['productOption'] as Map<String, dynamic>?,
+      orderId: json['orderId'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      '_id': id,
+      'brandName': brandName,
+      'brandId': brandId,
+      'productName': productName,
+      'quantity': quantity,
+      'specifications': specifications,
+      'notes': notes,
+      'status': status,
+      'isPaidByBrand': isPaidByBrand,
+      'createdAt': createdAt.toIso8601String(),
+      'dueDate': dueDate?.toIso8601String(),
+      'type': type,
+      'productOption': productOption,
+      'orderId': orderId,
+    };
+  }
+
+  // Helper method to get status display string
+  String getStatusDisplay() {
+    switch (status) {
+      case 'pending_payment':
+        return 'Pending Payment';
+      case 'in_progress':
+        return 'In Progress';
+      case 'waiting_delivery':
+        return 'Waiting for Delivery';
+      case 'out_for_delivery':
+        return 'Out for Delivery';
+      case 'delivered':
+        return 'Delivered';
+      case 'done':
+        return 'Done';
+      default:
+        return status;
+    }
+  }
+
+  // Helper method to get status color
+  Color getStatusColor() {
+    switch (status) {
+      case 'pending_payment':
+        return const Color(0xFFFF9800); // Orange
+      case 'in_progress':
+        return const Color(0xFF2196F3); // Blue
+      case 'waiting_delivery':
+        return const Color(0xFFFFC107); // Amber
+      case 'out_for_delivery':
+        return const Color(0xFF9C27B0); // Purple
+      case 'delivered':
+        return const Color(0xFF4CAF50); // Green
+      case 'done':
+        return const Color(0xFF757575); // Grey
+      default:
+        return const Color(0xFF9E9E9E); // Grey
+    }
+  }
+
+  // Helper to check if order can be edited
+  bool canBeEdited() {
+    return status != 'delivered' && status != 'done';
+  }
+
+  // Copy with method for immutability
+  ProductionOrderModel copyWith({
+    String? id,
+    String? brandName,
+    String? brandId,
+    String? productName,
+    int? quantity,
+    String? specifications,
+    String? notes,
+    String? status,
+    bool? isPaidByBrand,
+    DateTime? createdAt,
+    DateTime? dueDate,
+    String? type,
+    Map<String, dynamic>? productOption,
+    String? orderId,
+  }) {
+    return ProductionOrderModel(
+      id: id ?? this.id,
+      brandName: brandName ?? this.brandName,
+      brandId: brandId ?? this.brandId,
+      productName: productName ?? this.productName,
+      quantity: quantity ?? this.quantity,
+      specifications: specifications ?? this.specifications,
+      notes: notes ?? this.notes,
+      status: status ?? this.status,
+      isPaidByBrand: isPaidByBrand ?? this.isPaidByBrand,
+      createdAt: createdAt ?? this.createdAt,
+      dueDate: dueDate ?? this.dueDate,
+      type: type ?? this.type,
+      productOption: productOption ?? this.productOption,
+      orderId: orderId ?? this.orderId,
+    );
+  }
+}

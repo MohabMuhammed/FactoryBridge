@@ -7,6 +7,8 @@ import 'user_profile_form.dart';
 import 'brand_home.dart';
 import 'factory_home.dart';
 import 'factory_dashboard.dart';
+import 'factory_active_orders_screen.dart';
+import 'done_orders.dart';
 import 'settings_screen.dart';
 import 'profile_details.dart';
 import 'factory_product_setup.dart';
@@ -96,6 +98,9 @@ class MyApp extends StatelessWidget {
         IncomingRequestsScreen.routeName: (_) => const IncomingRequestsScreen(),
         IncomingOrderRequestsScreen.routeName: (_) =>
             const IncomingOrderRequestsScreen(),
+        FactoryActiveOrdersScreen.routeName: (_) =>
+            const FactoryActiveOrdersScreen(),
+        DoneOrdersScreen.routeName: (_) => const DoneOrdersScreen(),
         '/deals': (_) => const DealsScreen(),
       },
     );
