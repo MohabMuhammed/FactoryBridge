@@ -11,7 +11,13 @@ import 'profile_data_store.dart';
 
 class DoneOrdersScreen extends StatefulWidget {
   static const routeName = '/done-orders';
-  const DoneOrdersScreen({super.key});
+  final int initialTabIndex;
+  final String? highlightOrderId;
+  const DoneOrdersScreen({
+    super.key,
+    this.initialTabIndex = 0,
+    this.highlightOrderId,
+  });
 
   @override
   State<DoneOrdersScreen> createState() => _DoneOrdersScreenState();
@@ -22,13 +28,25 @@ class _DoneOrdersScreenState extends State<DoneOrdersScreen>
   late TabController _tabController;
   List<ProductionOrderModel> _deliveringOrders = [];
   List<ProductionOrderModel> _completedOrders = [];
+  String? _highlightedOrderId;
   bool _isLoading = false;
   String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(
+      length: 2,
+      vsync: this,
+      initialIndex: widget.initialTabIndex,
+    );
+    _highlightedOrderId = widget.highlightOrderId;
+    if (_highlightedOrderId != null) {
+      Future.delayed(const Duration(seconds: 3), () {
+        if (!mounted) return;
+        setState(() => _highlightedOrderId = null);
+      });
+    }
     _loadOrders();
   }
 
@@ -283,25 +301,38 @@ class _DoneOrdersScreenState extends State<DoneOrdersScreen>
     ProductionOrderModel order, {
     required bool isCompleted,
   }) {
+    final isHighlighted = order.id == _highlightedOrderId;
     return GestureDetector(
       onTap: isCompleted ? null : () => _showOrderUpdateSheet(order),
       child: Container(
         margin: const EdgeInsets.only(bottom: 14),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: isHighlighted
+              ? AppColors.primaryBlue.withValues(alpha: 0.06)
+              : Colors.white,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: order.getStatusColor().withValues(alpha: 0.3),
-            width: 1.5,
+            color: isHighlighted
+                ? AppColors.primaryBlue
+                : order.getStatusColor().withValues(alpha: 0.3),
+            width: isHighlighted ? 2.4 : 1.5,
           ),
-          boxShadow: const [
-            BoxShadow(
-              color: Color.fromRGBO(0, 0, 0, 0.06),
-              blurRadius: 12,
-              offset: Offset(0, 2),
-            ),
-          ],
+          boxShadow: isHighlighted
+              ? [
+                  BoxShadow(
+                    color: AppColors.primaryBlue.withValues(alpha: 0.12),
+                    blurRadius: 18,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : const [
+                  BoxShadow(
+                    color: Color.fromRGBO(0, 0, 0, 0.06),
+                    blurRadius: 12,
+                    offset: Offset(0, 2),
+                  ),
+                ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -700,7 +731,7 @@ class _OrderUpdateBottomSheetState extends State<_OrderUpdateBottomSheet> {
     List<String> options = [];
 
     if (widget.order.status == 'out_for_delivery') {
-      options = ['delivered', 'done'];
+      options = ['done'];
     } else if (widget.order.status == 'delivered') {
       options = ['done'];
     }

@@ -172,6 +172,31 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
           status,
           token,
         );
+        // If a sample request is accepted, create a real order so it appears
+        // in Active Orders (backend may not auto-convert). This is a client-
+        // side fallback: attempt to create an order using the sample details.
+        if (status == 'accepted') {
+          try {
+            final factoryId = UserProfileStore.instance.userId ?? '';
+            final orderReq = OrderRequest(
+              factoryId: factoryId,
+              productName: req.productName,
+              quantity: req.quantity,
+              selectedSize: req.selectedSize,
+              selectedColor: req.selectedColor,
+              specifications: null,
+              notes: req.notes ?? '',
+              productData: {
+                'productName': req.productName,
+                'selectedSize': req.selectedSize,
+                'selectedColor': req.selectedColor,
+              },
+            );
+            await OrderApi.createOrder(orderReq, token ?? '');
+          } catch (e) {
+            debugPrint('Failed to create order from sample request: $e');
+          }
+        }
       }
       await NotificationsApi.markAsRead(req.notificationId, token);
       if (!mounted) return;

@@ -9,6 +9,9 @@ import 'chat_list_screen.dart';
 import 'factory_product_setup.dart';
 import 'notification_bell.dart';
 import 'api/factory_api.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'api/api_config.dart';
 import 'api/notifications_api.dart';
 import 'profile_data_store.dart';
 import 'services/chat_unread_notifier.dart';
@@ -76,7 +79,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
     }
 
     _incomingCountTimer = Timer.periodic(
-      const Duration(seconds: 30),
+      const Duration(seconds: 10),
       (_) => _loadIncomingRequestsCount().catchError((e) {
         print('Error in periodic requests load: $e');
       }),
@@ -109,24 +112,65 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
         token,
         limit: 100,
       );
-      final requests = notifications
+      final notificationsFiltered = notifications
           .where(
             (n) =>
-                !n.isRead &&
                 ((n.title == 'New Sample Request' &&
-                        n.data?['requestId'] != null) ||
-                    (n.title == 'New Order Received!' &&
-                        n.data?['orderId'] != null)),
+                    n.data?['requestId'] != null) ||
+                (n.title == 'New Order Received!' &&
+                    n.data?['orderId'] != null)),
           )
           .toList();
-      requests.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      notificationsFiltered.sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
-      final recent = requests
-          .map(_toFactoryRequestItem)
-          .whereType<FactoryRequestItem>()
-          .take(2)
-          .toList();
-      final sampleCount = requests
+      // Fetch factory sample requests from backend for more accurate data
+      List<Map<String, dynamic>> sampleRequests = [];
+      try {
+        final url = apiUri('sample-requests/factory');
+        final res = await http.get(
+          url,
+          headers: {'Authorization': 'Bearer $token'},
+        );
+        if (res.statusCode == 200) {
+          final body = jsonDecode(res.body) as Map<String, dynamic>;
+          sampleRequests = List<Map<String, dynamic>>.from(body['data'] ?? []);
+        }
+      } catch (e) {
+        debugPrint('Failed to load sample requests from backend: $e');
+      }
+
+      // Merge notifications and backend sample requests, dedupe by id
+      final Map<String, FactoryRequestItem> byId = {};
+      for (final n in notificationsFiltered) {
+        final item = _toFactoryRequestItem(n);
+        if (item != null) byId[item.id] = item;
+      }
+      for (final s in sampleRequests) {
+        try {
+          final id = (s['_id'] ?? s['id'])?.toString();
+          if (id == null) continue;
+          if (byId.containsKey(id)) continue;
+          final productName = s['productName']?.toString() ?? '';
+          final qty = (s['quantity'] as num?)?.toInt() ?? 0;
+          final createdAt = s['createdAt'] != null
+              ? DateTime.parse(s['createdAt'] as String)
+              : DateTime.now();
+          byId[id] = FactoryRequestItem(
+            id: id,
+            productName: productName,
+            units: qty,
+            requestType: 'Sample',
+            isOrder: false,
+            createdAt: createdAt,
+          );
+        } catch (_) {}
+      }
+
+      final merged = byId.values.toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      final recent = merged.take(3).toList();
+
+      final sampleCount = notificationsFiltered
           .where(
             (n) =>
                 !n.isRead &&
@@ -134,7 +178,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
                 n.data?['requestId'] != null,
           )
           .length;
-      final orderCount = requests
+      final orderCount = notificationsFiltered
           .where(
             (n) =>
                 !n.isRead &&
@@ -697,15 +741,28 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
                 ),
               ],
             ),
-            TextButton(
+            OutlinedButton(
               onPressed: () => _openRequest(req),
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                foregroundColor: AppColors.navyBlue,
+                side: BorderSide(
+                  color: AppColors.navyBlue.withValues(alpha: 0.12),
+                  width: 1,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
               child: const Text(
                 'View',
                 style: TextStyle(
                   fontFamily: 'Crimson',
                   fontWeight: FontWeight.w700,
-                  fontSize: 14,
-                  color: AppColors.navyBlue,
+                  fontSize: 13,
                 ),
               ),
             ),

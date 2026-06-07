@@ -459,7 +459,7 @@ class _OrderDetailsBottomSheetState extends State<_OrderDetailsBottomSheet> {
     } else if (current == 'waiting_delivery') {
       available.add('out_for_delivery');
     } else if (current == 'out_for_delivery') {
-      available.add('delivered');
+      available.add('done');
     }
 
     return available;

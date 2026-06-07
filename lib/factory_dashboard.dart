@@ -4,6 +4,7 @@ import 'factory_home.dart';
 import 'notification_bell.dart';
 import 'factory_active_orders_screen.dart';
 import 'done_orders.dart';
+import 'active_requests_screen.dart';
 
 import 'dart:convert';
 import 'package:http/http.dart' as http;
@@ -17,16 +18,22 @@ import 'profile_data_store.dart';
 // ─────────────────────────────────────────────────────────────────────────────
 
 class RecentRequestModel {
+  final String id;
   final String productName;
   final int units;
   final String status;
+  final String? statusCode;
+  final bool isSample;
   final DateTime createdAt;
   final String dateLabel;
 
   const RecentRequestModel({
+    required this.id,
     required this.productName,
     required this.units,
     required this.status,
+    required this.statusCode,
+    this.isSample = false,
     required this.createdAt,
     required this.dateLabel,
   });
@@ -76,10 +83,11 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen> {
       final token = UserProfileStore.instance.authToken ?? '';
       final accepted = await ProductionOrderApi.getAcceptedOrders(token);
       final completed = await ProductionOrderApi.getCompletedOrders(token);
+      final delivering = await ProductionOrderApi.getDeliveringOrders(token);
       final recent = await _fetchRecentRequests(token);
       setState(() {
         _activeOrders = accepted.length;
-        _completedOrders = completed.length;
+        _completedOrders = completed.length + delivering.length;
         _recentJobs = recent;
       });
     } catch (e) {
@@ -108,49 +116,82 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen> {
   }
 
   Future<List<RecentRequestModel>> _fetchRecentRequests(String? token) async {
-    final notifications = await NotificationsApi.fetchNotifications(
-      token,
-      limit: 200,
-    );
-
-    // Keep any notification that references a request or order id so history remains
-    final referenced = notifications
-        .where(
-          (n) => n.data?['requestId'] != null || n.data?['orderId'] != null,
-        )
-        .toList();
-
-    // Group by the request/order id and pick the latest notification per id
-    final Map<String, NotificationModel> latestById = {};
-    for (final n in referenced) {
-      final String? id =
-          n.data?['requestId']?.toString() ?? n.data?['orderId']?.toString();
-      if (id == null) continue;
-      final existing = latestById[id];
-      if (existing == null || n.createdAt.isAfter(existing.createdAt)) {
-        latestById[id] = n;
-      }
-    }
-
-    final recentRequests = latestById.values.map((n) {
-      final quantityValue = n.data?['quantity'];
-      final product = n.data?['productName'] as String? ?? n.message;
-      final statusFromData = n.data?['status'] as String?;
-      final statusLabel = statusFromData ?? n.title;
-      return RecentRequestModel(
-        productName: product,
-        units: quantityValue is int
-            ? quantityValue
-            : int.tryParse(quantityValue?.toString() ?? '') ?? 0,
-        status: statusLabel,
-        createdAt: n.createdAt,
-        dateLabel:
-            '${n.createdAt.day}/${n.createdAt.month}/${n.createdAt.year}',
+    // Prefer backend recent production jobs endpoint for accurate data
+    try {
+      final jobs = await ProductionOrderApi.getRecentProductionJobs(
+        token ?? '',
       );
-    }).toList();
+      final mapped = jobs.map((j) {
+        return RecentRequestModel(
+          id: j.id,
+          productName: j.productName,
+          units: j.quantity,
+          status: j.getStatusDisplay(),
+          statusCode: j.status,
+          isSample: (j.type?.toLowerCase() == 'sample'),
+          createdAt: j.createdAt,
+          dateLabel:
+              '${j.createdAt.day}/${j.createdAt.month}/${j.createdAt.year}',
+        );
+      }).toList();
+      return mapped.take(3).toList();
+    } catch (e) {
+      debugPrint(
+        'Failed to fetch recent jobs from backend, falling back to notifications: $e',
+      );
+      final notifications = await NotificationsApi.fetchNotifications(
+        token,
+        limit: 200,
+      );
 
-    recentRequests.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    return recentRequests.take(3).toList();
+      // Keep any notification that references a request or order id so history remains
+      final referenced = notifications
+          .where(
+            (n) => n.data?['requestId'] != null || n.data?['orderId'] != null,
+          )
+          .toList();
+
+      // Group by the request/order id and pick the latest notification per id
+      final Map<String, NotificationModel> latestById = {};
+      for (final n in referenced) {
+        final String? id =
+            n.data?['requestId']?.toString() ?? n.data?['orderId']?.toString();
+        if (id == null) continue;
+        final existing = latestById[id];
+        if (existing == null || n.createdAt.isAfter(existing.createdAt)) {
+          latestById[id] = n;
+        }
+      }
+
+      final recentRequests = latestById.values.map((n) {
+        final quantityValue = n.data?['quantity'];
+        final product = n.data?['productName'] as String? ?? n.message;
+        final statusFromData = n.data?['status'] as String?;
+        final statusLabel = statusFromData ?? n.title;
+        final isSample =
+            (n.title?.toLowerCase().contains('sample') ?? false) ||
+            (n.data?['requestId'] != null && (n.data?['orderId'] == null));
+        return RecentRequestModel(
+          id:
+              n.data?['orderId']?.toString() ??
+              n.data?['requestId']?.toString() ??
+              n.id,
+          productName: product,
+          units: quantityValue is int
+              ? quantityValue
+              : int.tryParse(quantityValue?.toString() ?? '') ?? 0,
+          status: statusLabel,
+          statusCode: statusFromData,
+          isSample: isSample,
+          createdAt: n.createdAt,
+          dateLabel:
+              '${n.createdAt.day}/${n.createdAt.month}/${n.createdAt.year}',
+        );
+      }).toList();
+
+      recentRequests.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return recentRequests.take(3).toList();
+    }
   }
 
   Future<void> _deleteOffer(String offerId) async {
@@ -396,7 +437,7 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen> {
     );
   }
 
-  // Build individual job item
+  // Build individual job item (compact layout)
   Widget _buildJobItem(RecentRequestModel job) {
     final statusColor = job.status == 'Sample request'
         ? AppColors.primaryBlue
@@ -406,50 +447,89 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  job.productName,
-                  style: const TextStyle(
-                    fontFamily: 'Crimson',
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
-                    color: AppColors.navyBlue,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    job.productName,
+                    style: const TextStyle(
+                      fontFamily: 'Crimson',
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                      color: AppColors.navyBlue,
+                    ),
                   ),
-                ),
-                Text(
-                  '${job.units} units',
-                  style: TextStyle(
-                    fontFamily: 'Crimson',
-                    fontSize: 12,
-                    color: AppColors.navyBlue.withValues(alpha: 0.6),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${job.units} units',
+                    style: TextStyle(
+                      fontFamily: 'Crimson',
+                      fontSize: 12,
+                      color: AppColors.navyBlue.withValues(alpha: 0.6),
+                    ),
                   ),
-                ),
-              ],
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: statusColor.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: statusColor.withValues(alpha: 0.3)),
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: statusColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: statusColor.withValues(alpha: 0.25),
+                      ),
+                    ),
+                    child: Text(
+                      job.status,
+                      style: TextStyle(
+                        fontFamily: 'Crimson',
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: statusColor,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              child: Text(
-                job.status,
+            ),
+
+            // Compact View button aligned to the top
+            OutlinedButton(
+              onPressed: () => _viewRecentJob(job),
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                foregroundColor: AppColors.primaryBlue,
+                side: BorderSide(
+                  color: AppColors.primaryBlue.withValues(alpha: 0.18),
+                  width: 1,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: const Text(
+                'View',
                 style: TextStyle(
                   fontFamily: 'Crimson',
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  color: statusColor,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
                 ),
               ),
             ),
           ],
         ),
+
         const SizedBox(height: 8),
+
+        // Date row (status is already above on the left)
         if (job.dateLabel.isNotEmpty)
           Text(
             'Received ${job.dateLabel}',
@@ -459,9 +539,109 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen> {
               color: AppColors.navyBlue.withValues(alpha: 0.6),
             ),
           ),
-        const Divider(height: 20, color: Color(0xFFEEEEEE)),
+
+        const SizedBox(height: 10),
+        const Divider(height: 1, color: Color(0xFFEEEEEE)),
       ],
     );
+  }
+
+  Future<void> _viewRecentJob(RecentRequestModel job) async {
+    final token = UserProfileStore.instance.authToken ?? '';
+    // First try: fetch order details directly using the id referenced in the
+    // notification. If that works, route based on the order status.
+    try {
+      final details = await ProductionOrderApi.getOrderDetails(job.id, token);
+      final status = details.status.toLowerCase();
+      if (status == 'done' || status == 'delivered') {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) =>
+                DoneOrdersScreen(initialTabIndex: 1, highlightOrderId: job.id),
+          ),
+        );
+      } else {
+        Navigator.pushNamed(context, FactoryActiveOrdersScreen.routeName);
+      }
+      return;
+    } catch (_) {
+      // If direct fetch fails (the id might be a request id or different id),
+      // search the cached lists from the backend to locate the job.
+      try {
+        final completed = await ProductionOrderApi.getCompletedOrders(token);
+        final accepted = await ProductionOrderApi.getAcceptedOrders(token);
+        final delivering = await ProductionOrderApi.getDeliveringOrders(token);
+
+        bool foundInCompleted = completed.any(
+          (o) =>
+              o.id == job.id ||
+              o.orderId == job.id ||
+              (o.productName == job.productName && o.quantity == job.units),
+        );
+
+        if (foundInCompleted) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => DoneOrdersScreen(
+                initialTabIndex: 1,
+                highlightOrderId: job.id,
+              ),
+            ),
+          );
+          return;
+        }
+
+        bool foundInActive =
+            accepted.any(
+              (o) =>
+                  o.id == job.id ||
+                  o.orderId == job.id ||
+                  (o.productName == job.productName && o.quantity == job.units),
+            ) ||
+            delivering.any(
+              (o) =>
+                  o.id == job.id ||
+                  o.orderId == job.id ||
+                  (o.productName == job.productName && o.quantity == job.units),
+            );
+
+        if (foundInActive) {
+          Navigator.pushNamed(context, FactoryActiveOrdersScreen.routeName);
+          return;
+        }
+      } catch (_) {
+        // ignore and fall back to status code
+      }
+
+      // If this looks like a sample request, open the incoming requests
+      // screen and highlight the specific request.
+      if (job.isSample) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => IncomingRequestsScreen(highlightRequestId: job.id),
+          ),
+        );
+        return;
+      }
+
+      // Fallback: use the notification status code if available, otherwise
+      // default to the active orders screen.
+      final status = job.statusCode?.toLowerCase();
+      if (status == 'done' || status == 'delivered') {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) =>
+                DoneOrdersScreen(initialTabIndex: 1, highlightOrderId: job.id),
+          ),
+        );
+      } else {
+        Navigator.pushNamed(context, FactoryActiveOrdersScreen.routeName);
+      }
+    }
   }
 
   // Build Done Orders Card
@@ -490,7 +670,7 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Completed Orders',
+              'Done Orders',
               style: const TextStyle(
                 fontFamily: 'Crimson',
                 fontWeight: FontWeight.w700,
