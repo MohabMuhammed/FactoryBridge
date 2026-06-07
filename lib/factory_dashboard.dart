@@ -563,7 +563,7 @@ StatefulBuilder(
                 headers: {'Authorization': 'Bearer $token', 'Content-Type': 'application/json'},
                 body: jsonEncode({
                   'title': titleCtrl.text,
-                  'discountPercent': int.tryParse(discountCtrl.text) ?? 0,
+                  'discountPercent': int.tryParse(discountCtrl.text.trim()) ?? 0,
                   'minimumOrder': minOrderCtrl.text,
                   'description': descCtrl.text,
                   'expiryDate': _selectedDate?.toIso8601String(), // ✅ هنا

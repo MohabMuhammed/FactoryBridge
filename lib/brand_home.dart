@@ -205,10 +205,19 @@ Future<void> _fetchTopDeals() async {
     _topDealsError = '';
   });
   try {
-    final uri = apiUri('factory/top-deals');
+    final brandCategory =
+        UserProfileStore.instance.current?.productCategories ?? '';
+
+    // بني endpoint بالكاتيجوري لو موجودة
+    final endpoint = brandCategory.isNotEmpty
+        ? 'factory/top-deals?category=${Uri.encodeComponent(brandCategory)}'
+        : 'factory/top-deals';
+
+    final uri = apiUri(endpoint);
     final response = await http
         .get(uri, headers: {'Content-Type': 'application/json'})
         .timeout(const Duration(seconds: 15));
+
     if (!mounted) return;
     if (response.statusCode == 200) {
       final List<dynamic> data = jsonDecode(response.body);
@@ -1151,7 +1160,7 @@ Future<void> _fetchTopDeals() async {
                     ),
                     const SizedBox(height: 14),
                     GestureDetector(
-                      onTap: () {},
+                     onTap: () => Navigator.pushNamed(context, '/deals'),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 20,
@@ -1569,25 +1578,30 @@ Future<void> _fetchTopDeals() async {
   }
 
   Future<void> _handleNavTap(int index) async {
-    setState(() => _selectedNavIndex = index);
-    if (index == 2) {
-      await Navigator.pushNamed(context, ChatListScreen.routeName);
-      if (!mounted) return;
-      setState(() => _selectedNavIndex = 0);
-      _refreshChatCount();
-      return;
-    }
-    if (index == 3) {
-      await Navigator.pushNamed(context, SettingsScreen.routeName);
-      if (!mounted) return;
-      setState(() => _selectedNavIndex = 0);
-    }
+  setState(() => _selectedNavIndex = index);
+  if (index == 1) {
+    await Navigator.pushNamed(context, '/deals');
+    if (!mounted) return;
+    setState(() => _selectedNavIndex = 0);
+    return;
   }
-
+  if (index == 2) {
+    await Navigator.pushNamed(context, ChatListScreen.routeName);
+    if (!mounted) return;
+    setState(() => _selectedNavIndex = 0);
+    _refreshChatCount();
+    return;
+  }
+  if (index == 3) {
+    await Navigator.pushNamed(context, SettingsScreen.routeName);
+    if (!mounted) return;
+    setState(() => _selectedNavIndex = 0);
+  }
+}
   Widget _buildFloatingNavBar() {
     const iconAssets = [
       'assets/Home Icon.png',
-      'assets/Search Icon.png',
+     'assets/icons/Deals Icon.png',  // ← هنغير الأيقونة
       'assets/Chat Icon.png',
       'assets/Menu Icon.png',
     ];

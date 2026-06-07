@@ -23,6 +23,7 @@ import 'favorites_screen.dart';
 import 'chat_list_screen.dart';
 import 'chat_conversation_screen.dart';
 import 'models/chat_models.dart';
+import 'deals_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -91,6 +92,7 @@ class MyApp extends StatelessWidget {
         IncomingRequestsScreen.routeName: (_) => const IncomingRequestsScreen(),
         IncomingOrderRequestsScreen.routeName: (_) =>
             const IncomingOrderRequestsScreen(),
+            '/deals': (_) => const DealsScreen(),
       },
     );
   }
