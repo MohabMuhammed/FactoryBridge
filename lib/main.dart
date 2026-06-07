@@ -24,6 +24,7 @@ import 'chat_list_screen.dart';
 import 'chat_conversation_screen.dart';
 import 'models/chat_models.dart';
 import 'deals_screen.dart';
+import 'admin_dashboard_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -88,6 +89,7 @@ class MyApp extends StatelessWidget {
         ForgotPasswordScreen.routeName: (_) => const ForgotPasswordScreen(),
         ResetPasswordScreen.routeName: (_) => const ResetPasswordScreen(),
         PrivacySecurityScreen.routeName: (_) => const PrivacySecurityScreen(),
+        AdminDashboardScreen.routeName: (_) => const AdminDashboardScreen(),
         NotificationsScreen.routeName: (_) => const NotificationsScreen(),
         IncomingRequestsScreen.routeName: (_) => const IncomingRequestsScreen(),
         IncomingOrderRequestsScreen.routeName: (_) =>

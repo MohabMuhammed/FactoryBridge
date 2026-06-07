@@ -10,6 +10,7 @@ import 'factory_home.dart';
 import 'widgets/focused_input_field.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'admin_dashboard_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   static const routeName = '/login';
@@ -96,13 +97,13 @@ class _LoginScreenState extends State<LoginScreen> {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(const SnackBar(content: Text('Login successful!')));
-
-        final targetRoute = userRole == 'factory'
-            ? FactoryHomeScreen.routeName
-            : userRole == 'brand'
-            ? BrandHomeScreen.routeName
-            : SelectUserScreen.routeName;
-
+final targetRoute = userRole == 'factory'
+    ? FactoryHomeScreen.routeName
+    : userRole == 'brand'
+    ? BrandHomeScreen.routeName
+    : userRole == 'admin'
+    ? AdminDashboardScreen.routeName // ← أضيفي ده
+    : SelectUserScreen.routeName;
         Navigator.pushNamedAndRemoveUntil(
           context,
           targetRoute,
