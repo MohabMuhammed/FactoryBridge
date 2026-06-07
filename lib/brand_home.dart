@@ -532,7 +532,10 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
           _isLoadingSearch = false;
           _searchError = '';
         });
-        if (mounted) _prefetchFactoryImages(_searchResults);
+        if (mounted) {
+          _prefetchFactoryImages(_searchResults);
+          _prefetchFactoryRatings(_searchResults);
+        }
       } else {
         setState(() {
           _searchError = 'Search failed. Please try again.';
