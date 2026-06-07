@@ -7,6 +7,7 @@ import 'constants/colors.dart';
 import 'favorites_manager.dart';
 import 'models/factory_listing_model.dart';
 import 'category_result.dart';
+import 'all_factories_screen.dart';
 import 'settings_screen.dart';
 import 'factory_view.dart';
 import 'chat_list_screen.dart';
@@ -780,6 +781,8 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                                   ? 'No top rated factories for "$_selectedCategory".'
                                   : 'No factories found.',
                             ),
+                            const SizedBox(height: 24),
+                            _buildAllFactoriesSection(),
                           ],
                         ],
                       ),
@@ -1407,6 +1410,76 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
           fontWeight: FontWeight.w700,
           fontSize: 22,
           color: AppColors.navyBlue,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAllFactoriesSection() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.08),
+              blurRadius: 14,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Browse Factories',
+              style: TextStyle(
+                fontFamily: 'Crimson',
+                fontWeight: FontWeight.w700,
+                fontSize: 20,
+                color: AppColors.navyBlue,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Explore all factories without recommendation filters or category constraints.',
+              style: TextStyle(
+                fontFamily: 'Crimson',
+                fontSize: 13,
+                color: Colors.black87,
+                height: 1.45,
+              ),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryBlue,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+                onPressed: () {
+                  Navigator.pushNamed(context, AllFactoriesScreen.routeName);
+                },
+                child: const Text(
+                  'View all factories',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontFamily: 'Crimson',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
