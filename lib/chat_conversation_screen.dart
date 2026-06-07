@@ -249,8 +249,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                   final result = await FilePicker.platform.pickFiles(
                     type: FileType.image,
                     allowMultiple: false,
-                      withData: true,  // ✅
-
+                    withData: true, // ✅
                   );
                   if (result != null && result.files.isNotEmpty) {
                     await _sendAttachment(result.files.first);
@@ -262,7 +261,10 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
               ListTile(
                 leading: CircleAvatar(
                   backgroundColor: Colors.blue[100],
-                  child: const Icon(Icons.insert_drive_file, color: Colors.blue),
+                  child: const Icon(
+                    Icons.insert_drive_file,
+                    color: Colors.blue,
+                  ),
                 ),
                 title: const Text(
                   'File',
@@ -273,8 +275,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                   final result = await FilePicker.platform.pickFiles(
                     type: FileType.any,
                     allowMultiple: false,
-                      withData: true,  // ✅
-
+                    withData: true, // ✅
                   );
                   if (result != null && result.files.isNotEmpty) {
                     await _sendAttachment(result.files.first);
@@ -354,7 +355,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Location permission permanently denied. Please enable it from settings.'),
+              content: Text(
+                'Location permission permanently denied. Please enable it from settings.',
+              ),
             ),
           );
         }
@@ -407,9 +410,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isSending = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Unable to get location.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Unable to get location.')));
     }
   }
 
@@ -518,7 +521,11 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.chat_bubble_outline, size: 64, color: Colors.black38),
+                  Icon(
+                    Icons.chat_bubble_outline,
+                    size: 64,
+                    color: Colors.black38,
+                  ),
                   SizedBox(height: 14),
                   Text(
                     'Send a message to start the conversation.',
@@ -565,19 +572,21 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           ),
         ),
         child: Column(
-          crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+          crossAxisAlignment: isMe
+              ? CrossAxisAlignment.end
+              : CrossAxisAlignment.start,
           children: [
             // ✅ Location bubble
             if (isLocation)
               GestureDetector(
-               onTap: () async {
-  final uri = Uri.parse(
-    message.text.replaceFirst('📍 Location: ', '').trim()
-  );
-  if (await canLaunchUrl(uri)) {
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
-  }
-},
+                onTap: () async {
+                  final uri = Uri.parse(
+                    message.text.replaceFirst('📍 Location: ', '').trim(),
+                  );
+                  if (await canLaunchUrl(uri)) {
+                    await launchUrl(uri, mode: LaunchMode.externalApplication);
+                  }
+                },
                 child: Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
@@ -587,8 +596,11 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.location_on,
-                          color: isMe ? Colors.white : Colors.green, size: 20),
+                      Icon(
+                        Icons.location_on,
+                        color: isMe ? Colors.white : Colors.green,
+                        size: 20,
+                      ),
                       const SizedBox(width: 8),
                       Text(
                         'Shared Location\nTap to open map',
@@ -622,11 +634,12 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   }
 
   Widget _buildAttachmentPreview(ChatMessageModel message, bool isMe) {
-   final isImage = (message.attachmentType?.toLowerCase().contains('image') ?? false) ||
-    (message.attachmentName?.toLowerCase().endsWith('.jpg') ?? false) ||
-    (message.attachmentName?.toLowerCase().endsWith('.jpeg') ?? false) ||
-    (message.attachmentName?.toLowerCase().endsWith('.png') ?? false) ||
-    (message.attachmentName?.toLowerCase().endsWith('.gif') ?? false);
+    final isImage =
+        (message.attachmentType?.toLowerCase().contains('image') ?? false) ||
+        (message.attachmentName?.toLowerCase().endsWith('.jpg') ?? false) ||
+        (message.attachmentName?.toLowerCase().endsWith('.jpeg') ?? false) ||
+        (message.attachmentName?.toLowerCase().endsWith('.png') ?? false) ||
+        (message.attachmentName?.toLowerCase().endsWith('.gif') ?? false);
 
     final attachmentUrl = message.attachmentUrl;
     return Container(
@@ -637,33 +650,41 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
-        crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+        crossAxisAlignment: isMe
+            ? CrossAxisAlignment.end
+            : CrossAxisAlignment.start,
         children: [
-       if (isImage && attachmentUrl != null)
-  GestureDetector(
-    onTap: () async {
-      final uri = Uri.parse(attachmentUrl);
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-      }
-    },
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: Image.network(
-        attachmentUrl,
-        height: 120,
-        width: 200,
-        fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) =>
-            const Icon(Icons.broken_image, size: 40, color: Colors.black38),
-      ),
-    
-  )
+          if (isImage && attachmentUrl != null)
+            GestureDetector(
+              onTap: () async {
+                final uri = Uri.parse(attachmentUrl);
+                if (await canLaunchUrl(uri)) {
+                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                }
+              },
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.network(
+                  attachmentUrl,
+                  height: 120,
+                  width: 200,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => const Icon(
+                    Icons.broken_image,
+                    size: 40,
+                    color: Colors.black38,
+                  ),
+                ),
+              ),
             )
           else
             Row(
               children: [
-                const Icon(Icons.attach_file, size: 18, color: AppColors.iconBlue),
+                const Icon(
+                  Icons.attach_file,
+                  size: 18,
+                  color: AppColors.iconBlue,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -671,7 +692,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontFamily: 'Crimson', fontSize: 14, color: Colors.black87,
+                      fontFamily: 'Crimson',
+                      fontSize: 14,
+                      color: Colors.black87,
                     ),
                   ),
                 ),
@@ -681,7 +704,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           Text(
             message.attachmentType ?? 'File',
             style: const TextStyle(
-              fontFamily: 'Crimson', fontSize: 11, color: Colors.black54,
+              fontFamily: 'Crimson',
+              fontSize: 11,
+              color: Colors.black54,
             ),
           ),
         ],
@@ -728,9 +753,16 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                   ? const SizedBox(
                       width: 18,
                       height: 18,
-                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2,
+                      ),
                     )
-                  : const Icon(Icons.send_rounded, color: Colors.white, size: 22),
+                  : const Icon(
+                      Icons.send_rounded,
+                      color: Colors.white,
+                      size: 22,
+                    ),
             ),
           ),
         ],

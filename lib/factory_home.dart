@@ -63,12 +63,23 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
   @override
   void initState() {
     super.initState();
-    _refreshProductOptions();
-    _loadFactoryRating();
-    _loadIncomingRequestsCount();
+    try {
+      _refreshProductOptions();
+      _loadFactoryRating().catchError((e) {
+        print('Error loading factory rating: $e');
+      });
+      _loadIncomingRequestsCount().catchError((e) {
+        print('Error loading incoming requests: $e');
+      });
+    } catch (e) {
+      print('Error in FactoryHomeScreen initState: $e');
+    }
+
     _incomingCountTimer = Timer.periodic(
       const Duration(seconds: 30),
-      (_) => _loadIncomingRequestsCount(),
+      (_) => _loadIncomingRequestsCount().catchError((e) {
+        print('Error in periodic requests load: $e');
+      }),
     );
   }
 
@@ -87,6 +98,13 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
   Future<void> _loadIncomingRequestsCount() async {
     try {
       final token = UserProfileStore.instance.authToken;
+      if (token == null || token.isEmpty) {
+        if (mounted) {
+          setState(() => _isLoadingIncomingRequests = false);
+        }
+        return;
+      }
+
       final notifications = await NotificationsApi.fetchNotifications(
         token,
         limit: 100,
@@ -128,7 +146,8 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
           _isLoadingIncomingRequests = false;
         });
       }
-    } catch (_) {
+    } catch (e) {
+      print('Error loading incoming requests: $e');
       if (mounted) setState(() => _isLoadingIncomingRequests = false);
     }
   }
@@ -186,7 +205,10 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
 
   Future<void> _loadFactoryRating() async {
     final token = UserProfileStore.instance.authToken;
-    if (token == null || token.isEmpty) return;
+    if (token == null || token.isEmpty) {
+      debugPrint('Warning: No token available for loading factory rating');
+      return;
+    }
 
     try {
       final profile = await FactoryApi.fetchCurrentFactoryProfile(token);

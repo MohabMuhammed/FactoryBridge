@@ -74,15 +74,25 @@ class _LoginScreenState extends State<LoginScreen> {
           data['_id']?.toString() ?? data['id']?.toString(),
         );
 
-        final backendProfile = await UserProfileApi.fetchProfile(
-          userRole,
-          token,
-        );
-        if (backendProfile != null) {
-          backendProfile.email = email;
-          backendProfile.username = username;
-          UserProfileStore.instance.current = backendProfile;
-        } else {
+        try {
+          final backendProfile = await UserProfileApi.fetchProfile(
+            userRole,
+            token,
+          );
+          if (backendProfile != null) {
+            backendProfile.email = email;
+            backendProfile.username = username;
+            UserProfileStore.instance.current = backendProfile;
+          } else {
+            UserProfileStore.instance.initialize(
+              userType: userRole,
+              username: username,
+              email: email,
+            );
+          }
+        } catch (profileError) {
+          print('Error fetching profile: $profileError');
+          // Initialize with basic data if profile fetch fails
           UserProfileStore.instance.initialize(
             userType: userRole,
             username: username,
@@ -97,13 +107,13 @@ class _LoginScreenState extends State<LoginScreen> {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(const SnackBar(content: Text('Login successful!')));
-final targetRoute = userRole == 'factory'
-    ? FactoryHomeScreen.routeName
-    : userRole == 'brand'
-    ? BrandHomeScreen.routeName
-    : userRole == 'admin'
-    ? AdminDashboardScreen.routeName // ← أضيفي ده
-    : SelectUserScreen.routeName;
+        final targetRoute = userRole == 'factory'
+            ? FactoryHomeScreen.routeName
+            : userRole == 'brand'
+            ? BrandHomeScreen.routeName
+            : userRole == 'admin'
+            ? AdminDashboardScreen.routeName
+            : SelectUserScreen.routeName;
         Navigator.pushNamedAndRemoveUntil(
           context,
           targetRoute,
@@ -115,11 +125,14 @@ final targetRoute = userRole == 'factory'
         );
       }
     } catch (e) {
+      print('Login error: $e');
       if (!mounted) return;
-      Navigator.pop(context);
+      try {
+        Navigator.pop(context);
+      } catch (_) {}
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text("Error: Connection failed")));
+      ).showSnackBar(SnackBar(content: Text("Error: ${e.toString()}")));
     }
   }
 

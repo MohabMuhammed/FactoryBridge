@@ -3,6 +3,11 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'constants/colors.dart';
 import 'api/api_config.dart';
+import 'profile_data_store.dart';
+
+//        ****Admin Credentials****
+// Email: basmala21102004@gmail.com
+// Password: 12341234
 
 class AdminDashboardScreen extends StatefulWidget {
   static const routeName = '/admin-dashboard';
@@ -34,24 +39,30 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
 
   // ── Filtered getters ──────────────────────────────────────────────────────
   List<Map<String, dynamic>> get _filteredUsers => _users
-      .where((u) =>
-          (u['name'] ?? '').toLowerCase().contains(_searchQuery) ||
-          (u['email'] ?? '').toLowerCase().contains(_searchQuery) ||
-          (u['role'] ?? '').toLowerCase().contains(_searchQuery))
+      .where(
+        (u) =>
+            (u['name'] ?? '').toLowerCase().contains(_searchQuery) ||
+            (u['email'] ?? '').toLowerCase().contains(_searchQuery) ||
+            (u['role'] ?? '').toLowerCase().contains(_searchQuery),
+      )
       .toList();
 
   List<Map<String, dynamic>> get _filteredFactories => _factories
-      .where((f) =>
-          (f['factoryName'] ?? '').toLowerCase().contains(_searchQuery) ||
-          (f['location'] ?? '').toLowerCase().contains(_searchQuery) ||
-          (f['productCategories'] ?? '').toLowerCase().contains(_searchQuery))
+      .where(
+        (f) =>
+            (f['factoryName'] ?? '').toLowerCase().contains(_searchQuery) ||
+            (f['location'] ?? '').toLowerCase().contains(_searchQuery) ||
+            (f['productCategories'] ?? '').toLowerCase().contains(_searchQuery),
+      )
       .toList();
 
   List<Map<String, dynamic>> get _filteredBrands => _brands
-      .where((b) =>
-          (b['brandName'] ?? '').toLowerCase().contains(_searchQuery) ||
-          (b['location'] ?? '').toLowerCase().contains(_searchQuery) ||
-          (b['productCategories'] ?? '').toLowerCase().contains(_searchQuery))
+      .where(
+        (b) =>
+            (b['brandName'] ?? '').toLowerCase().contains(_searchQuery) ||
+            (b['location'] ?? '').toLowerCase().contains(_searchQuery) ||
+            (b['productCategories'] ?? '').toLowerCase().contains(_searchQuery),
+      )
       .toList();
 
   // ── Analytics computed ────────────────────────────────────────────────────
@@ -97,13 +108,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         'icon': status == 'accepted'
             ? Icons.check_circle
             : status == 'rejected'
-                ? Icons.cancel
-                : Icons.hourglass_empty,
+            ? Icons.cancel
+            : Icons.hourglass_empty,
         'color': status == 'accepted'
             ? Colors.green
             : status == 'rejected'
-                ? Colors.red
-                : Colors.orange,
+            ? Colors.red
+            : Colors.orange,
         'text': '$brandName → $factoryName',
         'sub': 'Request $status • ${r['productName'] ?? ''}',
         'date': r['createdAt'] ?? '',
@@ -145,7 +156,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       if (res.statusCode == 200) {
         final body = jsonDecode(res.body);
         setState(
-            () => _users = List<Map<String, dynamic>>.from(body['data'] ?? []));
+          () => _users = List<Map<String, dynamic>>.from(body['data'] ?? []),
+        );
       }
     } catch (_) {}
     setState(() => _loadingUsers = false);
@@ -157,8 +169,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       final res = await http.get(apiUri('factory/admin/all'));
       if (res.statusCode == 200) {
         final body = jsonDecode(res.body);
-        setState(() =>
-            _factories = List<Map<String, dynamic>>.from(body['data'] ?? []));
+        setState(
+          () =>
+              _factories = List<Map<String, dynamic>>.from(body['data'] ?? []),
+        );
       }
     } catch (_) {}
     setState(() => _loadingFactories = false);
@@ -170,8 +184,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       final res = await http.get(apiUri('brand/admin/all'));
       if (res.statusCode == 200) {
         final body = jsonDecode(res.body);
-        setState(() =>
-            _brands = List<Map<String, dynamic>>.from(body['data'] ?? []));
+        setState(
+          () => _brands = List<Map<String, dynamic>>.from(body['data'] ?? []),
+        );
       }
     } catch (_) {}
     setState(() => _loadingBrands = false);
@@ -183,8 +198,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       final res = await http.get(apiUri('sampleRequests/admin/all'));
       if (res.statusCode == 200) {
         final body = jsonDecode(res.body);
-        setState(() =>
-            _requests = List<Map<String, dynamic>>.from(body['data'] ?? []));
+        setState(
+          () => _requests = List<Map<String, dynamic>>.from(body['data'] ?? []),
+        );
       }
     } catch (_) {}
     setState(() => _loadingRequests = false);
@@ -192,7 +208,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
 
   Future<void> _deleteUser(String userId) async {
     final confirm = await _showConfirmDialog(
-        'Delete User', 'Are you sure you want to delete this user?');
+      'Delete User',
+      'Are you sure you want to delete this user?',
+    );
     if (!confirm) return;
     try {
       await http.delete(apiUri('auth/admin/users/$userId'));
@@ -202,7 +220,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
 
   Future<void> _deleteFactory(String factoryId) async {
     final confirm = await _showConfirmDialog(
-        'Delete Factory', 'Are you sure you want to delete this factory?');
+      'Delete Factory',
+      'Are you sure you want to delete this factory?',
+    );
     if (!confirm) return;
     try {
       await http.delete(apiUri('factory/admin/$factoryId'));
@@ -212,7 +232,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
 
   Future<void> _deleteBrand(String brandId) async {
     final confirm = await _showConfirmDialog(
-        'Delete Brand', 'Are you sure you want to delete this brand?');
+      'Delete Brand',
+      'Are you sure you want to delete this brand?',
+    );
     if (!confirm) return;
     try {
       await http.delete(apiUri('brand/admin/$brandId'));
@@ -224,23 +246,29 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     return await showDialog<bool>(
           context: context,
           builder: (_) => AlertDialog(
-            title: Text(title,
-                style: const TextStyle(
-                    fontFamily: 'Crimson', fontWeight: FontWeight.w700)),
-            content: Text(message,
-                style:
-                    const TextStyle(fontFamily: 'Crimson', fontSize: 16)),
+            title: Text(
+              title,
+              style: const TextStyle(
+                fontFamily: 'Crimson',
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            content: Text(
+              message,
+              style: const TextStyle(fontFamily: 'Crimson', fontSize: 16),
+            ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
                 child: const Text('Cancel'),
               ),
               ElevatedButton(
-                style:
-                    ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
                 onPressed: () => Navigator.pop(context, true),
-                child: const Text('Delete',
-                    style: TextStyle(color: Colors.white)),
+                child: const Text(
+                  'Delete',
+                  style: TextStyle(color: Colors.white),
+                ),
               ),
             ],
           ),
@@ -252,11 +280,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     final confirm = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('Log Out',
-            style: TextStyle(
-                fontFamily: 'Crimson', fontWeight: FontWeight.w700)),
-        content: const Text('Are you sure you want to log out?',
-            style: TextStyle(fontFamily: 'Crimson', fontSize: 16)),
+        title: const Text(
+          'Log Out',
+          style: TextStyle(fontFamily: 'Crimson', fontWeight: FontWeight.w700),
+        ),
+        content: const Text(
+          'Are you sure you want to log out?',
+          style: TextStyle(fontFamily: 'Crimson', fontSize: 16),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -264,17 +295,22 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.buttonBlue),
+              backgroundColor: AppColors.buttonBlue,
+            ),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Log Out',
-                style: TextStyle(color: Colors.white)),
+            child: const Text('Log Out', style: TextStyle(color: Colors.white)),
           ),
         ],
       ),
     );
     if (confirm == true) {
-      Navigator.of(context)
-          .pushNamedAndRemoveUntil('/login', (route) => false);
+      // Clear the session on logout to prevent state conflicts
+      await UserProfileStore.instance.clearSession();
+      if (mounted) {
+        Navigator.of(
+          context,
+        ).pushNamedAndRemoveUntil('/login', (route) => false);
+      }
     }
   }
 
@@ -297,10 +333,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         title: const Text(
           '⚙️ Admin Dashboard',
           style: TextStyle(
-              fontFamily: 'Crimson',
-              fontWeight: FontWeight.w700,
-              fontSize: 22,
-              color: Colors.white),
+            fontFamily: 'Crimson',
+            fontWeight: FontWeight.w700,
+            fontSize: 22,
+            color: Colors.white,
+          ),
         ),
         iconTheme: const IconThemeData(color: Colors.white),
         actions: [
@@ -313,18 +350,24 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             child: TextButton.icon(
               onPressed: _logout,
               icon: const Icon(Icons.logout, color: Colors.white, size: 18),
-              label: const Text('Log Out',
-                  style: TextStyle(
-                      fontFamily: 'Crimson',
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
-                      color: Colors.white)),
+              label: const Text(
+                'Log Out',
+                style: TextStyle(
+                  fontFamily: 'Crimson',
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                  color: Colors.white,
+                ),
+              ),
               style: TextButton.styleFrom(
                 backgroundColor: AppColors.buttonBlue,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20)),
+                  borderRadius: BorderRadius.circular(20),
+                ),
               ),
             ),
           ),
@@ -337,9 +380,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
           isScrollable: true,
           tabAlignment: TabAlignment.start,
           labelStyle: const TextStyle(
-              fontFamily: 'Crimson',
-              fontWeight: FontWeight.w700,
-              fontSize: 15),
+            fontFamily: 'Crimson',
+            fontWeight: FontWeight.w700,
+            fontSize: 15,
+          ),
           tabs: [
             Tab(text: 'Users (${_users.length})'),
             Tab(text: 'Factories (${_factories.length})'),
@@ -365,10 +409,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                         _statChip('👤 Users', _users.length, Colors.blue),
                         const SizedBox(width: 10),
                         _statChip(
-                            '🏭 Factories', _factories.length, Colors.green),
+                          '🏭 Factories',
+                          _factories.length,
+                          Colors.green,
+                        ),
                         const SizedBox(width: 10),
-                        _statChip(
-                            '🏷️ Brands', _brands.length, Colors.purple),
+                        _statChip('🏷️ Brands', _brands.length, Colors.purple),
                       ],
                     ),
                     const SizedBox(height: 12),
@@ -379,27 +425,36 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                         borderRadius: BorderRadius.circular(22),
                         boxShadow: const [
                           BoxShadow(
-                              color: Color.fromRGBO(0, 0, 0, 0.08),
-                              blurRadius: 8,
-                              offset: Offset(0, 2)),
+                            color: Color.fromRGBO(0, 0, 0, 0.08),
+                            blurRadius: 8,
+                            offset: Offset(0, 2),
+                          ),
                         ],
                       ),
                       child: TextField(
                         controller: _searchController,
                         onChanged: (v) => setState(
-                            () => _searchQuery = v.toLowerCase().trim()),
+                          () => _searchQuery = v.toLowerCase().trim(),
+                        ),
                         decoration: InputDecoration(
                           hintText: 'Search by name, email, location...',
                           hintStyle: const TextStyle(
-                              fontFamily: 'Crimson',
-                              fontSize: 14,
-                              color: Colors.black38),
-                          prefixIcon: const Icon(Icons.search,
-                              color: Colors.black38, size: 20),
+                            fontFamily: 'Crimson',
+                            fontSize: 14,
+                            color: Colors.black38,
+                          ),
+                          prefixIcon: const Icon(
+                            Icons.search,
+                            color: Colors.black38,
+                            size: 20,
+                          ),
                           suffixIcon: _searchQuery.isNotEmpty
                               ? IconButton(
-                                  icon: const Icon(Icons.close,
-                                      size: 18, color: Colors.black38),
+                                  icon: const Icon(
+                                    Icons.close,
+                                    size: 18,
+                                    color: Colors.black38,
+                                  ),
                                   onPressed: () {
                                     _searchController.clear();
                                     setState(() => _searchQuery = '');
@@ -407,8 +462,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                                 )
                               : null,
                           border: InputBorder.none,
-                          contentPadding:
-                              const EdgeInsets.symmetric(vertical: 12),
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 12,
+                          ),
                         ),
                       ),
                     ),
@@ -437,11 +493,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
   // ANALYTICS TAB
   // ══════════════════════════════════════════════════════════════════════════
   Widget _buildAnalyticsTab() {
-    final isLoading = _loadingRequests || _loadingUsers ||
-        _loadingFactories || _loadingBrands;
+    final isLoading =
+        _loadingRequests ||
+        _loadingUsers ||
+        _loadingFactories ||
+        _loadingBrands;
     if (isLoading) {
       return const Center(
-          child: CircularProgressIndicator(color: AppColors.primaryBlue));
+        child: CircularProgressIndicator(color: AppColors.primaryBlue),
+      );
     }
 
     return ListView(
@@ -452,21 +512,37 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         const SizedBox(height: 10),
         Row(
           children: [
-            _analyticsCard('Total Users', _users.length, Icons.people,
-                AppColors.primaryBlue),
+            _analyticsCard(
+              'Total Users',
+              _users.length,
+              Icons.people,
+              AppColors.primaryBlue,
+            ),
             const SizedBox(width: 10),
-            _analyticsCard('Factories', _factories.length, Icons.factory,
-                Colors.green),
+            _analyticsCard(
+              'Factories',
+              _factories.length,
+              Icons.factory,
+              Colors.green,
+            ),
           ],
         ),
         const SizedBox(height: 10),
         Row(
           children: [
             _analyticsCard(
-                'Brands', _brands.length, Icons.storefront, Colors.purple),
+              'Brands',
+              _brands.length,
+              Icons.storefront,
+              Colors.purple,
+            ),
             const SizedBox(width: 10),
-            _analyticsCard('Total Requests', _requests.length,
-                Icons.send_rounded, Colors.orange),
+            _analyticsCard(
+              'Total Requests',
+              _requests.length,
+              Icons.send_rounded,
+              Colors.orange,
+            ),
           ],
         ),
 
@@ -480,23 +556,33 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
           decoration: _cardDecoration(),
           child: Column(
             children: [
-              _requestStatRow('Pending', _pendingRequests, Colors.orange,
-                  _requests.isEmpty ? 0 : _pendingRequests / _requests.length),
+              _requestStatRow(
+                'Pending',
+                _pendingRequests,
+                Colors.orange,
+                _requests.isEmpty ? 0 : _pendingRequests / _requests.length,
+              ),
               const SizedBox(height: 12),
-              _requestStatRow('Accepted', _acceptedRequests, Colors.green,
-                  _requests.isEmpty
-                      ? 0
-                      : _acceptedRequests / _requests.length),
+              _requestStatRow(
+                'Accepted',
+                _acceptedRequests,
+                Colors.green,
+                _requests.isEmpty ? 0 : _acceptedRequests / _requests.length,
+              ),
               const SizedBox(height: 12),
-              _requestStatRow('Rejected', _rejectedRequests, Colors.red,
-                  _requests.isEmpty
-                      ? 0
-                      : _rejectedRequests / _requests.length),
+              _requestStatRow(
+                'Rejected',
+                _rejectedRequests,
+                Colors.red,
+                _requests.isEmpty ? 0 : _rejectedRequests / _requests.length,
+              ),
               const SizedBox(height: 16),
               // acceptance rate summary
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.green.shade50,
                   borderRadius: BorderRadius.circular(10),
@@ -505,18 +591,22 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.thumb_up_alt_outlined,
-                        color: Colors.green, size: 16),
+                    const Icon(
+                      Icons.thumb_up_alt_outlined,
+                      color: Colors.green,
+                      size: 16,
+                    ),
                     const SizedBox(width: 6),
                     Text(
                       _requests.isEmpty
                           ? 'No requests yet'
                           : 'Acceptance rate: ${(_acceptedRequests / _requests.length * 100).toStringAsFixed(1)}%',
                       style: const TextStyle(
-                          fontFamily: 'Crimson',
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.green),
+                        fontFamily: 'Crimson',
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.green,
+                      ),
                     ),
                   ],
                 ),
@@ -535,11 +625,23 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
           decoration: _cardDecoration(),
           child: Column(
             children: [
-              _roleRow('Factory accounts', _users.where((u) => u['role'] == 'factory').length, Colors.green),
+              _roleRow(
+                'Factory accounts',
+                _users.where((u) => u['role'] == 'factory').length,
+                Colors.green,
+              ),
               const SizedBox(height: 12),
-              _roleRow('Brand accounts', _users.where((u) => u['role'] == 'brand').length, Colors.purple),
+              _roleRow(
+                'Brand accounts',
+                _users.where((u) => u['role'] == 'brand').length,
+                Colors.purple,
+              ),
               const SizedBox(height: 12),
-              _roleRow('Admin accounts', _users.where((u) => u['role'] == 'admin').length, AppColors.primaryBlue),
+              _roleRow(
+                'Admin accounts',
+                _users.where((u) => u['role'] == 'admin').length,
+                AppColors.primaryBlue,
+              ),
             ],
           ),
         ),
@@ -557,8 +659,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             decoration: _cardDecoration(),
             child: Column(
               children: _topCategories.entries.map((e) {
-                final maxVal =
-                    _topCategories.values.reduce((a, b) => a > b ? a : b);
+                final maxVal = _topCategories.values.reduce(
+                  (a, b) => a > b ? a : b,
+                );
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Column(
@@ -568,20 +671,26 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Expanded(
-                            child: Text(e.key,
-                                style: const TextStyle(
-                                    fontFamily: 'Crimson',
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.navyBlue),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis),
-                          ),
-                          Text('${e.value}',
+                            child: Text(
+                              e.key,
                               style: const TextStyle(
-                                  fontFamily: 'Crimson',
-                                  fontSize: 13,
-                                  color: Colors.black54)),
+                                fontFamily: 'Crimson',
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.navyBlue,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          Text(
+                            '${e.value}',
+                            style: const TextStyle(
+                              fontFamily: 'Crimson',
+                              fontSize: 13,
+                              color: Colors.black54,
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 4),
@@ -592,7 +701,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                           minHeight: 8,
                           backgroundColor: Colors.grey.shade100,
                           valueColor: const AlwaysStoppedAnimation<Color>(
-                              AppColors.primaryBlue),
+                            AppColors.primaryBlue,
+                          ),
                         ),
                       ),
                     ],
@@ -620,34 +730,46 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                   children: [
                     Padding(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 10),
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
                       child: Row(
                         children: [
                           CircleAvatar(
                             radius: 18,
-                            backgroundColor:
-                                (a['color'] as Color).withValues(alpha: 0.12),
-                            child: Icon(a['icon'] as IconData,
-                                color: a['color'] as Color, size: 16),
+                            backgroundColor: (a['color'] as Color).withValues(
+                              alpha: 0.12,
+                            ),
+                            child: Icon(
+                              a['icon'] as IconData,
+                              color: a['color'] as Color,
+                              size: 16,
+                            ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(a['text'] as String,
-                                    style: const TextStyle(
-                                        fontFamily: 'Crimson',
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.navyBlue),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis),
-                                Text(a['sub'] as String,
-                                    style: const TextStyle(
-                                        fontFamily: 'Crimson',
-                                        fontSize: 12,
-                                        color: Colors.black45)),
+                                Text(
+                                  a['text'] as String,
+                                  style: const TextStyle(
+                                    fontFamily: 'Crimson',
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.navyBlue,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                Text(
+                                  a['sub'] as String,
+                                  style: const TextStyle(
+                                    fontFamily: 'Crimson',
+                                    fontSize: 12,
+                                    color: Colors.black45,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
@@ -668,12 +790,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
   }
 
   // ── Analytics helpers ──────────────────────────────────────────────────────
-  Widget _sectionTitle(String title) => Text(title,
-      style: const TextStyle(
-          fontFamily: 'Crimson',
-          fontWeight: FontWeight.w700,
-          fontSize: 18,
-          color: AppColors.navyBlue));
+  Widget _sectionTitle(String title) => Text(
+    title,
+    style: const TextStyle(
+      fontFamily: 'Crimson',
+      fontWeight: FontWeight.w700,
+      fontSize: 18,
+      color: AppColors.navyBlue,
+    ),
+  );
 
   Widget _analyticsCard(String label, int value, IconData icon, Color color) {
     return Expanded(
@@ -684,9 +809,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
           borderRadius: BorderRadius.circular(14),
           boxShadow: const [
             BoxShadow(
-                color: Color.fromRGBO(0, 0, 0, 0.06),
-                blurRadius: 8,
-                offset: Offset(0, 2))
+              color: Color.fromRGBO(0, 0, 0, 0.06),
+              blurRadius: 8,
+              offset: Offset(0, 2),
+            ),
           ],
         ),
         child: Column(
@@ -694,49 +820,67 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
           children: [
             Icon(icon, color: color, size: 28),
             const SizedBox(height: 8),
-            Text('$value',
-                style: TextStyle(
-                    fontFamily: 'Crimson',
-                    fontWeight: FontWeight.w700,
-                    fontSize: 28,
-                    color: color)),
-            Text(label,
-                style: const TextStyle(
-                    fontFamily: 'Crimson', fontSize: 13, color: Colors.black54)),
+            Text(
+              '$value',
+              style: TextStyle(
+                fontFamily: 'Crimson',
+                fontWeight: FontWeight.w700,
+                fontSize: 28,
+                color: color,
+              ),
+            ),
+            Text(
+              label,
+              style: const TextStyle(
+                fontFamily: 'Crimson',
+                fontSize: 13,
+                color: Colors.black54,
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _requestStatRow(
-      String label, int count, Color color, double ratio) {
+  Widget _requestStatRow(String label, int count, Color color, double ratio) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(children: [
-              Container(
+            Row(
+              children: [
+                Container(
                   width: 10,
                   height: 10,
                   decoration: BoxDecoration(
-                      color: color, borderRadius: BorderRadius.circular(3))),
-              const SizedBox(width: 8),
-              Text(label,
+                    color: color,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  label,
                   style: const TextStyle(
-                      fontFamily: 'Crimson',
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.navyBlue)),
-            ]),
-            Text('$count',
-                style: TextStyle(
                     fontFamily: 'Crimson',
                     fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: color)),
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.navyBlue,
+                  ),
+                ),
+              ],
+            ),
+            Text(
+              '$count',
+              style: TextStyle(
+                fontFamily: 'Crimson',
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: color,
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 6),
@@ -759,24 +903,30 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
   }
 
   BoxDecoration _cardDecoration() => BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: const [
-          BoxShadow(
-              color: Color.fromRGBO(0, 0, 0, 0.06),
-              blurRadius: 8,
-              offset: Offset(0, 2))
-        ],
-      );
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(14),
+    boxShadow: const [
+      BoxShadow(
+        color: Color.fromRGBO(0, 0, 0, 0.06),
+        blurRadius: 8,
+        offset: Offset(0, 2),
+      ),
+    ],
+  );
 
   Widget _emptyState(String msg) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(msg,
-              style: const TextStyle(
-                  fontFamily: 'Crimson', fontSize: 15, color: Colors.black38)),
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Text(
+        msg,
+        style: const TextStyle(
+          fontFamily: 'Crimson',
+          fontSize: 15,
+          color: Colors.black38,
         ),
-      );
+      ),
+    ),
+  );
 
   // ══════════════════════════════════════════════════════════════════════════
   // SHARED WIDGETS
@@ -792,15 +942,23 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         ),
         child: Column(
           children: [
-            Text('$count',
-                style: TextStyle(
-                    fontFamily: 'Crimson',
-                    fontWeight: FontWeight.w700,
-                    fontSize: 24,
-                    color: color)),
-            Text(label,
-                style: TextStyle(
-                    fontFamily: 'Crimson', fontSize: 12, color: color)),
+            Text(
+              '$count',
+              style: TextStyle(
+                fontFamily: 'Crimson',
+                fontWeight: FontWeight.w700,
+                fontSize: 24,
+                color: color,
+              ),
+            ),
+            Text(
+              label,
+              style: TextStyle(
+                fontFamily: 'Crimson',
+                fontSize: 12,
+                color: color,
+              ),
+            ),
           ],
         ),
       ),
@@ -813,16 +971,22 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
   Widget _buildUsersList() {
     if (_loadingUsers)
       return const Center(
-          child: CircularProgressIndicator(color: AppColors.primaryBlue));
+        child: CircularProgressIndicator(color: AppColors.primaryBlue),
+      );
     final list = _filteredUsers;
     if (list.isEmpty)
       return Center(
-          child: Text(
-              _searchQuery.isEmpty
-                  ? 'No users found.'
-                  : 'No results for "$_searchQuery"',
-              style: const TextStyle(
-                  fontFamily: 'Crimson', fontSize: 16, color: Colors.black45)));
+        child: Text(
+          _searchQuery.isEmpty
+              ? 'No users found.'
+              : 'No results for "$_searchQuery"',
+          style: const TextStyle(
+            fontFamily: 'Crimson',
+            fontSize: 16,
+            color: Colors.black45,
+          ),
+        ),
+      );
     return ListView.builder(
       padding: const EdgeInsets.all(16),
       itemCount: list.length,
@@ -837,9 +1001,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             borderRadius: BorderRadius.circular(14),
             boxShadow: const [
               BoxShadow(
-                  color: Color.fromRGBO(0, 0, 0, 0.06),
-                  blurRadius: 8,
-                  offset: Offset(0, 2))
+                color: Color.fromRGBO(0, 0, 0, 0.06),
+                blurRadius: 8,
+                offset: Offset(0, 2),
+              ),
             ],
           ),
           child: Row(
@@ -849,53 +1014,65 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                     ? Colors.green.shade100
                     : Colors.purple.shade100,
                 child: Icon(
-                    role == 'factory' ? Icons.factory : Icons.storefront,
-                    color:
-                        role == 'factory' ? Colors.green : Colors.purple,
-                    size: 20),
+                  role == 'factory' ? Icons.factory : Icons.storefront,
+                  color: role == 'factory' ? Colors.green : Colors.purple,
+                  size: 20,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(user['name'] ?? '',
-                        style: const TextStyle(
-                            fontFamily: 'Crimson',
-                            fontWeight: FontWeight.w700,
-                            fontSize: 15,
-                            color: AppColors.navyBlue)),
-                    Text(user['email'] ?? '',
-                        style: const TextStyle(
-                            fontFamily: 'Crimson',
-                            fontSize: 13,
-                            color: Colors.black54)),
+                    Text(
+                      user['name'] ?? '',
+                      style: const TextStyle(
+                        fontFamily: 'Crimson',
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                        color: AppColors.navyBlue,
+                      ),
+                    ),
+                    Text(
+                      user['email'] ?? '',
+                      style: const TextStyle(
+                        fontFamily: 'Crimson',
+                        fontSize: 13,
+                        color: Colors.black54,
+                      ),
+                    ),
                   ],
                 ),
               ),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: role == 'factory'
                       ? Colors.green.shade50
                       : Colors.purple.shade50,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Text(role,
-                    style: TextStyle(
-                        fontFamily: 'Crimson',
-                        fontSize: 12,
-                        color: role == 'factory'
-                            ? Colors.green.shade700
-                            : Colors.purple.shade700,
-                        fontWeight: FontWeight.w600)),
+                child: Text(
+                  role,
+                  style: TextStyle(
+                    fontFamily: 'Crimson',
+                    fontSize: 12,
+                    color: role == 'factory'
+                        ? Colors.green.shade700
+                        : Colors.purple.shade700,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
               const SizedBox(width: 8),
               IconButton(
-                  icon: const Icon(Icons.delete_outline,
-                      color: Colors.redAccent, size: 20),
-                  onPressed: () => _deleteUser(user['_id'])),
+                icon: const Icon(
+                  Icons.delete_outline,
+                  color: Colors.redAccent,
+                  size: 20,
+                ),
+                onPressed: () => _deleteUser(user['_id']),
+              ),
             ],
           ),
         );
@@ -906,16 +1083,22 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
   Widget _buildFactoriesList() {
     if (_loadingFactories)
       return const Center(
-          child: CircularProgressIndicator(color: AppColors.primaryBlue));
+        child: CircularProgressIndicator(color: AppColors.primaryBlue),
+      );
     final list = _filteredFactories;
     if (list.isEmpty)
       return Center(
-          child: Text(
-              _searchQuery.isEmpty
-                  ? 'No factories found.'
-                  : 'No results for "$_searchQuery"',
-              style: const TextStyle(
-                  fontFamily: 'Crimson', fontSize: 16, color: Colors.black45)));
+        child: Text(
+          _searchQuery.isEmpty
+              ? 'No factories found.'
+              : 'No results for "$_searchQuery"',
+          style: const TextStyle(
+            fontFamily: 'Crimson',
+            fontSize: 16,
+            color: Colors.black45,
+          ),
+        ),
+      );
     return ListView.builder(
       padding: const EdgeInsets.all(16),
       itemCount: list.length,
@@ -929,9 +1112,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             borderRadius: BorderRadius.circular(14),
             boxShadow: const [
               BoxShadow(
-                  color: Color.fromRGBO(0, 0, 0, 0.06),
-                  blurRadius: 8,
-                  offset: Offset(0, 2))
+                color: Color.fromRGBO(0, 0, 0, 0.06),
+                blurRadius: 8,
+                offset: Offset(0, 2),
+              ),
             ],
           ),
           child: Row(
@@ -939,8 +1123,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
               CircleAvatar(
                 radius: 24,
                 backgroundColor: Colors.green.shade50,
-                backgroundImage: f['logo'] != null &&
-                        f['logo'].toString().isNotEmpty
+                backgroundImage:
+                    f['logo'] != null && f['logo'].toString().isNotEmpty
                     ? NetworkImage(f['logo'])
                     : null,
                 child: f['logo'] == null || f['logo'].toString().isEmpty
@@ -952,31 +1136,44 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(f['factoryName'] ?? '',
-                        style: const TextStyle(
-                            fontFamily: 'Crimson',
-                            fontWeight: FontWeight.w700,
-                            fontSize: 15,
-                            color: AppColors.navyBlue)),
-                    Text(f['location'] ?? '',
-                        style: const TextStyle(
-                            fontFamily: 'Crimson',
-                            fontSize: 13,
-                            color: Colors.black54)),
-                    Text(f['productCategories'] ?? '',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontFamily: 'Crimson',
-                            fontSize: 12,
-                            color: Colors.black38)),
+                    Text(
+                      f['factoryName'] ?? '',
+                      style: const TextStyle(
+                        fontFamily: 'Crimson',
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                        color: AppColors.navyBlue,
+                      ),
+                    ),
+                    Text(
+                      f['location'] ?? '',
+                      style: const TextStyle(
+                        fontFamily: 'Crimson',
+                        fontSize: 13,
+                        color: Colors.black54,
+                      ),
+                    ),
+                    Text(
+                      f['productCategories'] ?? '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'Crimson',
+                        fontSize: 12,
+                        color: Colors.black38,
+                      ),
+                    ),
                   ],
                 ),
               ),
               IconButton(
-                  icon: const Icon(Icons.delete_outline,
-                      color: Colors.redAccent, size: 20),
-                  onPressed: () => _deleteFactory(f['_id'])),
+                icon: const Icon(
+                  Icons.delete_outline,
+                  color: Colors.redAccent,
+                  size: 20,
+                ),
+                onPressed: () => _deleteFactory(f['_id']),
+              ),
             ],
           ),
         );
@@ -987,16 +1184,22 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
   Widget _buildBrandsList() {
     if (_loadingBrands)
       return const Center(
-          child: CircularProgressIndicator(color: AppColors.primaryBlue));
+        child: CircularProgressIndicator(color: AppColors.primaryBlue),
+      );
     final list = _filteredBrands;
     if (list.isEmpty)
       return Center(
-          child: Text(
-              _searchQuery.isEmpty
-                  ? 'No brands found.'
-                  : 'No results for "$_searchQuery"',
-              style: const TextStyle(
-                  fontFamily: 'Crimson', fontSize: 16, color: Colors.black45)));
+        child: Text(
+          _searchQuery.isEmpty
+              ? 'No brands found.'
+              : 'No results for "$_searchQuery"',
+          style: const TextStyle(
+            fontFamily: 'Crimson',
+            fontSize: 16,
+            color: Colors.black45,
+          ),
+        ),
+      );
     return ListView.builder(
       padding: const EdgeInsets.all(16),
       itemCount: list.length,
@@ -1010,9 +1213,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             borderRadius: BorderRadius.circular(14),
             boxShadow: const [
               BoxShadow(
-                  color: Color.fromRGBO(0, 0, 0, 0.06),
-                  blurRadius: 8,
-                  offset: Offset(0, 2))
+                color: Color.fromRGBO(0, 0, 0, 0.06),
+                blurRadius: 8,
+                offset: Offset(0, 2),
+              ),
             ],
           ),
           child: Row(
@@ -1020,13 +1224,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
               CircleAvatar(
                 radius: 24,
                 backgroundColor: Colors.purple.shade50,
-                backgroundImage: b['logo'] != null &&
-                        b['logo'].toString().isNotEmpty
+                backgroundImage:
+                    b['logo'] != null && b['logo'].toString().isNotEmpty
                     ? NetworkImage(b['logo'])
                     : null,
                 child: b['logo'] == null || b['logo'].toString().isEmpty
-                    ? const Icon(Icons.storefront,
-                        color: Colors.purple, size: 22)
+                    ? const Icon(
+                        Icons.storefront,
+                        color: Colors.purple,
+                        size: 22,
+                      )
                     : null,
               ),
               const SizedBox(width: 12),
@@ -1034,31 +1241,44 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(b['brandName'] ?? '',
-                        style: const TextStyle(
-                            fontFamily: 'Crimson',
-                            fontWeight: FontWeight.w700,
-                            fontSize: 15,
-                            color: AppColors.navyBlue)),
-                    Text(b['location'] ?? '',
-                        style: const TextStyle(
-                            fontFamily: 'Crimson',
-                            fontSize: 13,
-                            color: Colors.black54)),
-                    Text(b['productCategories'] ?? '',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontFamily: 'Crimson',
-                            fontSize: 12,
-                            color: Colors.black38)),
+                    Text(
+                      b['brandName'] ?? '',
+                      style: const TextStyle(
+                        fontFamily: 'Crimson',
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                        color: AppColors.navyBlue,
+                      ),
+                    ),
+                    Text(
+                      b['location'] ?? '',
+                      style: const TextStyle(
+                        fontFamily: 'Crimson',
+                        fontSize: 13,
+                        color: Colors.black54,
+                      ),
+                    ),
+                    Text(
+                      b['productCategories'] ?? '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'Crimson',
+                        fontSize: 12,
+                        color: Colors.black38,
+                      ),
+                    ),
                   ],
                 ),
               ),
               IconButton(
-                  icon: const Icon(Icons.delete_outline,
-                      color: Colors.redAccent, size: 20),
-                  onPressed: () => _deleteBrand(b['_id'])),
+                icon: const Icon(
+                  Icons.delete_outline,
+                  color: Colors.redAccent,
+                  size: 20,
+                ),
+                onPressed: () => _deleteBrand(b['_id']),
+              ),
             ],
           ),
         );

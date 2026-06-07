@@ -114,25 +114,65 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
   @override
   void initState() {
     super.initState();
-    FavoritesManager.instance.loadFavorites().then((_) {
-      if (!mounted) return;
-      setState(() {});
-    });
-    _fetchRecommended();
-    _fetchTopDeals();
-    _refreshChatCount();
-    _chatListener = () {
-      if (!mounted) return;
-      setState(
-        () => _chatUnreadCount = ChatUnreadNotifier.instance.count.value,
+    print('BrandHomeScreen initState starting...');
+
+    try {
+      FavoritesManager.instance
+          .loadFavorites()
+          .then((_) {
+            if (!mounted) return;
+            setState(() {});
+          })
+          .catchError((e) {
+            print('Error loading favorites: $e');
+          });
+    } catch (e) {
+      print('Error initializing FavoritesManager: $e');
+    }
+
+    try {
+      _fetchRecommended();
+    } catch (e) {
+      print('Error in _fetchRecommended init: $e');
+    }
+
+    try {
+      _fetchTopDeals();
+    } catch (e) {
+      print('Error in _fetchTopDeals init: $e');
+    }
+
+    try {
+      _refreshChatCount();
+    } catch (e) {
+      print('Error in _refreshChatCount init: $e');
+    }
+
+    try {
+      _chatListener = () {
+        if (!mounted) return;
+        setState(
+          () => _chatUnreadCount = ChatUnreadNotifier.instance.count.value,
+        );
+      };
+      ChatUnreadNotifier.instance.count.addListener(_chatListener!);
+      ChatUnreadNotifier.instance.refresh().catchError((e) {
+        print('Error refreshing chat notifier: $e');
+      });
+    } catch (e) {
+      print('Error initializing chat listener: $e');
+    }
+
+    try {
+      _chatTimer = Timer.periodic(
+        const Duration(seconds: 5),
+        (_) => _refreshChatCount(),
       );
-    };
-    ChatUnreadNotifier.instance.count.addListener(_chatListener!);
-    ChatUnreadNotifier.instance.refresh();
-    _chatTimer = Timer.periodic(
-      const Duration(seconds: 5),
-      (_) => _refreshChatCount(),
-    );
+    } catch (e) {
+      print('Error setting up chat timer: $e');
+    }
+
+    print('BrandHomeScreen initState completed');
   }
 
   Future<void> _refreshChatCount() async {
@@ -146,107 +186,165 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
       // keep current value on error
     }
   }
-Future<void> _fetchRecommended() async {
-  setState(() {
-    _isLoadingRecommended = true;
-    _recommendedError = '';
-  });
-  try {
-    final brandCategory = 
-        UserProfileStore.instance.current?.productCategories ?? '';
+
+  Future<void> _fetchRecommended() async {
+    try {
+      print('_fetchRecommended: Starting...');
+
+      if (!mounted) return;
+      setState(() {
+        _isLoadingRecommended = true;
+        _recommendedError = '';
+      });
+
+      final profile = UserProfileStore.instance.current;
+      print('_fetchRecommended: profile = $profile');
+
+      if (profile == null) {
+        if (!mounted) return;
+        setState(() {
+          _recommendedError = 'Profile data not loaded. Please login again.';
+          _isLoadingRecommended = false;
+        });
+        return;
+      }
+
+      final brandCategory = profile.productCategories ?? '';
+      print('_fetchRecommended: brandCategory = "$brandCategory"');
+
       if (brandCategory.isEmpty) {
-    setState(() {
-      _recommendedFactories = [];
-      _isLoadingRecommended = false;
-    });
-    return;
-  }
-      debugPrint('🔍 Brand category: "$brandCategory"');
-
-    final endpoint = brandCategory.isNotEmpty
-        ? 'factory/ai-recommended?category=${Uri.encodeComponent(brandCategory)}'
-        : 'factory/recommended';
-    
-    final uri = apiUri(endpoint);
-    final response = await http
-        .get(uri, headers: {'Content-Type': 'application/json'})
-        .timeout(const Duration(seconds: 20));
-    
-    if (!mounted) return;
-    if (response.statusCode == 200) {
-      final List<dynamic> data = jsonDecode(response.body);
-      setState(() {
-        _recommendedFactories = data
-            .map((e) => FactoryListingModel.fromJson(e))
-            .toList();
-        _isLoadingRecommended = false;
-      });
-      if (mounted) {
-        _prefetchFactoryImages(_recommendedFactories);
-        _prefetchFactoryRatings(_recommendedFactories);
+        if (!mounted) return;
+        setState(() {
+          _recommendedFactories = [];
+          _isLoadingRecommended = false;
+        });
+        return;
       }
-    } else {
+
+      final endpoint = brandCategory.isNotEmpty
+          ? 'factory/ai-recommended?category=${Uri.encodeComponent(brandCategory)}'
+          : 'factory/recommended';
+
+      print('_fetchRecommended: endpoint = $endpoint');
+
+      final uri = apiUri(endpoint);
+      final response = await http
+          .get(uri, headers: {'Content-Type': 'application/json'})
+          .timeout(const Duration(seconds: 20));
+
+      print('_fetchRecommended: response.statusCode = ${response.statusCode}');
+
+      if (!mounted) return;
+      if (response.statusCode == 200) {
+        final List<dynamic> data = jsonDecode(response.body);
+        print('_fetchRecommended: data count = ${data.length}');
+
+        if (!mounted) return;
+        setState(() {
+          _recommendedFactories = data
+              .map((e) => FactoryListingModel.fromJson(e))
+              .toList();
+          _isLoadingRecommended = false;
+        });
+        if (mounted) {
+          _prefetchFactoryImages(_recommendedFactories);
+          _prefetchFactoryRatings(_recommendedFactories);
+        }
+      } else {
+        if (!mounted) return;
+        setState(() {
+          _recommendedError = 'Failed to load recommended factories.';
+          _isLoadingRecommended = false;
+        });
+      }
+    } catch (e) {
+      print('Error fetching recommended: $e');
+      if (!mounted) return;
       setState(() {
-        _recommendedError = 'Failed to load recommended factories.';
+        _recommendedError = 'Connection error. Check your internet.';
         _isLoadingRecommended = false;
       });
     }
-  } catch (e) {
-    if (!mounted) return;
-    setState(() {
-      _recommendedError = 'Connection error. Check your internet.';
-      _isLoadingRecommended = false;
-    });
   }
-}
-Future<void> _fetchTopDeals() async {
-  setState(() {
-    _isLoadingTopDeals = true;
-    _topDealsError = '';
-  });
-  try {
-    final brandCategory =
-        UserProfileStore.instance.current?.productCategories ?? '';
 
-    // بني endpoint بالكاتيجوري لو موجودة
-    final endpoint = brandCategory.isNotEmpty
-        ? 'factory/top-deals?category=${Uri.encodeComponent(brandCategory)}'
-        : 'factory/top-deals';
+  Future<void> _fetchTopDeals() async {
+    try {
+      print('_fetchTopDeals: Starting...');
 
-    final uri = apiUri(endpoint);
-    final response = await http
-        .get(uri, headers: {'Content-Type': 'application/json'})
-        .timeout(const Duration(seconds: 15));
-
-    if (!mounted) return;
-    if (response.statusCode == 200) {
-      final List<dynamic> data = jsonDecode(response.body);
+      if (!mounted) return;
       setState(() {
-        _topDeals = data.map((e) => FactoryListingModel.fromJson(e)).toList();
-        _isLoadingTopDeals = false;
+        _isLoadingTopDeals = true;
+        _topDealsError = '';
       });
-      if (mounted) {
-        _prefetchFactoryImages(_topDeals);
-        _prefetchFactoryRatings(_topDeals);
+
+      final profile = UserProfileStore.instance.current;
+      print('_fetchTopDeals: profile = $profile');
+
+      if (profile == null) {
+        if (!mounted) return;
+        setState(() {
+          _topDealsError = 'Profile data not loaded. Please login again.';
+          _isLoadingTopDeals = false;
+        });
+        return;
       }
-    } else {
+
+      final brandCategory = profile.productCategories ?? '';
+      print('_fetchTopDeals: brandCategory = "$brandCategory"');
+
+      final endpoint = brandCategory.isNotEmpty
+          ? 'factory/top-deals?category=${Uri.encodeComponent(brandCategory)}'
+          : 'factory/top-deals';
+
+      print('_fetchTopDeals: endpoint = $endpoint');
+
+      final uri = apiUri(endpoint);
+      final response = await http
+          .get(uri, headers: {'Content-Type': 'application/json'})
+          .timeout(const Duration(seconds: 15));
+
+      print('_fetchTopDeals: response.statusCode = ${response.statusCode}');
+
+      if (!mounted) return;
+      if (response.statusCode == 200) {
+        final List<dynamic> data = jsonDecode(response.body);
+        print('_fetchTopDeals: data count = ${data.length}');
+
+        if (!mounted) return;
+        setState(() {
+          _topDeals = data.map((e) => FactoryListingModel.fromJson(e)).toList();
+          _isLoadingTopDeals = false;
+        });
+        if (mounted) {
+          _prefetchFactoryImages(_topDeals);
+          _prefetchFactoryRatings(_topDeals);
+        }
+      } else {
+        if (!mounted) return;
+        setState(() {
+          _topDealsError = 'Failed to load top rated factories.';
+          _isLoadingTopDeals = false;
+        });
+      }
+    } catch (e) {
+      print('Error fetching top deals: $e');
+      if (!mounted) return;
       setState(() {
-        _topDealsError = 'Failed to load top rated factories.';
+        _topDealsError = 'Connection error. Check your internet.';
         _isLoadingTopDeals = false;
       });
     }
-  } catch (e) {
-    if (!mounted) return;
-    setState(() {
-      _topDealsError = 'Connection error. Check your internet.';
-      _isLoadingTopDeals = false;
-    });
   }
-}
 
   Future<void> _prefetchFactoryRatings(List<FactoryListingModel> items) async {
     if (!mounted) return;
     final token = UserProfileStore.instance.authToken;
+
+    // Don't try to fetch ratings if no token is available
+    if (token == null || token.isEmpty) {
+      print('Warning: No auth token available for prefetching ratings');
+      return;
+    }
 
     const int concurrency = 6;
 
@@ -642,24 +740,30 @@ Future<void> _fetchTopDeals() async {
                             const SizedBox(height: 20),
                             _buildCategoriesSection(),
                             const SizedBox(height: 20),
-              if (_isLoadingRecommended || _filteredRecommended.isNotEmpty) ...[
-  _buildSectionHeader(
-    _selectedCategory != null
-        ? 'Recommend For You  ·  $_selectedCategory'
-        : (UserProfileStore.instance.current?.productCategories?.isNotEmpty == true
-            ? '✨ Picked for You'
-            : '⭐ Top Picks'),
-  ),
-  const SizedBox(height: 12),
-  _buildHorizontalCardsOrState(
-    isLoading: _isLoadingRecommended,
-    error: _recommendedError,
-    list: _filteredRecommended,
-    onRetry: _fetchRecommended,
-    emptyMessage: 'No factories found.',
-  ),
-  const SizedBox(height: 20),
-],
+                            if (_isLoadingRecommended ||
+                                _filteredRecommended.isNotEmpty) ...[
+                              _buildSectionHeader(
+                                _selectedCategory != null
+                                    ? 'Recommend For You  ·  $_selectedCategory'
+                                    : (UserProfileStore
+                                                  .instance
+                                                  .current
+                                                  ?.productCategories
+                                                  ?.isNotEmpty ==
+                                              true
+                                          ? '✨ Picked for You'
+                                          : '⭐ Top Picks'),
+                              ),
+                              const SizedBox(height: 12),
+                              _buildHorizontalCardsOrState(
+                                isLoading: _isLoadingRecommended,
+                                error: _recommendedError,
+                                list: _filteredRecommended,
+                                onRetry: _fetchRecommended,
+                                emptyMessage: 'No factories found.',
+                              ),
+                              const SizedBox(height: 20),
+                            ],
                             const SizedBox(height: 20),
                             _buildSectionHeader(
                               _selectedCategory != null
@@ -1140,7 +1244,7 @@ Future<void> _fetchTopDeals() async {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'Unlock\n50% off',
+                      'Offers up to\n50% off',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 26,
@@ -1150,17 +1254,17 @@ Future<void> _fetchTopDeals() async {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Text(
-                      'when you orders of 200+ units',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.65),
-                        fontSize: 12,
-                        fontFamily: 'Crimson',
-                      ),
-                    ),
+                    // Text(
+                    //   'when you orders of 200+ units',
+                    //   style: TextStyle(
+                    //     color: Colors.white.withValues(alpha: 0.65),
+                    //     fontSize: 12,
+                    //     fontFamily: 'Crimson',
+                    //   ),
+                    // ),
                     const SizedBox(height: 14),
                     GestureDetector(
-                     onTap: () => Navigator.pushNamed(context, '/deals'),
+                      onTap: () => Navigator.pushNamed(context, '/deals'),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 20,
@@ -1171,7 +1275,7 @@ Future<void> _fetchTopDeals() async {
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: const Text(
-                          'Shop Now',
+                          'View Offers',
                           style: TextStyle(
                             color: AppColors.navyBlue,
                             fontFamily: 'Crimson',
@@ -1578,30 +1682,31 @@ Future<void> _fetchTopDeals() async {
   }
 
   Future<void> _handleNavTap(int index) async {
-  setState(() => _selectedNavIndex = index);
-  if (index == 1) {
-    await Navigator.pushNamed(context, '/deals');
-    if (!mounted) return;
-    setState(() => _selectedNavIndex = 0);
-    return;
+    setState(() => _selectedNavIndex = index);
+    if (index == 1) {
+      await Navigator.pushNamed(context, '/deals');
+      if (!mounted) return;
+      setState(() => _selectedNavIndex = 0);
+      return;
+    }
+    if (index == 2) {
+      await Navigator.pushNamed(context, ChatListScreen.routeName);
+      if (!mounted) return;
+      setState(() => _selectedNavIndex = 0);
+      _refreshChatCount();
+      return;
+    }
+    if (index == 3) {
+      await Navigator.pushNamed(context, SettingsScreen.routeName);
+      if (!mounted) return;
+      setState(() => _selectedNavIndex = 0);
+    }
   }
-  if (index == 2) {
-    await Navigator.pushNamed(context, ChatListScreen.routeName);
-    if (!mounted) return;
-    setState(() => _selectedNavIndex = 0);
-    _refreshChatCount();
-    return;
-  }
-  if (index == 3) {
-    await Navigator.pushNamed(context, SettingsScreen.routeName);
-    if (!mounted) return;
-    setState(() => _selectedNavIndex = 0);
-  }
-}
+
   Widget _buildFloatingNavBar() {
     const iconAssets = [
       'assets/Home Icon.png',
-     'assets/icons/Deals Icon.png',  // ← هنغير الأيقونة
+      'assets/DealsIcon.png',
       'assets/Chat Icon.png',
       'assets/Menu Icon.png',
     ];

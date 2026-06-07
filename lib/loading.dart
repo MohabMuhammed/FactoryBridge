@@ -42,49 +42,59 @@ class _LoadingScreenState extends State<LoadingScreen>
 
   // ✅ Check the saved session
   Future<void> _checkSessionAndNavigate() async {
-    final userType = await UserProfileStore.instance.loadSession();
+    try {
+      final userType = await UserProfileStore.instance.loadSession();
 
-    if (!mounted) return;
+      if (!mounted) return;
 
-    if (userType != null) {
-      final token = UserProfileStore.instance.authToken;
-      if (token != null && token.isNotEmpty) {
-        try {
-          final backendProfile = await UserProfileApi.fetchProfile(
-            userType,
-            token,
-          );
-          if (backendProfile != null) {
-            backendProfile.email =
-                UserProfileStore.instance.current?.email ??
-                backendProfile.email;
-            backendProfile.username =
-                UserProfileStore.instance.current?.username ??
-                backendProfile.username;
-            UserProfileStore.instance.current = backendProfile;
-            await UserProfileStore.instance.saveSession();
+      if (userType != null) {
+        final token = UserProfileStore.instance.authToken;
+        if (token != null && token.isNotEmpty) {
+          try {
+            final backendProfile = await UserProfileApi.fetchProfile(
+              userType,
+              token,
+            );
+            if (backendProfile != null) {
+              backendProfile.email =
+                  UserProfileStore.instance.current?.email ??
+                  backendProfile.email;
+              backendProfile.username =
+                  UserProfileStore.instance.current?.username ??
+                  backendProfile.username;
+              UserProfileStore.instance.current = backendProfile;
+              await UserProfileStore.instance.saveSession();
+            }
+          } catch (error) {
+            // Invalid or expired session token, force re-login so user data stays consistent.
+            await UserProfileStore.instance.clearSession();
+            if (!mounted) return;
+            Navigator.pushReplacementNamed(context, SelectUserScreen.routeName);
+            return;
           }
-        } catch (error) {
-          // Invalid or expired session token, force re-login so user data stays consistent.
-          await UserProfileStore.instance.clearSession();
-          if (!mounted) return;
-          Navigator.pushReplacementNamed(context, SelectUserScreen.routeName);
-          return;
         }
       }
-    }
 
-    if (userType == 'brand') {
       if (!mounted) return;
-      SocketService.instance.init();
-      Navigator.pushReplacementNamed(context, BrandHomeScreen.routeName);
-    } else if (userType == 'factory') {
+
+      if (userType == 'brand') {
+        SocketService.instance.init();
+        Navigator.pushReplacementNamed(context, BrandHomeScreen.routeName);
+      } else if (userType == 'factory') {
+        SocketService.instance.init();
+        Navigator.pushReplacementNamed(context, FactoryHomeScreen.routeName);
+      } else if (userType == 'admin') {
+        // Handle admin user redirect to admin dashboard
+        Navigator.pushReplacementNamed(context, '/admin-dashboard');
+      } else {
+        // No saved session → navigate to the selection screen
+        Navigator.pushReplacementNamed(context, SelectUserScreen.routeName);
+      }
+    } catch (e) {
+      print('Error in _checkSessionAndNavigate: $e');
       if (!mounted) return;
-      SocketService.instance.init();
-      Navigator.pushReplacementNamed(context, FactoryHomeScreen.routeName);
-    } else {
-      // No saved session → navigate to the selection screen
-      if (!mounted) return;
+      // If anything goes wrong, clear session and go to select user screen
+      await UserProfileStore.instance.clearSession();
       Navigator.pushReplacementNamed(context, SelectUserScreen.routeName);
     }
   }

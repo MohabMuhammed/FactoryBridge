@@ -94,7 +94,7 @@ class MyApp extends StatelessWidget {
         IncomingRequestsScreen.routeName: (_) => const IncomingRequestsScreen(),
         IncomingOrderRequestsScreen.routeName: (_) =>
             const IncomingOrderRequestsScreen(),
-            '/deals': (_) => const DealsScreen(),
+        '/deals': (_) => const DealsScreen(),
       },
     );
   }

@@ -32,7 +32,7 @@ flutter:
 
   assets:
     - assets/
-    - assets/icons/icon2.png
+    - assets/icons/
 
   fonts:
     - family: Lobster
