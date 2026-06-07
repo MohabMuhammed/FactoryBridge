@@ -130,8 +130,10 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   ),
                   child: factory.imageUrl.isEmpty
                       ? Container(
+                          width: double.infinity,
                           height: 145,
                           color: const Color(0xFFD4C4B0),
+                          alignment: Alignment.center,
                           child: const Icon(
                             Icons.image,
                             color: Colors.white54,
@@ -212,24 +214,45 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.star,
-                            color: Color(0xFFFFC107),
-                            size: 14,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            factory.rating.toStringAsFixed(1),
-                            style: const TextStyle(
-                              fontFamily: 'Crimson',
-                              fontWeight: FontWeight.w700,
-                              fontSize: 12,
+                      if (factory.rating > 0)
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.star,
+                              color: Color(0xFFFFC107),
+                              size: 14,
                             ),
-                          ),
-                        ],
-                      ),
+                            const SizedBox(width: 4),
+                            Text(
+                              factory.rating.toStringAsFixed(1),
+                              style: const TextStyle(
+                                fontFamily: 'Crimson',
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        )
+                      else
+                        Row(
+                          children: const [
+                            Icon(
+                              Icons.star_border,
+                              color: Colors.black26,
+                              size: 14,
+                            ),
+                            SizedBox(width: 4),
+                            Text(
+                              'No rating yet',
+                              style: TextStyle(
+                                fontFamily: 'Crimson',
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12,
+                                color: Colors.black38,
+                              ),
+                            ),
+                          ],
+                        ),
                       if (factory.isBestSeller)
                         Container(
                           padding: const EdgeInsets.symmetric(

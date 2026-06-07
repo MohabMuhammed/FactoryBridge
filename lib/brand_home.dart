@@ -1452,8 +1452,10 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                 ),
                 child: item.imageUrl.isEmpty
                     ? Container(
+                        width: double.infinity,
                         height: 145,
                         color: const Color(0xFFD4C4B0),
+                        alignment: Alignment.center,
                         child: const Icon(
                           Icons.image,
                           color: Colors.white54,
@@ -1479,8 +1481,10 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                           );
                         },
                         errorBuilder: (_, __, ___) => Container(
+                          width: double.infinity,
                           height: 145,
                           color: const Color(0xFFD4C4B0),
+                          alignment: Alignment.center,
                           child: const Icon(
                             Icons.image,
                             color: Colors.white54,
@@ -1494,8 +1498,10 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                         width: double.infinity,
                         fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) => Container(
+                          width: double.infinity,
                           height: 145,
                           color: const Color(0xFFD4C4B0),
+                          alignment: Alignment.center,
                           child: const Icon(
                             Icons.image,
                             color: Colors.white54,
@@ -1573,20 +1579,31 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       if (_ratingLoaded[item.id] == true) ...[
-                        Text(
-                          item.rating.toStringAsFixed(1),
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.black87,
+                        if (item.rating > 0) ...[
+                          Text(
+                            item.rating.toStringAsFixed(1),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black87,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 2),
-                        const Icon(
-                          Icons.star,
-                          size: 12,
-                          color: Color(0xFFB5451B),
-                        ),
+                          const SizedBox(width: 2),
+                          const Icon(
+                            Icons.star,
+                            size: 12,
+                            color: Color(0xFFB5451B),
+                          ),
+                        ] else ...[
+                          const Text(
+                            'No rating yet',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black54,
+                            ),
+                          ),
+                        ],
                       ] else ...[
                         Shimmer.fromColors(
                           baseColor: const Color(0xFFE7E3DC),
