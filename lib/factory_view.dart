@@ -1415,9 +1415,15 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
         review.userId == myId;
   }
 
-  bool _canEditReview(ReviewModel review) {
-    return _canDeleteReview(review);
-  }
+ bool _canEditReview(ReviewModel review) {
+  final myId = UserProfileStore.instance.userId;
+  print('myId: $myId');
+  print('review.userId: ${review.userId}');
+  return myId != null &&
+      myId.isNotEmpty &&
+      review.userId.isNotEmpty &&
+      review.userId == myId;
+}
 
   Future<void> _deleteReview(String reviewId) async {
     final token = UserProfileStore.instance.authToken ?? '';

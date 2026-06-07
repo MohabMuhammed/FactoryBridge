@@ -146,80 +146,94 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
       // keep current value on error
     }
   }
-
-  Future<void> _fetchRecommended() async {
+Future<void> _fetchRecommended() async {
+  setState(() {
+    _isLoadingRecommended = true;
+    _recommendedError = '';
+  });
+  try {
+    final brandCategory = 
+        UserProfileStore.instance.current?.productCategories ?? '';
+      if (brandCategory.isEmpty) {
     setState(() {
-      _isLoadingRecommended = true;
-      _recommendedError = '';
+      _recommendedFactories = [];
+      _isLoadingRecommended = false;
     });
-    try {
-      final uri = apiUri('factory/recommended');
-      final response = await http
-          .get(uri, headers: {'Content-Type': 'application/json'})
-          .timeout(const Duration(seconds: 15));
-      if (!mounted) return;
-      if (response.statusCode == 200) {
-        final List<dynamic> data = jsonDecode(response.body);
-        setState(() {
-          _recommendedFactories = data
-              .map((e) => FactoryListingModel.fromJson(e))
-              .toList();
-          _isLoadingRecommended = false;
-        });
-        if (mounted) {
-          _prefetchFactoryImages(_recommendedFactories);
-          _prefetchFactoryRatings(_recommendedFactories);
-        }
-      } else {
-        setState(() {
-          _recommendedError = 'Failed to load recommended factories.';
-          _isLoadingRecommended = false;
-        });
-      }
-    } catch (e) {
-      if (!mounted) return;
+    return;
+  }
+      debugPrint('🔍 Brand category: "$brandCategory"');
+
+    final endpoint = brandCategory.isNotEmpty
+        ? 'factory/ai-recommended?category=${Uri.encodeComponent(brandCategory)}'
+        : 'factory/recommended';
+    
+    final uri = apiUri(endpoint);
+    final response = await http
+        .get(uri, headers: {'Content-Type': 'application/json'})
+        .timeout(const Duration(seconds: 20));
+    
+    if (!mounted) return;
+    if (response.statusCode == 200) {
+      final List<dynamic> data = jsonDecode(response.body);
       setState(() {
-        _recommendedError = 'Connection error. Check your internet.';
+        _recommendedFactories = data
+            .map((e) => FactoryListingModel.fromJson(e))
+            .toList();
+        _isLoadingRecommended = false;
+      });
+      if (mounted) {
+        _prefetchFactoryImages(_recommendedFactories);
+        _prefetchFactoryRatings(_recommendedFactories);
+      }
+    } else {
+      setState(() {
+        _recommendedError = 'Failed to load recommended factories.';
         _isLoadingRecommended = false;
       });
     }
-  }
-
-  Future<void> _fetchTopDeals() async {
+  } catch (e) {
+    if (!mounted) return;
     setState(() {
-      _isLoadingTopDeals = true;
-      _topDealsError = '';
+      _recommendedError = 'Connection error. Check your internet.';
+      _isLoadingRecommended = false;
     });
-    try {
-      final uri = apiUri('factory/top-deals');
-      final response = await http
-          .get(uri, headers: {'Content-Type': 'application/json'})
-          .timeout(const Duration(seconds: 15));
-      if (!mounted) return;
-      if (response.statusCode == 200) {
-        final List<dynamic> data = jsonDecode(response.body);
-        setState(() {
-          _topDeals = data.map((e) => FactoryListingModel.fromJson(e)).toList();
-          _isLoadingTopDeals = false;
-        });
-        if (mounted) {
-          _prefetchFactoryImages(_topDeals);
-          _prefetchFactoryRatings(_topDeals);
-        }
-      } else {
-        setState(() {
-          _topDealsError = 'Failed to load top rated factories.';
-          _isLoadingTopDeals = false;
-        });
-      }
-    } catch (e) {
-      if (!mounted) return;
+  }
+}
+Future<void> _fetchTopDeals() async {
+  setState(() {
+    _isLoadingTopDeals = true;
+    _topDealsError = '';
+  });
+  try {
+    final uri = apiUri('factory/top-deals');
+    final response = await http
+        .get(uri, headers: {'Content-Type': 'application/json'})
+        .timeout(const Duration(seconds: 15));
+    if (!mounted) return;
+    if (response.statusCode == 200) {
+      final List<dynamic> data = jsonDecode(response.body);
       setState(() {
-        _topDealsError = 'Connection error. Check your internet.';
+        _topDeals = data.map((e) => FactoryListingModel.fromJson(e)).toList();
+        _isLoadingTopDeals = false;
+      });
+      if (mounted) {
+        _prefetchFactoryImages(_topDeals);
+        _prefetchFactoryRatings(_topDeals);
+      }
+    } else {
+      setState(() {
+        _topDealsError = 'Failed to load top rated factories.';
         _isLoadingTopDeals = false;
       });
     }
+  } catch (e) {
+    if (!mounted) return;
+    setState(() {
+      _topDealsError = 'Connection error. Check your internet.';
+      _isLoadingTopDeals = false;
+    });
   }
+}
 
   Future<void> _prefetchFactoryRatings(List<FactoryListingModel> items) async {
     if (!mounted) return;
@@ -619,21 +633,24 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                             const SizedBox(height: 20),
                             _buildCategoriesSection(),
                             const SizedBox(height: 20),
-                            _buildSectionHeader(
-                              _selectedCategory != null
-                                  ? 'Recommend For You  ·  $_selectedCategory'
-                                  : 'Recommend For You',
-                            ),
-                            const SizedBox(height: 12),
-                            _buildHorizontalCardsOrState(
-                              isLoading: _isLoadingRecommended,
-                              error: _recommendedError,
-                              list: _filteredRecommended,
-                              onRetry: _fetchRecommended,
-                              emptyMessage: _selectedCategory != null
-                                  ? 'No recommended factories for "$_selectedCategory".'
-                                  : 'No factories found.',
-                            ),
+              if (_isLoadingRecommended || _filteredRecommended.isNotEmpty) ...[
+  _buildSectionHeader(
+    _selectedCategory != null
+        ? 'Recommend For You  ·  $_selectedCategory'
+        : (UserProfileStore.instance.current?.productCategories?.isNotEmpty == true
+            ? '✨ Picked for You'
+            : '⭐ Top Picks'),
+  ),
+  const SizedBox(height: 12),
+  _buildHorizontalCardsOrState(
+    isLoading: _isLoadingRecommended,
+    error: _recommendedError,
+    list: _filteredRecommended,
+    onRetry: _fetchRecommended,
+    emptyMessage: 'No factories found.',
+  ),
+  const SizedBox(height: 20),
+],
                             const SizedBox(height: 20),
                             _buildSectionHeader(
                               _selectedCategory != null

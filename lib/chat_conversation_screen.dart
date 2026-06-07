@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:socket_io_client/socket_io_client.dart' as io;
 import 'constants/colors.dart';
 import 'api/chat_api.dart';
 import 'models/chat_models.dart';
 import 'profile_data_store.dart';
 import 'services/chat_unread_notifier.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 const String kSocketUrl =
     'https://factorybridge-backend-production-5b48.up.railway.app';
@@ -56,9 +58,6 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     return true;
   }
 
-  // ============================================================
-  // Socket
-  // ============================================================
   void _connectSocket() {
     final myId = UserProfileStore.instance.userId ?? '';
 
@@ -72,7 +71,6 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       _socketConnected = true;
       _socketConnectedCompleter?.complete();
       _socketConnectedCompleter = null;
-      // Join the room using your userId
       _socket.emit('join_room', myId);
     });
 
@@ -81,16 +79,11 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       _socketConnected = false;
     });
 
-    // Receive a new message
     _socket.on('receive_message', (data) async {
       if (_isDisposed || !mounted) return;
       final senderId = data['senderId']?.toString() ?? '';
       final myUserId = UserProfileStore.instance.userId ?? '';
-
-      // ← Don't add your own messages again since they're added locally
       if (senderId == myUserId) return;
-
-      // Ensure this message belongs to this conversation
       final parts = widget.conversation.id.split('_');
       if (!parts.contains(senderId)) return;
       final msg = ChatMessageModel(
@@ -101,20 +94,17 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         createdAt: DateTime.now(),
         isMe: senderId == myUserId,
       );
-
       setState(() {
         _messages.add(msg);
         _isOtherTyping = false;
       });
       _scrollToBottom();
-
       await ChatUnreadNotifier.instance.markConversationRead(
         widget.conversation.id,
         1,
       );
     });
 
-    // typing indicator
     _socket.on('typing', (data) {
       if (_isDisposed || !mounted) return;
       final senderId = data['senderId']?.toString() ?? '';
@@ -138,13 +128,10 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       _socketConnected = true;
       return true;
     }
-
     if (_socketConnectedCompleter == null) {
       _socketConnectedCompleter = Completer<void>();
     }
-
     _socket.connect();
-
     try {
       await _socketConnectedCompleter!.future.timeout(timeout);
       return _socketConnected;
@@ -155,20 +142,11 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     }
   }
 
-  // ============================================================
-  // Load messages
-  // ============================================================
   Future<void> _loadMessages() async {
     setState(() {
       _isLoading = true;
       _error = '';
     });
-
-    // ← Add these two lines for debugging
-    final myId = UserProfileStore.instance.userId;
-    print('chatId: ${widget.conversation.id}');
-    print('myId: $myId');
-
     try {
       final token = UserProfileStore.instance.authToken;
       final data = await ChatApi.fetchMessages(widget.conversation.id, token);
@@ -178,7 +156,6 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         _isLoading = false;
       });
       _scrollToBottom();
-
       if (_hasUnreadMessages) {
         _hasUnreadMessages = false;
         await ChatUnreadNotifier.instance.markConversationRead(
@@ -197,9 +174,6 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     }
   }
 
-  // ============================================================
-  // Send message
-  // ============================================================
   Future<void> _sendMessage() async {
     final text = _messageController.text.trim();
     if (text.isEmpty || _isSending) return;
@@ -237,33 +211,101 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         final token = UserProfileStore.instance.authToken;
         await ChatApi.sendMessage(widget.conversation.id, text, token);
       }
-    } catch (_) {
-      // If sending fails, keep the local message visible.
-    }
+    } catch (_) {}
 
     if (!mounted) return;
     setState(() => _isSending = false);
   }
 
   // ============================================================
-  // Attachment
+  // Attachment picker - 3 options
   // ============================================================
   Future<void> _pickAttachment() async {
     if (_isSending) return;
 
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.any,
-      allowMultiple: false,
-      withReadStream: true,
-    );
-    if (result == null || result.files.isEmpty) return;
+    await showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // ── Photo ──────────────────────────────────────────
+              ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: Colors.purple[100],
+                  child: const Icon(Icons.image, color: Colors.purple),
+                ),
+                title: const Text(
+                  'Photo',
+                  style: TextStyle(fontFamily: 'Crimson', fontSize: 16),
+                ),
+                onTap: () async {
+                  Navigator.pop(context);
+                  final result = await FilePicker.platform.pickFiles(
+                    type: FileType.image,
+                    allowMultiple: false,
+                      withData: true,  // ✅
 
-    await _sendAttachment(result.files.first);
+                  );
+                  if (result != null && result.files.isNotEmpty) {
+                    await _sendAttachment(result.files.first);
+                  }
+                },
+              ),
+
+              // ── File ───────────────────────────────────────────
+              ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: Colors.blue[100],
+                  child: const Icon(Icons.insert_drive_file, color: Colors.blue),
+                ),
+                title: const Text(
+                  'File',
+                  style: TextStyle(fontFamily: 'Crimson', fontSize: 16),
+                ),
+                onTap: () async {
+                  Navigator.pop(context);
+                  final result = await FilePicker.platform.pickFiles(
+                    type: FileType.any,
+                    allowMultiple: false,
+                      withData: true,  // ✅
+
+                  );
+                  if (result != null && result.files.isNotEmpty) {
+                    await _sendAttachment(result.files.first);
+                  }
+                },
+              ),
+
+              // ── Location ───────────────────────────────────────
+              ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: Colors.green[100],
+                  child: const Icon(Icons.location_on, color: Colors.green),
+                ),
+                title: const Text(
+                  'Location',
+                  style: TextStyle(fontFamily: 'Crimson', fontSize: 16),
+                ),
+                onTap: () async {
+                  Navigator.pop(context);
+                  await _sendLocation();
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _sendAttachment(PlatformFile file) async {
     setState(() => _isSending = true);
-
     try {
       final token = UserProfileStore.instance.authToken;
       final newMessage = await ChatApi.sendAttachment(
@@ -282,6 +324,91 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       setState(() => _isSending = false);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Unable to send attachment.')),
+      );
+    }
+  }
+
+  // ============================================================
+  // Location
+  // ============================================================
+  Future<void> _sendLocation() async {
+    setState(() => _isSending = true);
+
+    try {
+      // 1. تأكدي من الـ permission
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+        if (permission == LocationPermission.denied) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Location permission denied.')),
+            );
+          }
+          setState(() => _isSending = false);
+          return;
+        }
+      }
+
+      if (permission == LocationPermission.deniedForever) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Location permission permanently denied. Please enable it from settings.'),
+            ),
+          );
+        }
+        setState(() => _isSending = false);
+        return;
+      }
+
+      // 2. جيبي الـ location
+      final position = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.high,
+      );
+
+      final lat = position.latitude;
+      final lng = position.longitude;
+      final locationText = '📍 Location: https://maps.google.com/?q=$lat,$lng';
+
+      // 3. ابعتي الـ location كـ message نصي
+      final myId = UserProfileStore.instance.userId ?? '';
+      final chatIdParts = widget.conversation.id.split('_');
+      final receiverId = chatIdParts.length == 2
+          ? (chatIdParts[0] == myId ? chatIdParts[1] : chatIdParts[0])
+          : 'ai';
+
+      final localMsg = ChatMessageModel(
+        id: DateTime.now().toString(),
+        senderId: myId,
+        senderName: 'Me',
+        text: locationText,
+        createdAt: DateTime.now(),
+        isMe: true,
+      );
+
+      setState(() {
+        _messages.add(localMsg);
+        _isSending = false;
+      });
+      _scrollToBottom();
+
+      // 4. ابعتيه عن طريق socket
+      if (await _waitForSocketConnection()) {
+        _socket.emit('send_message', {
+          'senderId': myId,
+          'receiverId': receiverId,
+          'message': locationText,
+        });
+      } else {
+        final token = UserProfileStore.instance.authToken;
+        await ChatApi.sendMessage(widget.conversation.id, locationText, token);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSending = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Unable to get location.')),
       );
     }
   }
@@ -312,9 +439,6 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     super.dispose();
   }
 
-  // ============================================================
-  // Build
-  // ============================================================
   @override
   Widget build(BuildContext context) {
     return WillPopScope(
@@ -394,11 +518,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    Icons.chat_bubble_outline,
-                    size: 64,
-                    color: Colors.black38,
-                  ),
+                  Icon(Icons.chat_bubble_outline, size: 64, color: Colors.black38),
                   SizedBox(height: 14),
                   Text(
                     'Send a message to start the conversation.',
@@ -428,6 +548,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
   Widget _buildMessageBubble(ChatMessageModel message) {
     final isMe = message.isMe;
+    final isLocation = message.text.startsWith('📍 Location:');
+
     return Align(
       alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
@@ -443,11 +565,44 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           ),
         ),
         child: Column(
-          crossAxisAlignment: isMe
-              ? CrossAxisAlignment.end
-              : CrossAxisAlignment.start,
+          crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
           children: [
-            if (message.text.isNotEmpty)
+            // ✅ Location bubble
+            if (isLocation)
+              GestureDetector(
+               onTap: () async {
+  final uri = Uri.parse(
+    message.text.replaceFirst('📍 Location: ', '').trim()
+  );
+  if (await canLaunchUrl(uri)) {
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+},
+                child: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: isMe ? Colors.white24 : Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.location_on,
+                          color: isMe ? Colors.white : Colors.green, size: 20),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Shared Location\nTap to open map',
+                        style: TextStyle(
+                          fontFamily: 'Crimson',
+                          fontSize: 13,
+                          color: isMe ? Colors.white : Colors.black87,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else if (message.text.isNotEmpty)
               Text(
                 message.text,
                 style: TextStyle(
@@ -467,8 +622,12 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   }
 
   Widget _buildAttachmentPreview(ChatMessageModel message, bool isMe) {
-    final isImage =
-        message.attachmentType?.toLowerCase().contains('image') ?? false;
+   final isImage = (message.attachmentType?.toLowerCase().contains('image') ?? false) ||
+    (message.attachmentName?.toLowerCase().endsWith('.jpg') ?? false) ||
+    (message.attachmentName?.toLowerCase().endsWith('.jpeg') ?? false) ||
+    (message.attachmentName?.toLowerCase().endsWith('.png') ?? false) ||
+    (message.attachmentName?.toLowerCase().endsWith('.gif') ?? false);
+
     final attachmentUrl = message.attachmentUrl;
     return Container(
       width: 220,
@@ -478,33 +637,33 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
-        crossAxisAlignment: isMe
-            ? CrossAxisAlignment.end
-            : CrossAxisAlignment.start,
+        crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
         children: [
-          if (isImage && attachmentUrl != null)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Image.network(
-                attachmentUrl,
-                height: 120,
-                width: 200,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) => const Icon(
-                  Icons.broken_image,
-                  size: 40,
-                  color: Colors.black38,
-                ),
-              ),
+       if (isImage && attachmentUrl != null)
+  GestureDetector(
+    onTap: () async {
+      final uri = Uri.parse(attachmentUrl);
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      }
+    },
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: Image.network(
+        attachmentUrl,
+        height: 120,
+        width: 200,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) =>
+            const Icon(Icons.broken_image, size: 40, color: Colors.black38),
+      ),
+    
+  )
             )
           else
             Row(
               children: [
-                const Icon(
-                  Icons.attach_file,
-                  size: 18,
-                  color: AppColors.iconBlue,
-                ),
+                const Icon(Icons.attach_file, size: 18, color: AppColors.iconBlue),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -512,9 +671,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontFamily: 'Crimson',
-                      fontSize: 14,
-                      color: Colors.black87,
+                      fontFamily: 'Crimson', fontSize: 14, color: Colors.black87,
                     ),
                   ),
                 ),
@@ -524,9 +681,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           Text(
             message.attachmentType ?? 'File',
             style: const TextStyle(
-              fontFamily: 'Crimson',
-              fontSize: 11,
-              color: Colors.black54,
+              fontFamily: 'Crimson', fontSize: 11, color: Colors.black54,
             ),
           ),
         ],
@@ -573,16 +728,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                   ? const SizedBox(
                       width: 18,
                       height: 18,
-                      child: CircularProgressIndicator(
-                        color: Colors.white,
-                        strokeWidth: 2,
-                      ),
+                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                     )
-                  : const Icon(
-                      Icons.send_rounded,
-                      color: Colors.white,
-                      size: 22,
-                    ),
+                  : const Icon(Icons.send_rounded, color: Colors.white, size: 22),
             ),
           ),
         ],
@@ -591,12 +739,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   }
 }
 
-// ============================================================
-// Typing indicator (3 dots animation)
-// ============================================================
 class _TypingBubble extends StatefulWidget {
   const _TypingBubble();
-
   @override
   State<_TypingBubble> createState() => _TypingBubbleState();
 }
