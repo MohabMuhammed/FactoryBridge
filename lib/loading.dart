@@ -105,28 +105,7 @@ class _LoadingScreenState extends State<LoadingScreen>
       body: Stack(
         children: [
           Positioned.fill(
-            child: Image.asset('assets/SilksBackground.jpg', fit: BoxFit.cover),
-          ),
-          Positioned.fill(
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: FractionallySizedBox(
-                widthFactor: 0.50,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryBlue.withValues(alpha: 0.80),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.40),
-                        blurRadius: 10,
-                        spreadRadius: 8,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+            child: Image.asset('assets/background2.jpeg', fit: BoxFit.cover),
           ),
           SafeArea(
             child: Padding(

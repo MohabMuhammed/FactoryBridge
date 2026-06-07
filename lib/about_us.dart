@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
+import 'constants/colors.dart';
 
 class AboutFactoryBridgePage extends StatelessWidget {
   const AboutFactoryBridgePage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final primary = const Color(0xFF0B2C6B);
-    final lightBlue = const Color(0xFFF4F8FF);
+    final primary = AppColors.primaryBlue;
+    final lightBg = AppColors.lightBackground;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: lightBg,
       body: SafeArea(
         child: SingleChildScrollView(
           child: Column(
@@ -22,14 +23,20 @@ class AboutFactoryBridgePage extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Container(
-                      decoration: BoxDecoration(
-                        border: Border.all(color: Colors.grey.shade300),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: IconButton(
-                        icon: const Icon(Icons.arrow_back_ios_new),
-                        onPressed: () => Navigator.pop(context),
+                    GestureDetector(
+                      onTap: () => Navigator.pop(context),
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: AppColors.navyBlue.withOpacity(0.15),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.arrow_back_ios_new,
+                          size: 16,
+                          color: AppColors.navyBlue,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -60,8 +67,9 @@ class AboutFactoryBridgePage extends StatelessWidget {
                     Text(
                       "ABOUT US",
                       style: TextStyle(
-                        color: Colors.blue.shade700,
-                        fontWeight: FontWeight.bold,
+                        fontFamily: 'Crimson',
+                        color: primary,
+                        fontWeight: FontWeight.w700,
                         letterSpacing: 1,
                       ),
                     ),
@@ -69,9 +77,10 @@ class AboutFactoryBridgePage extends StatelessWidget {
                     Text(
                       "Connecting\nBrands with\nManufacturers\nWorldwide",
                       style: TextStyle(
-                        fontSize: 35,
-                        height: 1.1,
-                        fontWeight: FontWeight.bold,
+                        fontFamily: 'Crimson',
+                        fontSize: 34,
+                        height: 1.12,
+                        fontWeight: FontWeight.w700,
                         color: primary,
                       ),
                     ),
@@ -79,8 +88,9 @@ class AboutFactoryBridgePage extends StatelessWidget {
                     Text(
                       "FactoryBridge is a transparent, efficient,\nand secure B2B platform that connects\nbrands with verified manufacturers\nacross the globe.",
                       style: TextStyle(
-                        color: Colors.grey.shade700,
-                        fontSize: 17,
+                        fontFamily: 'Crimson',
+                        color: AppColors.secondaryText,
+                        fontSize: 16,
                         height: 1.6,
                       ),
                     ),
@@ -191,7 +201,7 @@ class AboutFactoryBridgePage extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: lightBlue,
+                    color: Colors.white,
                     borderRadius: BorderRadius.circular(24),
                   ),
                   child: Column(
@@ -250,12 +260,12 @@ class StatItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Icon(icon, color: Color(0xFF0B2C6B)),
+        Icon(icon, color: AppColors.iconBlue),
         const SizedBox(height: 8),
         Text(
           number,
           style: const TextStyle(
-            color: Color(0xFF0B2C6B),
+            color: AppColors.primaryBlue,
             fontWeight: FontWeight.bold,
             fontSize: 18,
           ),
@@ -293,8 +303,8 @@ class InfoCard extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 28,
-            backgroundColor: const Color(0xFFEAF2FF),
-            child: Icon(icon, color: Color(0xFF0B2C6B)),
+            backgroundColor: AppColors.accentBeige,
+            child: Icon(icon, color: AppColors.primaryBlue),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -304,9 +314,10 @@ class InfoCard extends StatelessWidget {
                 Text(
                   title,
                   style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF0B2C6B),
+                    fontFamily: 'Crimson',
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primaryBlue,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -338,8 +349,8 @@ class FeatureItem extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 30,
-            backgroundColor: const Color(0xFFEAF2FF),
-            child: Icon(icon, color: Color(0xFF0B2C6B)),
+            backgroundColor: AppColors.accentBeige,
+            child: Icon(icon, color: AppColors.primaryBlue),
           ),
           const SizedBox(height: 10),
           Text(

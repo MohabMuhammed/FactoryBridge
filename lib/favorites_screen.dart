@@ -33,6 +33,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       backgroundColor: AppColors.lightBackground,
       appBar: AppBar(
         backgroundColor: AppColors.primaryBlue,
+        iconTheme: const IconThemeData(color: AppColors.accentBeige),
         centerTitle: true,
         title: const Text(
           'Favorites',

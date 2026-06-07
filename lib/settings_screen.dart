@@ -29,7 +29,7 @@ class SettingsScreen extends StatelessWidget {
         child: Container(
           decoration: const BoxDecoration(
             image: DecorationImage(
-              image: AssetImage('assets/SilksBackground.jpg'),
+              image: AssetImage('assets/background2.jpeg'),
               fit: BoxFit.cover,
             ),
           ),
@@ -43,14 +43,14 @@ class SettingsScreen extends StatelessWidget {
                   child: Container(
                     width: 36,
                     height: 36,
-                    decoration: BoxDecoration(
-                      color: AppColors.iconBlue.withValues(alpha: 0.35),
+                    decoration: const BoxDecoration(
+                      color: AppColors.accentBeige,
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
                       Icons.arrow_back_ios_new,
                       size: 16,
-                      color: AppColors.iconBlue,
+                      color: AppColors.primaryBlue,
                     ),
                   ),
                 ),

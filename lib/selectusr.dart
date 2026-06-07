@@ -19,23 +19,8 @@ class SelectUserScreen extends StatelessWidget {
     return Scaffold(
       body: Stack(
         children: [
-          Column(
-            children: [
-              Expanded(
-                child: Image.asset(
-                  'assets/SilksTopBackground2.jpg',
-                  fit: BoxFit.cover,
-                  width: double.infinity,
-                ),
-              ),
-              Expanded(
-                child: Image.asset(
-                  'assets/BagBottomBackground.jpg',
-                  fit: BoxFit.cover,
-                  width: double.infinity,
-                ),
-              ),
-            ],
+          Positioned.fill(
+            child: Image.asset('assets/background2.jpeg', fit: BoxFit.cover),
           ),
           SafeArea(
             child: Center(

@@ -345,10 +345,8 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const Color skyBlue = Color(0xFFC7D7E4);
-
     return Scaffold(
-      backgroundColor: skyBlue,
+      backgroundColor: AppColors.lightBackground,
       body: SafeArea(
         child: Column(
           children: [
@@ -517,13 +515,13 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
               child: Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.4),
+                  color: AppColors.accentBeige.withOpacity(0.35),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.arrow_back_ios_new,
                   size: 18,
-                  color: Color(0xFF2D3142),
+                  color: AppColors.primaryBlue,
                 ),
               ),
             ),
@@ -534,7 +532,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
               fontFamily: 'Crimson',
               fontSize: 26,
               fontWeight: FontWeight.bold,
-              color: Color(0xFF2D3142),
+              color: AppColors.primaryBlue,
             ),
           ),
         ],
@@ -545,15 +543,19 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
   Widget _buildSearchField() {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFFF2F2F2),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: AppColors.borderGray),
       ),
       child: TextField(
         controller: _searchController,
         decoration: InputDecoration(
           hintText: 'Search for help articles',
-          hintStyle: const TextStyle(fontFamily: 'Crimson'),
-          prefixIcon: const Icon(Icons.search, color: Colors.black45),
+          hintStyle: const TextStyle(
+            fontFamily: 'Crimson',
+            color: AppColors.secondaryText,
+          ),
+          prefixIcon: const Icon(Icons.search, color: AppColors.primaryBlue),
           suffixIcon: _isSearching
               ? GestureDetector(
                   onTap: () {
@@ -563,7 +565,10 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                       _searchResults = [];
                     });
                   },
-                  child: const Icon(Icons.close, color: Colors.black45),
+                  child: const Icon(
+                    Icons.close,
+                    color: AppColors.secondaryText,
+                  ),
                 )
               : null,
           border: InputBorder.none,
@@ -589,10 +594,10 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFFE0E0E0)),
+          border: Border.all(color: AppColors.borderGray),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.02),
+              color: AppColors.shadowColor,
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -607,10 +612,10 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFC7D7E4).withValues(alpha: 0.5),
+                    color: AppColors.accentBeige.withOpacity(0.5),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Icon(icon, color: const Color(0xFF2D3142)),
+                  child: Icon(icon, color: AppColors.primaryBlue),
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -618,7 +623,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF2F2F2),
+                    color: AppColors.lightBackground,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
@@ -626,7 +631,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                     style: const TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
-                      color: Colors.black54,
+                      color: AppColors.secondaryText,
                     ),
                   ),
                 ),
@@ -639,14 +644,14 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                 fontWeight: FontWeight.bold,
                 fontSize: 18,
                 fontFamily: 'Crimson',
-                color: Color(0xFF2D3142),
+                color: AppColors.primaryBlue,
               ),
             ),
             const SizedBox(height: 4),
             Text(
               subtitle,
-              style: TextStyle(
-                color: Colors.grey.shade600,
+              style: const TextStyle(
+                color: AppColors.secondaryText,
                 fontSize: 14,
                 fontFamily: 'Crimson',
               ),
@@ -654,7 +659,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
             const SizedBox(height: 12),
             Text(
               'Browse article >',
-              style: TextStyle(
+              style: const TextStyle(
                 color: AppColors.buttonBlue,
                 fontWeight: FontWeight.bold,
                 fontSize: 15,
@@ -680,14 +685,14 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE0E0E0)),
+        border: Border.all(color: AppColors.borderGray),
       ),
       child: Column(
         children: [
           CircleAvatar(
             radius: 25,
-            backgroundColor: const Color(0xFFC7D7E4).withValues(alpha: 0.5),
-            child: Icon(icon, color: const Color(0xFF2D3142)),
+            backgroundColor: AppColors.accentBeige.withOpacity(0.5),
+            child: Icon(icon, color: AppColors.primaryBlue),
           ),
           const SizedBox(height: 12),
           Text(
@@ -696,13 +701,13 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
               fontWeight: FontWeight.bold,
               fontSize: 18,
               fontFamily: 'Crimson',
-              color: Color(0xFF2D3142),
+              color: AppColors.primaryBlue,
             ),
           ),
           Text(
             subtitle,
             style: const TextStyle(
-              color: Colors.grey,
+              color: AppColors.secondaryText,
               fontSize: 14,
               fontFamily: 'Crimson',
             ),
@@ -711,7 +716,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
           OutlinedButton(
             onPressed: onTap,
             style: OutlinedButton.styleFrom(
-              side: BorderSide(color: AppColors.buttonBlue),
+              side: const BorderSide(color: AppColors.primaryBlue),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
               ),
@@ -719,8 +724,8 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
             ),
             child: Text(
               buttonText,
-              style: TextStyle(
-                color: AppColors.buttonBlue,
+              style: const TextStyle(
+                color: AppColors.primaryBlue,
                 fontWeight: FontWeight.bold,
               ),
             ),

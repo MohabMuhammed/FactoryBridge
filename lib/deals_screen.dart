@@ -29,7 +29,7 @@ class _DealsScreenState extends State<DealsScreen> {
       final res = await http.get(url);
       if (res.statusCode == 200) {
         final body = jsonDecode(res.body);
-          print('DEALS DATA: ${body}'); // ← أضيفي ده
+        print('DEALS DATA: ${body}');
 
         setState(() {
           _factories = List<Map<String, dynamic>>.from(body['data'] ?? []);
@@ -39,8 +39,13 @@ class _DealsScreenState extends State<DealsScreen> {
     setState(() => _isLoading = false);
   }
 
-  void _showOfferDetails(Map<String, dynamic> offer, Map<String, dynamic> factory) {
-    final expiry = offer['expiryDate'] != null ? DateTime.tryParse(offer['expiryDate']) : null;
+  void _showOfferDetails(
+    Map<String, dynamic> offer,
+    Map<String, dynamic> factory,
+  ) {
+    final expiry = offer['expiryDate'] != null
+        ? DateTime.tryParse(offer['expiryDate'])
+        : null;
     final isExpired = expiry != null && expiry.isBefore(DateTime.now());
 
     showModalBottomSheet(
@@ -57,7 +62,10 @@ class _DealsScreenState extends State<DealsScreen> {
             // Discount badge
             Center(
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 12,
+                ),
                 decoration: BoxDecoration(
                   color: isExpired ? Colors.grey : AppColors.primaryBlue,
                   borderRadius: BorderRadius.circular(16),
@@ -92,34 +100,56 @@ class _DealsScreenState extends State<DealsScreen> {
                 const SizedBox(width: 6),
                 Text(
                   factory['factoryName'] ?? '',
-                  style: const TextStyle(fontFamily: 'Crimson', fontSize: 15, color: Colors.black54),
+                  style: const TextStyle(
+                    fontFamily: 'Crimson',
+                    fontSize: 15,
+                    color: Colors.black54,
+                  ),
                 ),
               ],
             ),
             const SizedBox(height: 8),
-            if (offer['minimumOrder'] != null && offer['minimumOrder'].toString().isNotEmpty) ...[
+            if (offer['minimumOrder'] != null &&
+                offer['minimumOrder'].toString().isNotEmpty) ...[
               Row(
                 children: [
-                  const Icon(Icons.inventory_2_outlined, size: 16, color: Colors.black45),
+                  const Icon(
+                    Icons.inventory_2_outlined,
+                    size: 16,
+                    color: Colors.black45,
+                  ),
                   const SizedBox(width: 6),
                   Text(
                     'Minimum Order: ${offer['minimumOrder']}',
-                    style: const TextStyle(fontFamily: 'Crimson', fontSize: 15, color: Colors.black87),
+                    style: const TextStyle(
+                      fontFamily: 'Crimson',
+                      fontSize: 15,
+                      color: Colors.black87,
+                    ),
                   ),
                 ],
               ),
               const SizedBox(height: 8),
             ],
-            if (offer['description'] != null && offer['description'].toString().isNotEmpty) ...[
+            if (offer['description'] != null &&
+                offer['description'].toString().isNotEmpty) ...[
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.info_outline, size: 16, color: Colors.black45),
+                  const Icon(
+                    Icons.info_outline,
+                    size: 16,
+                    color: Colors.black45,
+                  ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       offer['description'],
-                      style: const TextStyle(fontFamily: 'Crimson', fontSize: 15, color: Colors.black87),
+                      style: const TextStyle(
+                        fontFamily: 'Crimson',
+                        fontSize: 15,
+                        color: Colors.black87,
+                      ),
                     ),
                   ),
                 ],
@@ -129,7 +159,11 @@ class _DealsScreenState extends State<DealsScreen> {
             if (expiry != null)
               Row(
                 children: [
-                  Icon(Icons.calendar_today, size: 16, color: isExpired ? Colors.red : Colors.green),
+                  Icon(
+                    Icons.calendar_today,
+                    size: 16,
+                    color: isExpired ? Colors.red : Colors.green,
+                  ),
                   const SizedBox(width: 6),
                   Text(
                     isExpired
@@ -151,12 +185,19 @@ class _DealsScreenState extends State<DealsScreen> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primaryBlue,
                   padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
                 onPressed: () => Navigator.pop(context),
                 child: const Text(
                   'Got it!',
-                  style: TextStyle(fontFamily: 'Crimson', fontSize: 16, color: Colors.white, fontWeight: FontWeight.w700),
+                  style: TextStyle(
+                    fontFamily: 'Crimson',
+                    fontSize: 16,
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ),
@@ -184,29 +225,39 @@ class _DealsScreenState extends State<DealsScreen> {
         iconTheme: const IconThemeData(color: Colors.white),
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: AppColors.primaryBlue))
+          ? const Center(
+              child: CircularProgressIndicator(color: AppColors.primaryBlue),
+            )
           : _factories.isEmpty
-              ? const Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.local_offer_outlined, size: 64, color: Colors.black26),
-                      SizedBox(height: 12),
-                      Text(
-                        'No deals available yet.',
-                        style: TextStyle(fontFamily: 'Crimson', fontSize: 16, color: Colors.black45),
-                      ),
-                    ],
+          ? const Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.local_offer_outlined,
+                    size: 64,
+                    color: Colors.black26,
                   ),
-                )
-              : RefreshIndicator(
-                  onRefresh: _loadDeals,
-                  child: ListView.builder(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: _factories.length,
-                    itemBuilder: (_, i) => _buildFactoryDealsCard(_factories[i]),
+                  SizedBox(height: 12),
+                  Text(
+                    'No deals available yet.',
+                    style: TextStyle(
+                      fontFamily: 'Crimson',
+                      fontSize: 16,
+                      color: Colors.black45,
+                    ),
                   ),
-                ),
+                ],
+              ),
+            )
+          : RefreshIndicator(
+              onRefresh: _loadDeals,
+              child: ListView.builder(
+                padding: const EdgeInsets.all(16),
+                itemCount: _factories.length,
+                itemBuilder: (_, i) => _buildFactoryDealsCard(_factories[i]),
+              ),
+            ),
     );
   }
 
@@ -221,7 +272,11 @@ class _DealsScreenState extends State<DealsScreen> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
         boxShadow: const [
-          BoxShadow(color: Color.fromRGBO(0, 0, 0, 0.08), blurRadius: 16, offset: Offset(0, 4)),
+          BoxShadow(
+            color: Color.fromRGBO(0, 0, 0, 0.08),
+            blurRadius: 16,
+            offset: Offset(0, 4),
+          ),
         ],
       ),
       child: Column(
@@ -239,11 +294,19 @@ class _DealsScreenState extends State<DealsScreen> {
                 CircleAvatar(
                   radius: 26,
                   backgroundColor: AppColors.accentBeige,
-                  backgroundImage: factory['logo'] != null && factory['logo'].toString().isNotEmpty
+                  backgroundImage:
+                      factory['logo'] != null &&
+                          factory['logo'].toString().isNotEmpty
                       ? NetworkImage(factory['logo'])
                       : null,
-                  child: factory['logo'] == null || factory['logo'].toString().isEmpty
-                      ? const Icon(Icons.factory, color: AppColors.navyBlue, size: 24)
+                  child:
+                      factory['logo'] == null ||
+                          factory['logo'].toString().isEmpty
+                      ? const Icon(
+                          Icons.factory,
+                          color: AppColors.navyBlue,
+                          size: 24,
+                        )
                       : null,
                 ),
                 const SizedBox(width: 14),
@@ -273,7 +336,10 @@ class _DealsScreenState extends State<DealsScreen> {
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.accentBeige,
                     borderRadius: BorderRadius.circular(20),
@@ -312,8 +378,13 @@ class _DealsScreenState extends State<DealsScreen> {
     );
   }
 
-  Widget _buildOfferCard(Map<String, dynamic> offer, Map<String, dynamic> factory) {
-    final expiry = offer['expiryDate'] != null ? DateTime.tryParse(offer['expiryDate']) : null;
+  Widget _buildOfferCard(
+    Map<String, dynamic> offer,
+    Map<String, dynamic> factory,
+  ) {
+    final expiry = offer['expiryDate'] != null
+        ? DateTime.tryParse(offer['expiryDate'])
+        : null;
     final isExpired = expiry != null && expiry.isBefore(DateTime.now());
 
     return GestureDetector(
@@ -321,10 +392,14 @@ class _DealsScreenState extends State<DealsScreen> {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: isExpired ? Colors.grey.shade100 : AppColors.primaryBlue.withValues(alpha: 0.05),
+          color: isExpired
+              ? Colors.grey.shade100
+              : AppColors.primaryBlue.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: isExpired ? Colors.grey.shade300 : AppColors.primaryBlue.withValues(alpha: 0.2),
+            color: isExpired
+                ? Colors.grey.shade300
+                : AppColors.primaryBlue.withValues(alpha: 0.2),
           ),
         ),
         child: Column(
@@ -364,7 +439,11 @@ class _DealsScreenState extends State<DealsScreen> {
                 const SizedBox(width: 4),
                 const Text(
                   'Tap for details',
-                  style: TextStyle(fontFamily: 'Crimson', fontSize: 11, color: Colors.black38),
+                  style: TextStyle(
+                    fontFamily: 'Crimson',
+                    fontSize: 11,
+                    color: Colors.black38,
+                  ),
                 ),
               ],
             ),
