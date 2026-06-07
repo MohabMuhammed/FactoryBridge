@@ -1236,6 +1236,36 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                   color: AppColors.accentBeige,
                   shape: BoxShape.circle,
                 ),
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: const BoxDecoration(
+                          color: AppColors.navyBlue,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.local_offer,
+                          color: AppColors.accentBeige,
+                          size: 35,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      const Text(
+                        '200+\nActive Offers',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: AppColors.navyBlue,
+                          fontFamily: 'Crimson',
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
             Positioned(
