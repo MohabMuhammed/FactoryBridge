@@ -382,6 +382,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final isOrderNotif =
         notification.data?['orderId'] != null ||
         notification.title.toLowerCase().contains('order');
+final isContractNotif = notification.type == 'contract';
 
     const beigeColor = Color(0xFFC8A97E);
 
@@ -427,6 +428,19 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
             _loadNotifications();
           }
+           if (isContractNotif) {
+    final orderId = notification.data?['orderId']?.toString() ?? '';
+    if (orderId.isNotEmpty) {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ContractPage(orderId: orderId),
+        ),
+      );
+      _loadNotifications();
+    }
+  }
+
         },
 
         child: Container(
@@ -719,7 +733,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                       context,
 
                                       MaterialPageRoute(
-                                        builder: (_) => const ContractPage(),
+                                        builder: (_) => ContractPage(
+  orderId: notification.data?['orderId']?.toString() ?? '',
+),
                                       ),
                                     );
                                   },
@@ -933,6 +949,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
       case 'system':
         return Icons.info;
+ case 'contract':                        // ✅ هنا
+        return Icons.description_outlined;
 
       default:
         return Icons.notifications;

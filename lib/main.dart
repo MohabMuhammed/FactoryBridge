@@ -28,6 +28,7 @@ import 'chat_conversation_screen.dart';
 import 'models/chat_models.dart';
 import 'deals_screen.dart';
 import 'admin_dashboard_screen.dart';
+import 'Payment screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -102,6 +103,10 @@ class MyApp extends StatelessWidget {
             const FactoryActiveOrdersScreen(),
         DoneOrdersScreen.routeName: (_) => const DoneOrdersScreen(),
         '/deals': (_) => const DealsScreen(),
+        '/payment': (context) {
+  final contract = ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
+  return PaymentScreen(contract: contract);
+},
       },
     );
   }

@@ -1803,7 +1803,6 @@ class _CreateOrderSheetState extends State<CreateOrderSheet> {
   final _locationController = TextEditingController();
   final _cityController = TextEditingController();
   final _quantityController = TextEditingController(text: '100');
-  final _targetPriceController = TextEditingController();
   final _packagingController = TextEditingController();
   final _specificationsController = TextEditingController();
 
@@ -1814,11 +1813,14 @@ class _CreateOrderSheetState extends State<CreateOrderSheet> {
   String? selectedUrgency = 'Normal';
   DateTime? selectedDeliveryDate;
   final List<String> selectedColors = [];
-
+  String? selectedShipping;
   List<FactoryProductOption> _factoryProducts = [];
   bool _isLoadingProducts = true;
 
   final List<String> urgencyLevels = ['Normal', 'Urgent', 'Very Urgent'];
+final List<String> shippingOptions = [
+  'Standard', 'Express', 'Same Day',
+];
 
   @override
   void initState() {
@@ -1829,6 +1831,8 @@ class _CreateOrderSheetState extends State<CreateOrderSheet> {
       selectedProduct = _factoryProducts.first;
       selectedProductType = _factoryProducts.first.productName;
     }
+      _quantityController.addListener(() => setState(() {})); // ← أضيفي السطر ده
+
   }
 
   @override
@@ -1839,11 +1843,21 @@ class _CreateOrderSheetState extends State<CreateOrderSheet> {
     _locationController.dispose();
     _cityController.dispose();
     _quantityController.dispose();
-    _targetPriceController.dispose();
     _packagingController.dispose();
     _specificationsController.dispose();
     super.dispose();
   }
+    double get totalPrice {
+    if (selectedProduct == null) return 0;
+    final priceStr = selectedProduct!.price.replaceAll(RegExp(r'[^\d.]'), '');
+    final unitPrice = double.tryParse(priceStr) ?? 0;
+    final qty = int.tryParse(_quantityController.text.trim()) ?? 0;
+    return unitPrice * qty;
+  }
+
+  double get deposit => totalPrice * 0.3;
+
+  String get paymentMethod => 'Bank Transfer';
 
   Future<void> _pickDeliveryDate() async {
     final now = DateTime.now();
@@ -1879,7 +1893,16 @@ class _CreateOrderSheetState extends State<CreateOrderSheet> {
         'selectedColor': selectedColors.join(', '),
         'specifications': _specificationsController.text.trim(),
         'notes': '',
-        'productData': {
+        'materials': selectedMaterial ?? '',
+        'manufacturingTime': selectedUrgency ?? 'Normal',
+        'totalPrice': totalPrice,      // ✅ اللي بيحسبه من unit price × quantity
+  'deposit': deposit,            // ✅ مثلاً totalPrice * 0.30
+  'paymentMethod': paymentMethod,
+'currency': 'EGP',  // ✅ غيري USD لـ EGP
+
+
+        'deliveryDate': selectedDeliveryDate?.toIso8601String(),
+'shippingMethod': selectedShipping ?? '',        'productData': {
           'fullName': _fullNameController.text.trim(),
           'phone': _phoneController.text.trim(),
           'anotherPhone': _anotherPhoneController.text.trim(),
@@ -1888,7 +1911,6 @@ class _CreateOrderSheetState extends State<CreateOrderSheet> {
           'material': selectedMaterial,
           'size': selectedSize,
           'colors': selectedColors,
-          'targetPrice': _targetPriceController.text.trim(),
           'packaging': _packagingController.text.trim(),
           'urgency': selectedUrgency,
           'deliveryDate': selectedDeliveryDate?.toIso8601String(),
@@ -2219,29 +2241,25 @@ class _CreateOrderSheetState extends State<CreateOrderSheet> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildTextField(
-                        controller: _targetPriceController,
-                        label: 'Target Price / Unit',
-                        hint: 'e.g. \$5.00',
-                        isRequired: false,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _buildDropdown(
-                        value: selectedUrgency,
-                        label: 'Urgency Level',
-                        items: urgencyLevels,
-                        onChanged: (v) => setState(() => selectedUrgency = v),
-                        isRequired: false,
-                      ),
-                    ),
-                  ],
+          
+          const SizedBox(height: 12),
+_buildDropdown(
+  value: selectedShipping,
+  label: 'Shipping',
+  items: shippingOptions,
+  onChanged: (v) => setState(() => selectedShipping = v),
+  isRequired: false,
+),
+                 
+        const SizedBox(height: 12),
+                _buildDropdown(
+                  value: selectedUrgency,
+                  label: 'Urgency Level',
+                  items: urgencyLevels,
+                  onChanged: (v) => setState(() => selectedUrgency = v),
+                  isRequired: false,
                 ),
+                
                 const SizedBox(height: 12),
                 Row(
                   children: [
@@ -2405,7 +2423,8 @@ class _CreateOrderSheetState extends State<CreateOrderSheet> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 32),
+                _buildOrderSummary(),
+const SizedBox(height: 32),
 
                 // ── Submit Button ────────────────────────────────────────────
                 SizedBox(
@@ -2587,4 +2606,55 @@ class _CreateOrderSheetState extends State<CreateOrderSheet> {
       ),
     );
   }
+  Widget _buildOrderSummary() {
+  if (selectedProduct == null) return const SizedBox.shrink();
+  
+  final priceStr = selectedProduct!.price.replaceAll(RegExp(r'[^\d.]'), '');
+  final unitPrice = double.tryParse(priceStr) ?? 0;
+  final qty = int.tryParse(_quantityController.text.trim()) ?? 0;
+  final total = unitPrice * qty;
+  final deposit = total * 0.3;
+  final remaining = total - deposit;
+
+  if (total == 0) return const SizedBox.shrink();
+
+  return Container(
+    width: double.infinity,
+    margin: const EdgeInsets.only(bottom: 24),
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: AppColors.primaryBlue.withAlpha(15),
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: AppColors.primaryBlue.withAlpha(60)),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(children: [
+          const Icon(Icons.calculate_outlined, color: AppColors.primaryBlue, size: 18),
+          const SizedBox(width: 8),
+          const Text('Order Summary', style: TextStyle(fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 16, color: AppColors.primaryBlue)),
+        ]),
+        const Divider(height: 20),
+        _summaryRow('Unit Price', '\$$unitPrice × $qty'),
+        _summaryRow('Total Price', '\$${total.toStringAsFixed(2)}'),
+        _summaryRow('Deposit (30%)', '\$${deposit.toStringAsFixed(2)}'),
+        _summaryRow('Remaining', '\$${remaining.toStringAsFixed(2)}'),
+      ],
+    ),
+  );
+}
+
+Widget _summaryRow(String label, String value) {
+  return Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(label, style: const TextStyle(fontFamily: 'Crimson', fontSize: 13, color: Colors.black54)),
+        Text(value, style: const TextStyle(fontFamily: 'Crimson', fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primaryBlue)),
+      ],
+    ),
+  );
+}
 }
