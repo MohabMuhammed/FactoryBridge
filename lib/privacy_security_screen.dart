@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'constants/colors.dart';
+import '../api/privacy_api.dart';
 
 class PrivacySecurityScreen extends StatefulWidget {
   static const routeName = '/privacy-security';
@@ -10,217 +12,462 @@ class PrivacySecurityScreen extends StatefulWidget {
 }
 
 class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
-  bool _hideContactInfo = true;
-
   static const _navy  = Color(0xFF081B36);
   static const _beige = Color(0xFFE8D8C4);
+
+  bool _isLoading = true;
+  bool _isEmailVerified = false;
+  bool   _hideContactInfo    = false;
+  String _profileVisibility  = 'Everyone';
+  String _whoCanContact      = 'Everyone';
+
+  PrivacyApi? _api;
+
+  @override
+  void initState() {
+    super.initState();
+    _initAndLoad();
+  }
+
+  Future<void> _initAndLoad() async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('token') ?? '';
+    _api = PrivacyApi(token);
+    await _loadData();
+  }
+
+  Future<void> _loadData() async {
+    try {
+      final results = await Future.wait([
+        _api!.getEmailVerificationStatus(),
+        _api!.getPrivacySettings(),
+      ]);
+      final emailData   = results[0] as Map<String, dynamic>;
+      final privacyData = results[1] as Map<String, dynamic>;
+      if (mounted) {
+        setState(() {
+          _isEmailVerified   = emailData['isEmailVerified'] ?? false;
+          _hideContactInfo   = privacyData['hideContactInfo'] ?? false;
+          _profileVisibility = privacyData['profileVisibility'] ?? 'Everyone';
+          _whoCanContact     = privacyData['whoCanContact'] ?? 'Everyone';
+          _isLoading         = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _toggleHideContact(bool val) async {
+    setState(() => _hideContactInfo = val);
+    await _api!.updatePrivacySettings(hideContactInfo: val);
+  }
+
+  Future<void> _changeVisibility(String field) async {
+    final options = ['Everyone', 'Contacts', 'Nobody'];
+    final current = field == 'profile' ? _profileVisibility : _whoCanContact;
+    final chosen = await showModalBottomSheet<String>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(height: 12),
+          Container(width: 40, height: 4,
+              decoration: BoxDecoration(color: Colors.grey[300],
+                  borderRadius: BorderRadius.circular(2))),
+          const SizedBox(height: 16),
+          ...options.map((opt) => ListTile(
+            title: Text(opt, style: const TextStyle(fontFamily: 'Crimson', fontSize: 16)),
+            trailing: opt == current ? const Icon(Icons.check_rounded, color: _navy) : null,
+            onTap: () => Navigator.pop(context, opt),
+          )),
+          const SizedBox(height: 12),
+        ],
+      ),
+    );
+    if (chosen == null || chosen == current) return;
+    setState(() {
+      if (field == 'profile') _profileVisibility = chosen;
+      else _whoCanContact = chosen;
+    });
+    await _api!.updatePrivacySettings(
+      profileVisibility: field == 'profile' ? chosen : null,
+      whoCanContact:     field == 'contact' ? chosen : null,
+    );
+  }
+
+  Future<void> _sendVerificationEmail() async {
+    final res = await _api!.sendVerificationEmail();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(res['message'] ?? 'Email sent')),
+    );
+  }
+
+  Future<void> _showLoginActivity() async {
+    final sessions = await _api!.getLoginActivity();
+    if (!mounted) return;
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (_) => Column(
+        children: [
+          const SizedBox(height: 12),
+          Container(width: 40, height: 4,
+              decoration: BoxDecoration(color: Colors.grey[300],
+                  borderRadius: BorderRadius.circular(2))),
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Text('Login Activity',
+                style: TextStyle(fontFamily: 'Crimson',
+                    fontSize: 18, fontWeight: FontWeight.w700, color: _navy)),
+          ),
+          Expanded(
+            child: sessions.isEmpty
+                ? const Center(child: Text('No sessions found'))
+                : ListView.separated(
+                    itemCount: sessions.length,
+                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    itemBuilder: (_, i) {
+                      final s = sessions[i];
+                      return ListTile(
+                        leading: const Icon(Icons.devices_outlined, color: _navy),
+                        title: Text(s['device'] ?? 'Unknown',
+                            style: const TextStyle(fontFamily: 'Crimson', fontWeight: FontWeight.w600)),
+                        subtitle: Text(s['ip'] ?? '',
+                            style: const TextStyle(fontFamily: 'Crimson', fontSize: 12, color: Colors.grey)),
+                        trailing: Text(_formatDate(s['loginAt']),
+                            style: const TextStyle(fontFamily: 'Crimson', fontSize: 11, color: Colors.grey)),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showReportDialog() async {
+    final reasonCtrl = TextEditingController();
+    final descCtrl   = TextEditingController();
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Report a Problem',
+            style: TextStyle(fontFamily: 'Crimson', fontWeight: FontWeight.w700)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: reasonCtrl,
+              decoration: const InputDecoration(labelText: 'Reason', border: OutlineInputBorder()),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: descCtrl,
+              maxLines: 3,
+              decoration: const InputDecoration(labelText: 'Description (optional)', border: OutlineInputBorder()),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: _navy),
+            onPressed: () async {
+              if (reasonCtrl.text.trim().isEmpty) return;
+              Navigator.pop(ctx);
+              final res = await _api!.reportProblem(
+                reason: reasonCtrl.text.trim(),
+                description: descCtrl.text.trim(),
+              );
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(res['message'] ?? 'Report submitted')),
+              );
+            },
+            child: const Text('Submit', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showBlockUsersScreen() async {
+    final blocked = await _api!.getBlockedUsers();
+    if (!mounted) return;
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (_) => Column(
+        children: [
+          const SizedBox(height: 12),
+          Container(width: 40, height: 4,
+              decoration: BoxDecoration(color: Colors.grey[300],
+                  borderRadius: BorderRadius.circular(2))),
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Text('Blocked Users',
+                style: TextStyle(fontFamily: 'Crimson',
+                    fontSize: 18, fontWeight: FontWeight.w700, color: _navy)),
+          ),
+          Expanded(
+            child: blocked.isEmpty
+                ? const Center(child: Text('No blocked users'))
+                : ListView.separated(
+                    itemCount: blocked.length,
+                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    itemBuilder: (_, i) {
+                      final u = blocked[i];
+                      return ListTile(
+                        leading: const CircleAvatar(
+                            backgroundColor: _navy,
+                            child: Icon(Icons.person, color: _beige, size: 18)),
+                        title: Text(u['name'] ?? '',
+                            style: const TextStyle(fontFamily: 'Crimson', fontWeight: FontWeight.w600)),
+                        subtitle: Text(u['email'] ?? '',
+                            style: const TextStyle(fontFamily: 'Crimson', fontSize: 12, color: Colors.grey)),
+                        trailing: TextButton(
+                          onPressed: () async {
+                            await _api!.unblockUser(u['_id']);
+                            if (!mounted) return;
+                            Navigator.pop(context);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('User unblocked')),
+                            );
+                          },
+                          child: const Text('Unblock', style: TextStyle(color: Colors.red)),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _confirmDeleteAccount() {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete Account'),
+        content: const Text(
+            'Are you sure you want to permanently delete your account? This action cannot be undone.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () async {
+              Navigator.pop(ctx);
+              await _api!.deleteAccount();
+              final prefs = await SharedPreferences.getInstance();
+              await prefs.clear();
+              if (!mounted) return;
+              Navigator.pushNamedAndRemoveUntil(context, '/login', (_) => false);
+            },
+            child: const Text('Delete', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _formatDate(String? raw) {
+    if (raw == null) return '';
+    try {
+      final dt = DateTime.parse(raw).toLocal();
+      return '${dt.day}/${dt.month}/${dt.year}';
+    } catch (_) {
+      return '';
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-backgroundColor: const Color(0xFFF0E8DE),
+      backgroundColor: const Color(0xFFF0E8DE),
       body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(left: 16, top: 12),
-              child: GestureDetector(
-                onTap: () => Navigator.pop(context),
-                child: Container(
-                  width: 36,
-                  height: 36,
-                  decoration: const BoxDecoration(
-                    color: Color(0x26081B36),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Icons.arrow_back_ios_new, size: 16, color: _navy),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 20),
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [_navy, Color(0xFF122A50)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: const [
-                  BoxShadow(color: Color(0x33081B36), blurRadius: 12, offset: Offset(0, 4)),
-                ],
-              ),
-              child: Row(
+        child: _isLoading
+            ? const Center(child: CircularProgressIndicator(color: _navy))
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  Padding(
+                    padding: const EdgeInsets.only(left: 16, top: 12),
+                    child: GestureDetector(
+                      onTap: () => Navigator.pop(context),
+                      child: Container(
+                        width: 36, height: 36,
+                        decoration: const BoxDecoration(
+                          color: Color(0x26081B36), shape: BoxShape.circle),
+                        child: const Icon(Icons.arrow_back_ios_new, size: 16, color: _navy),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 20),
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [_navy, Color(0xFF122A50)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: const [
+                        BoxShadow(color: Color(0x33081B36), blurRadius: 12, offset: Offset(0, 4)),
+                      ],
+                    ),
+                    child: Row(
                       children: [
-                        const Text(
-                          'Your security is\nour priority',
-                          style: TextStyle(
-                            fontFamily: 'Crimson', fontWeight: FontWeight.w700,
-                            fontSize: 24, color: _beige, height: 1.2,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('Your security is\nour priority',
+                                style: TextStyle(fontFamily: 'Crimson',
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 24, color: _beige, height: 1.2)),
+                              const SizedBox(height: 6),
+                              Text('Manage your privacy settings\nand keep your account secure.',
+                                style: TextStyle(fontFamily: 'Crimson', fontSize: 13,
+                                    color: _beige.withValues(alpha: 0.75))),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Manage your privacy settings\nand keep your account secure.',
-                          style: TextStyle(
-                            fontFamily: 'Crimson', fontSize: 13,
-                            color: _beige.withValues(alpha: 0.75),
-                          ),
+                        Container(
+                          width: 64, height: 64,
+                          decoration: const BoxDecoration(
+                              color: Color(0x26E8D8C4), shape: BoxShape.circle),
+                          child: const Icon(Icons.shield_rounded, size: 36, color: _beige),
                         ),
                       ],
                     ),
                   ),
-                  Container(
-                    width: 64, height: 64,
-                    decoration: const BoxDecoration(
-                      color: Color(0x26E8D8C4), shape: BoxShape.circle,
+                  const SizedBox(height: 20),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.only(bottom: 24),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildSectionTitle('Account Security', Icons.lock_rounded),
+                          _buildBox([
+                            _buildItem(
+                              icon: Icons.lock_outline,
+                              title: 'Change Password',
+                              subtitle: 'Update your password regularly',
+                              onTap: () => Navigator.pushNamed(context, '/change-password'),
+                            ),
+                            _buildItem(
+                              icon: Icons.mark_email_read_outlined,
+                              title: 'Email Verification',
+                              subtitle: _isEmailVerified ? 'Your email is verified' : 'Tap to verify your email',
+                              trailing: _isEmailVerified
+                                  ? _buildBadge('Verified', Colors.green)
+                                  : _buildBadge('Unverified', Colors.orange),
+                              onTap: _isEmailVerified ? null : _sendVerificationEmail,
+                            ),
+                            _buildItem(
+                              icon: Icons.devices_outlined,
+                              title: 'Login Activity',
+                              subtitle: 'See your recent login sessions',
+                              onTap: _showLoginActivity,
+                            ),
+                            _buildItem(
+                              icon: Icons.delete_forever_rounded,
+                              title: 'Delete Account',
+                              subtitle: 'Permanently delete your account',
+                              onTap: _confirmDeleteAccount,
+                              isLast: true,
+                              isDanger: true,
+                            ),
+                          ]),
+                          _buildSectionTitle('Privacy', Icons.visibility_outlined),
+                          _buildBox([
+                            _buildItem(
+                              icon: Icons.person_outline,
+                              title: 'Profile Visibility',
+                              subtitle: 'Control who can see your profile',
+                              trailing: _buildChip(_profileVisibility),
+                              onTap: () => _changeVisibility('profile'),
+                            ),
+                            _buildItem(
+                              icon: Icons.contacts_outlined,
+                              title: 'Hide Contact Information',
+                              subtitle: 'Hide your email and phone number',
+                              trailing: Switch(
+                                value: _hideContactInfo,
+                                onChanged: _toggleHideContact,
+                                activeColor: _navy,
+                                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                            ),
+                            _buildItem(
+                              icon: Icons.forum_outlined,
+                              title: 'Who Can Contact You',
+                              subtitle: 'Manage who can message you',
+                              trailing: _buildChip(_whoCanContact),
+                              onTap: () => _changeVisibility('contact'),
+                              isLast: true,
+                            ),
+                          ]),
+                          _buildSectionTitle('Data Protection', Icons.security_rounded),
+                          _buildBox([
+                            _buildItem(
+                              icon: Icons.storage_outlined,
+                              title: 'Secure Data Storage',
+                              subtitle: 'Your data is encrypted and securely stored',
+                              trailing: _buildBadge('Protected', Colors.green,
+                                  icon: Icons.verified_user_rounded),
+                              isLast: true,
+                            ),
+                          ]),
+                          _buildSectionTitle('Safety', Icons.health_and_safety_outlined),
+                          _buildBox([
+                            _buildItem(
+                              icon: Icons.block_rounded,
+                              title: 'Block Users',
+                              subtitle: "Block users you don't want to interact with",
+                              onTap: _showBlockUsersScreen,
+                            ),
+                            _buildItem(
+                              icon: Icons.flag_outlined,
+                              title: 'Report a Problem',
+                              subtitle: 'Report suspicious or inappropriate behavior',
+                              onTap: _showReportDialog,
+                              isLast: true,
+                            ),
+                          ]),
+                          _buildSectionTitle('Legal', Icons.gavel_rounded),
+                          _buildBox([
+                            _buildItem(
+                              icon: Icons.policy_outlined,
+                              title: 'Privacy Policy',
+                              subtitle: 'Read our privacy policy',
+                              onTap: () {},
+                            ),
+                            _buildItem(
+                              icon: Icons.description_outlined,
+                              title: 'Terms & Conditions',
+                              subtitle: 'Read our terms and conditions',
+                              onTap: () {},
+                              isLast: true,
+                            ),
+                          ]),
+                        ],
+                      ),
                     ),
-                    child: const Icon(Icons.shield_rounded, size: 36, color: _beige),
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: 20),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.only(bottom: 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildSectionTitle('Account Security', Icons.lock_rounded),
-                    _buildBox([
-                      _buildItem(
-                        icon: Icons.lock_outline,
-                        title: 'Change Password',
-                        subtitle: 'Update your password regularly',
-                        onTap: () {},
-                      ),
-                      _buildItem(
-                        icon: Icons.mark_email_read_outlined,
-                        title: 'Email Verification',
-                        subtitle: 'Your email is verified',
-                        trailing: _buildBadge('Verified', Colors.green),
-                      ),
-                      _buildItem(
-                        icon: Icons.devices_outlined,
-                        title: 'Login Activity',
-                        subtitle: 'See your recent login sessions',
-                        onTap: () {},
-                      ),
-                      _buildItem(
-                        icon: Icons.delete_forever_rounded,
-                        title: 'Delete Account',
-                        subtitle: 'Permanently delete your account',
-                        onTap: () {
-                          showDialog(
-                            context: context,
-                            builder: (context) => AlertDialog(
-                              title: const Text('Delete Account'),
-                              content: const Text(
-                                'Are you sure you want to permanently delete your account? This action cannot be undone.',
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.pop(context),
-                                  child: const Text('Cancel'),
-                                ),
-                                ElevatedButton(
-                                  style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-                                  onPressed: () => Navigator.pop(context),
-                                  child: const Text('Delete', style: TextStyle(color: Colors.white)),
-                                ),
-                              ],
-                            ),
-                          );
-                        },
-                        isLast: true,
-                        isDanger: true,
-                      ),
-                    ]),
-                    _buildSectionTitle('Privacy', Icons.visibility_outlined),
-                    _buildBox([
-                      _buildItem(
-                        icon: Icons.person_outline,
-                        title: 'Profile Visibility',
-                        subtitle: 'Control who can see your profile',
-                        trailing: _buildChip('Everyone'),
-                        onTap: () {},
-                      ),
-                      _buildItem(
-                        icon: Icons.contacts_outlined,
-                        title: 'Hide Contact Information',
-                        subtitle: 'Hide your email and phone number',
-                        trailing: Switch(
-                          value: _hideContactInfo,
-                          onChanged: (val) => setState(() => _hideContactInfo = val),
-                          activeColor: _navy,
-                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                      ),
-                      _buildItem(
-                        icon: Icons.forum_outlined,
-                        title: 'Who Can Contact You',
-                        subtitle: 'Manage who can message you',
-                        trailing: _buildChip('Everyone'),
-                        onTap: () {},
-                        isLast: true,
-                      ),
-                    ]),
-                    _buildSectionTitle('Data Protection', Icons.security_rounded),
-                    _buildBox([
-                      _buildItem(
-                        icon: Icons.storage_outlined,
-                        title: 'Secure Data Storage',
-                        subtitle: 'Your data is encrypted and securely stored',
-                        trailing: _buildBadge('Protected', Colors.green, icon: Icons.verified_user_rounded),
-                        isLast: true,
-                      ),
-                    ]),
-                    _buildSectionTitle('Safety', Icons.health_and_safety_outlined),
-                    _buildBox([
-                      _buildItem(
-                        icon: Icons.block_rounded,
-                        title: 'Block Users',
-                        subtitle: "Block users you don't want to interact with",
-                        onTap: () {},
-                      ),
-                      _buildItem(
-                        icon: Icons.flag_outlined,
-                        title: 'Report a Problem',
-                        subtitle: 'Report suspicious or inappropriate behavior',
-                        onTap: () {},
-                        isLast: true,
-                      ),
-                    ]),
-                    _buildSectionTitle('Legal', Icons.gavel_rounded),
-                    _buildBox([
-                      _buildItem(
-                        icon: Icons.policy_outlined,
-                        title: 'Privacy Policy',
-                        subtitle: 'Read our privacy policy',
-                        onTap: () {},
-                      ),
-                      _buildItem(
-                        icon: Icons.description_outlined,
-                        title: 'Terms & Conditions',
-                        subtitle: 'Read our terms and conditions',
-                        onTap: () {},
-                        isLast: true,
-                      ),
-                    ]),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -230,22 +477,15 @@ backgroundColor: const Color(0xFFF0E8DE),
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: _navy,
-          borderRadius: BorderRadius.circular(12),
-        ),
+        decoration: BoxDecoration(color: _navy, borderRadius: BorderRadius.circular(12)),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, size: 16, color: _beige),
             const SizedBox(width: 8),
-            Text(
-              title,
-              style: const TextStyle(
-                fontFamily: 'Crimson', fontWeight: FontWeight.w700,
-                fontSize: 16, color: _beige, letterSpacing: 0.3,
-              ),
-            ),
+            Text(title,
+                style: const TextStyle(fontFamily: 'Crimson',
+                    fontWeight: FontWeight.w700, fontSize: 16, color: _beige, letterSpacing: 0.3)),
           ],
         ),
       ),
@@ -304,22 +544,14 @@ backgroundColor: const Color(0xFFF0E8DE),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        title,
-                        style: TextStyle(
-                          fontFamily: 'Crimson', fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: isDanger ? Colors.red : _navy,
-                        ),
-                      ),
+                      Text(title,
+                          style: TextStyle(fontFamily: 'Crimson', fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: isDanger ? Colors.red : _navy)),
                       const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        style: const TextStyle(
-                          fontFamily: 'Crimson', fontSize: 12,
-                          color: Color(0x99081B36),
-                        ),
-                      ),
+                      Text(subtitle,
+                          style: const TextStyle(fontFamily: 'Crimson',
+                              fontSize: 12, color: Color(0x99081B36))),
                     ],
                   ),
                 ),
@@ -356,13 +588,9 @@ backgroundColor: const Color(0xFFF0E8DE),
             Icon(icon, size: 12, color: color),
             const SizedBox(width: 4),
           ],
-          Text(
-            label,
-            style: TextStyle(
-              fontFamily: 'Crimson', fontSize: 12,
-              color: color, fontWeight: FontWeight.w700,
-            ),
-          ),
+          Text(label,
+              style: TextStyle(fontFamily: 'Crimson', fontSize: 12,
+                  color: color, fontWeight: FontWeight.w700)),
         ],
       ),
     );
@@ -376,13 +604,9 @@ backgroundColor: const Color(0xFFF0E8DE),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: const Color(0x66081B36), width: 1),
       ),
-      child: Text(
-        label,
-        style: const TextStyle(
-          fontFamily: 'Crimson', fontSize: 12,
-          color: _navy, fontWeight: FontWeight.w600,
-        ),
-      ),
+      child: Text(label,
+          style: const TextStyle(fontFamily: 'Crimson', fontSize: 12,
+              color: _navy, fontWeight: FontWeight.w600)),
     );
   }
 }

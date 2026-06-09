@@ -32,15 +32,15 @@ class _UserProfileFormState extends State<UserProfileForm> {
   String? _selectedIndustry;
   final _contactInfoController = TextEditingController();
   File? _logoFile;
-  Uint8List? _logoBytes; // ← For Web
-  String? _logoFileName; // ← File name for display
+  Uint8List? _logoBytes;
+  String? _logoFileName;
 
   // Factory-specific Fields
   final _productionCapacityController = TextEditingController();
   final _certificationsController = TextEditingController();
   final _machineryController = TextEditingController();
   final List<File> _mediaFiles = [];
-  List<Uint8List>? _mediaBytes; // ✅ Added here
+  List<Uint8List>? _mediaBytes;
   List<String>? _mediaFileNames;
 
   bool _isBrand = false;
@@ -76,8 +76,8 @@ class _UserProfileFormState extends State<UserProfileForm> {
     if (profile != null) {
       _businessNameController.text =
           profile.businessName?.trim().isNotEmpty == true
-          ? profile.businessName!
-          : profile.username;
+              ? profile.businessName!
+              : profile.username;
       _descriptionController.text = profile.description ?? '';
       _locationController.text = profile.location ?? '';
       _selectedCategory = kCategoryNames.contains(profile.productCategories)
@@ -143,18 +143,16 @@ class _UserProfileFormState extends State<UserProfileForm> {
     }
   }
 
-  // ── Pick logo (brand) ──────────────────────────────────────────────────────
   Future<void> _pickLogo() async {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.image,
       allowMultiple: false,
-      withData: true, // ← Important for Web to get bytes
+      withData: true,
     );
     if (result != null) {
       setState(() {
         _logoBytes = result.files.single.bytes;
         _logoFileName = result.files.single.name;
-        // For Mobile only (not supported on Web)
         if (result.files.single.path != null) {
           _logoFile = File(result.files.single.path!);
         }
@@ -162,7 +160,6 @@ class _UserProfileFormState extends State<UserProfileForm> {
     }
   }
 
-  // ── Pick media files (factory) ─────────────────────────────────────────────
   Future<void> _pickMediaFiles() async {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.image,
@@ -188,9 +185,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
   }
 
   Future<void> _submitForm() async {
-    if (!_formKey.currentState!.validate()) {
-      return;
-    }
+    if (!_formKey.currentState!.validate()) return;
 
     setState(() {
       _isLoading = true;
@@ -224,7 +219,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
           content: Text(
             '${_isBrand ? 'Brand' : 'Factory'} profile saved successfully!',
           ),
-          backgroundColor: AppColors.buttonBlue,
+          backgroundColor: AppColors.primaryBlue,
         ),
       );
 
@@ -238,7 +233,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(_errorMessage!),
-          backgroundColor: Colors.redAccent,
+          backgroundColor: AppColors.errorRed,
         ),
       );
     } finally {
@@ -253,6 +248,8 @@ class _UserProfileFormState extends State<UserProfileForm> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Text(
           'Skip Profile Setup?',
           style: TextStyle(
@@ -269,7 +266,10 @@ class _UserProfileFormState extends State<UserProfileForm> {
             onPressed: () => Navigator.pop(context),
             child: const Text(
               'Continue Setup',
-              style: TextStyle(color: AppColors.buttonBlue),
+              style: TextStyle(
+                color: AppColors.primaryBlue,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
           ElevatedButton(
@@ -282,11 +282,139 @@ class _UserProfileFormState extends State<UserProfileForm> {
                 (route) => false,
               );
             },
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.grey[400]),
-            child: const Text('Skip', style: TextStyle(color: Colors.white)),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.accentBeige,
+              foregroundColor: AppColors.primaryBlue,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            child: const Text(
+              'Skip',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
           ),
         ],
       ),
+    );
+  }
+
+  // ── Shared input decoration ────────────────────────────────────────────────
+  InputDecoration _inputDecoration({
+    required String hint,
+    Widget? suffixIcon,
+  }) {
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: const TextStyle(color: AppColors.secondaryText, fontSize: 14),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: AppColors.borderGray, width: 1.5),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: AppColors.borderGray, width: 1.5),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: AppColors.primaryBlue, width: 2),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: AppColors.errorRed, width: 1.5),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: AppColors.errorRed, width: 2),
+      ),
+      filled: true,
+      fillColor: Colors.white,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      suffixIcon: suffixIcon,
+    );
+  }
+
+  Widget _buildLabel(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(
+        text,
+        style: const TextStyle(
+          color: AppColors.secondaryText,
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.2,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTextFormField({
+    required TextEditingController controller,
+    required String label,
+    required String hint,
+    int maxLines = 1,
+    required String? Function(String?)? validator,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildLabel(label),
+        TextFormField(
+          controller: controller,
+          maxLines: maxLines,
+          minLines: maxLines == 1 ? 1 : maxLines,
+          validator: validator,
+          cursorColor: AppColors.primaryBlue,
+          decoration: _inputDecoration(hint: hint),
+          style: const TextStyle(
+            color: Color(0xFF2B2B2B),
+            fontSize: 14,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDropdownFormField({
+    required String label,
+    required String? value,
+    required List<String> items,
+    required String hint,
+    required void Function(String?) onChanged,
+    String? Function(String?)? validator,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildLabel(label),
+        DropdownButtonFormField<String>(
+          value: items.contains(value) ? value : null,
+          isExpanded: true,
+          dropdownColor: Colors.white,
+          iconEnabledColor: AppColors.secondaryText,
+          decoration: _inputDecoration(hint: hint),
+          validator: validator,
+          onChanged: onChanged,
+          style: const TextStyle(color: Color(0xFF2B2B2B), fontSize: 14),
+          items: items
+              .map(
+                (item) => DropdownMenuItem(
+                  value: item,
+                  child: Text(
+                    item,
+                    style: const TextStyle(
+                      color: Color(0xFF2B2B2B),
+                      fontSize: 14,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              )
+              .toList(),
+        ),
+      ],
     );
   }
 
@@ -310,8 +438,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
           hint: 'Describe your ${_isBrand ? 'brand' : 'factory'}',
           maxLines: 4,
           validator: (value) {
-            if (value == null || value.isEmpty)
-              return 'Description is required';
+            if (value == null || value.isEmpty) return 'Description is required';
             if (value.length < 10)
               return 'Description must be at least 10 characters';
             return null;
@@ -372,28 +499,23 @@ class _UserProfileFormState extends State<UserProfileForm> {
           },
         ),
         const SizedBox(height: 20),
-
-        // ── Logo Upload ──────────────────────────────────────────────────────
         _buildUploadSection(
           title: 'Upload Logo',
           subtitle:
               UserProfileStore.instance.current?.profileImageUrl?.isNotEmpty ==
                   true
-              ? 'Your logo is already set'
-              : 'Choose your brand logo',
+                  ? 'Your logo is already set'
+                  : 'Choose your brand logo',
           onTap: _pickLogo,
           fileName: _logoFileName ?? 'No file selected',
           actionText:
               (_logoFile != null ||
                   _logoBytes != null ||
-                  UserProfileStore
-                          .instance
-                          .current
-                          ?.profileImageUrl
+                  UserProfileStore.instance.current?.profileImageUrl
                           ?.isNotEmpty ==
                       true)
-              ? 'Tap to change'
-              : 'Tap to upload',
+                  ? 'Tap to change'
+                  : 'Tap to upload',
           previewFile: _logoFile,
         ),
         const SizedBox(height: 20),
@@ -439,8 +561,6 @@ class _UserProfileFormState extends State<UserProfileForm> {
           },
         ),
         const SizedBox(height: 20),
-
-        // ── Media Upload ─────────────────────────────────────────────────────
         _buildUploadSection(
           title: 'Upload Photos/Videos',
           subtitle: 'Add factory images and videos',
@@ -448,148 +568,21 @@ class _UserProfileFormState extends State<UserProfileForm> {
           fileName:
               (_mediaBytes == null || _mediaBytes!.isEmpty) &&
                   _mediaFiles.isEmpty
-              ? 'No files selected'
-              : '${(_mediaBytes?.length ?? 0) + _mediaFiles.length} file(s) selected',
+                  ? 'No files selected'
+                  : '${(_mediaBytes?.length ?? 0) + _mediaFiles.length} file(s) selected',
           actionText:
               (_mediaBytes != null && _mediaBytes!.isNotEmpty) ||
                   _mediaFiles.isNotEmpty ||
                   UserProfileStore.instance.current?.mediaUrls.isNotEmpty ==
                       true
-              ? 'Tap to add more'
-              : 'Tap to upload',
+                  ? 'Tap to add more'
+                  : 'Tap to upload',
         ),
         const SizedBox(height: 20),
       ],
     );
   }
 
-  Widget _buildDropdownFormField({
-    required String label,
-    required String? value,
-    required List<String> items,
-    required String hint,
-    required void Function(String?) onChanged,
-    String? Function(String?)? validator,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            color: AppColors.secondaryText,
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 8),
-        DropdownButtonFormField<String>(
-          value: items.contains(value) ? value : null,
-          isExpanded: true,
-          decoration: InputDecoration(
-            hintText: hint,
-            hintStyle: const TextStyle(color: Color(0xFFB0B0B0), fontSize: 14),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(
-                color: AppColors.borderGray,
-                width: 1.5,
-              ),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(
-                color: AppColors.buttonBlue,
-                width: 2,
-              ),
-            ),
-            errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Colors.red, width: 1.5),
-            ),
-            filled: true,
-            fillColor: Colors.white,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 18,
-            ),
-          ),
-          validator: validator,
-          onChanged: onChanged,
-          items: items
-              .map(
-                (item) => DropdownMenuItem(
-                  value: item,
-                  child: Text(
-                    item,
-                    style: const TextStyle(color: Colors.black87, fontSize: 14),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              )
-              .toList(),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildTextFormField({
-    required TextEditingController controller,
-    required String label,
-    required String hint,
-    int maxLines = 1,
-    required String? Function(String?)? validator,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            color: AppColors.secondaryText,
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 8),
-        TextFormField(
-          controller: controller,
-          maxLines: maxLines,
-          minLines: maxLines == 1 ? 1 : maxLines,
-          validator: validator,
-          decoration: InputDecoration(
-            hintText: hint,
-            hintStyle: const TextStyle(color: Color(0xFFB0B0B0), fontSize: 14),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(
-                color: AppColors.borderGray,
-                width: 1.5,
-              ),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(
-                color: AppColors.buttonBlue,
-                width: 2,
-              ),
-            ),
-            errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Colors.red, width: 1.5),
-            ),
-            filled: true,
-            fillColor: Colors.white,
-            contentPadding: const EdgeInsets.all(16),
-          ),
-          style: const TextStyle(color: Colors.black87, fontSize: 14),
-        ),
-      ],
-    );
-  }
-
-  // ── Upload Section (logo preview + factory media) ──────────────────────────
   Widget _buildUploadSection({
     required String title,
     required String subtitle,
@@ -598,34 +591,31 @@ class _UserProfileFormState extends State<UserProfileForm> {
     required String actionText,
     File? previewFile,
   }) {
+    final bool hasFile = _logoBytes != null ||
+        previewFile != null ||
+        (_mediaBytes != null && _mediaBytes!.isNotEmpty) ||
+        _mediaFiles.isNotEmpty;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: const TextStyle(
-            color: AppColors.secondaryText,
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 8),
+        _buildLabel(title),
         GestureDetector(
-          // ✅
           onTap: () async => await onTap(),
           child: Container(
             width: double.infinity,
             decoration: BoxDecoration(
-              border: Border.all(color: AppColors.borderGray, width: 2),
+              border: Border.all(
+                color: hasFile ? AppColors.primaryBlue : AppColors.borderGray,
+                width: hasFile ? 2 : 1.5,
+              ),
               borderRadius: BorderRadius.circular(12),
-              color: AppColors.lightBackground,
+              color: AppColors.accentBeige.withOpacity(0.3),
             ),
             padding: const EdgeInsets.all(24),
             child: Column(
               children: [
-                // ── Logo preview ─────────────────────────────────────────────
                 if (_logoBytes != null) ...[
-                  // Web: display from bytes
                   ClipRRect(
                     borderRadius: BorderRadius.circular(60),
                     child: Image.memory(
@@ -644,7 +634,6 @@ class _UserProfileFormState extends State<UserProfileForm> {
                     ),
                   ),
                 ] else if (previewFile != null) ...[
-                  // Mobile: display from File
                   ClipRRect(
                     borderRadius: BorderRadius.circular(60),
                     child: Image.file(
@@ -663,16 +652,24 @@ class _UserProfileFormState extends State<UserProfileForm> {
                     ),
                   ),
                 ] else ...[
-                  Icon(
-                    _isBrand ? Icons.image : Icons.videocam,
-                    color: AppColors.buttonBlue,
-                    size: 40,
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: AppColors.accentBeige,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      _isBrand ? Icons.image_outlined : Icons.videocam_outlined,
+                      color: AppColors.primaryBlue,
+                      size: 28,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   Text(
                     subtitle,
                     style: const TextStyle(
-                      color: AppColors.buttonBlue,
+                      color: AppColors.primaryBlue,
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),
@@ -686,16 +683,26 @@ class _UserProfileFormState extends State<UserProfileForm> {
                     ),
                   ),
                 ],
-                const SizedBox(height: 8),
-                Text(
-                  fileName,
-                  style: const TextStyle(
-                    color: Colors.green,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
+                if (fileName != 'No file selected') ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: AppColors.accentBeige,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      fileName,
+                      style: const TextStyle(
+                        color: AppColors.primaryBlue,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
                   ),
-                  textAlign: TextAlign.center,
-                ),
+                ],
               ],
             ),
           ),
@@ -707,9 +714,11 @@ class _UserProfileFormState extends State<UserProfileForm> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppColors.lightBackground,
       appBar: AppBar(
         backgroundColor: AppColors.primaryBlue,
         elevation: 0,
+        iconTheme: const IconThemeData(color: AppColors.accentBeige),
         title: Text(
           '${_isBrand ? 'Brand' : 'Factory'} Profile',
           style: const TextStyle(
@@ -721,53 +730,65 @@ class _UserProfileFormState extends State<UserProfileForm> {
         actions: [
           TextButton(
             onPressed: _showSkipDialog,
-            child: const Text(
+            child: Text(
               'Skip',
               style: TextStyle(
-                color: Colors.white,
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
+                color: AppColors.accentBeige.withOpacity(0.9),
+                fontSize: 15,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),
         ],
       ),
-      body: Container(
-        color: AppColors.lightBackground,
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Header
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: AppColors.lightBackground,
-                        width: 2,
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // ── Header card ───────────────────────────────────────────────
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: AppColors.accentBeige,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: AppColors.primaryBlue.withOpacity(0.15),
+                    width: 1,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryBlue,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Center(
+                        child: Text(
+                          _isBrand ? '🏷️' : '🏭',
+                          style: const TextStyle(fontSize: 20),
+                        ),
                       ),
                     ),
-                    child: Column(
+                    const SizedBox(width: 14),
+                    Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          _isBrand
-                              ? '🏷️ Brand Information'
-                              : '🏭 Factory Information',
+                          _isBrand ? 'Brand Information' : 'Factory Information',
                           style: const TextStyle(
                             color: AppColors.primaryBlue,
-                            fontSize: 18,
+                            fontSize: 17,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 2),
                         Text(
                           _isBrand
                               ? 'Fill in your brand details'
@@ -779,73 +800,86 @@ class _UserProfileFormState extends State<UserProfileForm> {
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(height: 24),
-
-                  if (_errorMessage != null) ...[
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.red.withOpacity(0.08),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.redAccent),
-                      ),
-                      child: Text(
-                        _errorMessage!,
-                        style: const TextStyle(
-                          color: Colors.redAccent,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
                   ],
-
-                  _buildSharedFields(),
-                  if (_isBrand) _buildBrandSpecificFields(),
-                  if (_isFactory) _buildFactorySpecificFields(),
-
-                  // Submit Button
-                  SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: ElevatedButton(
-                      onPressed: _isLoading ? null : _submitForm,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.buttonBlue,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        elevation: 4,
-                      ),
-                      child: _isLoading
-                          ? const SizedBox(
-                              width: 24,
-                              height: 24,
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2.5,
-                              ),
-                            )
-                          : const Text(
-                              'Complete Profile',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                ],
+                ),
               ),
-            ),
+              const SizedBox(height: 24),
+
+              // ── Error banner ──────────────────────────────────────────────
+              if (_errorMessage != null) ...[
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.errorRed.withOpacity(0.08),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.errorRed),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.error_outline,
+                          color: AppColors.errorRed, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _errorMessage!,
+                          style: const TextStyle(
+                            color: AppColors.errorRed,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
+
+              _buildSharedFields(),
+              if (_isBrand) _buildBrandSpecificFields(),
+              if (_isFactory) _buildFactorySpecificFields(),
+
+              // ── Submit button ─────────────────────────────────────────────
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: ElevatedButton(
+                  onPressed: _isLoading ? null : _submitForm,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primaryBlue,
+                    disabledBackgroundColor:
+                        AppColors.primaryBlue.withOpacity(0.5),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    elevation: 0,
+                  ),
+                  child: _isLoading
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            color: AppColors.accentBeige,
+                            strokeWidth: 2.5,
+                          ),
+                        )
+                      : const Text(
+                          'Complete Profile',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                ),
+              ),
+              const SizedBox(height: 24),
+            ],
           ),
         ),
       ),
