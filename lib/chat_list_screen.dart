@@ -21,7 +21,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
   List<ChatConversationModel> _conversations = [];
 
   static const Color _navy = Color(0xFF081B36);
-static const Color _beige = Color(0xFFF5EDE3);
+  static const Color _beige = Color(0xFFF5EDE3);
   @override
   void initState() {
     super.initState();
@@ -79,9 +79,7 @@ static const Color _beige = Color(0xFFF5EDE3);
 
   Widget _buildBody() {
     if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(color: _navy),
-      );
+      return const Center(child: CircularProgressIndicator(color: _navy));
     }
 
     if (_error.isNotEmpty) {
@@ -222,8 +220,8 @@ static const Color _beige = Color(0xFFF5EDE3);
           margin: const EdgeInsets.symmetric(horizontal: 16),
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-color: const Color(0xFFE8D8C4),
-         borderRadius: BorderRadius.circular(18),
+            color: const Color(0xFFE8D8C4),
+            borderRadius: BorderRadius.circular(18),
             boxShadow: [
               BoxShadow(
                 color: _navy.withValues(alpha: 0.08),

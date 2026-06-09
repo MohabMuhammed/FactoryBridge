@@ -563,22 +563,31 @@ class _AllFactoriesScreenState extends State<AllFactoriesScreen> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Text(
-                        item.rating > 0
-                            ? item.rating.toStringAsFixed(1)
-                            : 'New',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
+                      if (item.rating > 0) ...[
+                        Text(
+                          item.rating.toStringAsFixed(1),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black87,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 4),
-                      const Icon(
-                        Icons.star,
-                        size: 12,
-                        color: Color(0xFFB5451B),
-                      ),
+                        const SizedBox(width: 4),
+                        const Icon(
+                          Icons.star,
+                          size: 12,
+                          color: Color(0xFFB5451B),
+                        ),
+                      ] else ...[
+                        const Text(
+                          'No rating yet',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black54,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),

@@ -1,15 +1,49 @@
-double _parseFactoryRating(Map<String, dynamic> json) {
-  final ratingValue =
-      json['rating'] ??
-      json['avgRating'] ??
-      json['averageRating'] ??
-      json['ratingAverage'] ??
-      json['factoryRating'] ??
-      json['average_rating'] ??
-      json['rating_average'];
-
+double _parseRatingValue(dynamic ratingValue) {
   if (ratingValue is num) return ratingValue.toDouble();
   if (ratingValue is String) return double.tryParse(ratingValue) ?? 0.0;
+  return 0.0;
+}
+
+double _parseFactoryRating(Map<String, dynamic> json) {
+  const ratingKeys = [
+    'rating',
+    'avgRating',
+    'averageRating',
+    'ratingAverage',
+    'factoryRating',
+    'average_rating',
+    'rating_average',
+  ];
+
+  for (final key in ratingKeys) {
+    final parsed = _parseRatingValue(json[key]);
+    if (parsed > 0) return parsed;
+  }
+
+  for (final entry in json.entries) {
+    final keyLower = entry.key.toString().toLowerCase();
+    final value = entry.value;
+
+    if (keyLower.contains('rating') || keyLower.contains('avg')) {
+      final parsed = _parseRatingValue(value);
+      if (parsed > 0) return parsed;
+    }
+
+    if (value is Map<String, dynamic>) {
+      final parsed = _parseFactoryRating(value);
+      if (parsed > 0) return parsed;
+    } else if (value is List) {
+      for (final item in value) {
+        if (item is Map<String, dynamic>) {
+          final parsed = _parseFactoryRating(item);
+          if (parsed > 0) return parsed;
+        } else {
+          final parsed = _parseRatingValue(item);
+          if (parsed > 0) return parsed;
+        }
+      }
+    }
+  }
 
   return 0.0;
 }

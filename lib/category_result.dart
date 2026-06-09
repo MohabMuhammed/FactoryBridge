@@ -162,7 +162,7 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${_results.length} factory found',
+                    '${_results.length} factory${_results.length == 1 ? '' : 'ies'} found',
                     style: const TextStyle(
                       fontFamily: 'Crimson',
                       fontWeight: FontWeight.w700,
@@ -178,7 +178,7 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
                             crossAxisCount: 2,
                             crossAxisSpacing: 14,
                             mainAxisSpacing: 14,
-                            childAspectRatio: 185 / 300,
+                            childAspectRatio: 185 / 330,
                           ),
                       itemCount: _results.length,
                       itemBuilder: (_, i) => _buildCard(i),
@@ -193,234 +193,259 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
   Widget _buildCard(int i) {
     final item = _results[i];
     final isFavorite = FavoritesManager.instance.isFavorite(item.id);
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.primaryBlue,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.shadowColor,
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Stack(
-            children: [
-              ClipRRect(
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(16),
+
+    return GestureDetector(
+      onTap: () {
+        Navigator.pushNamed(
+          context,
+          FactoryViewScreen.routeName,
+          arguments: item,
+        );
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.12),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(16),
+                  ),
+                  child: item.imageUrl.isEmpty
+                      ? Container(
+                          width: double.infinity,
+                          height: 145,
+                          color: const Color(0xFFD4C4B0),
+                          alignment: Alignment.center,
+                          child: const Icon(
+                            Icons.image,
+                            color: Colors.white54,
+                            size: 40,
+                          ),
+                        )
+                      : item.imageUrl.startsWith('http')
+                      ? Image.network(
+                          item.imageUrl,
+                          height: 145,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Container(
+                            width: double.infinity,
+                            height: 145,
+                            color: const Color(0xFFD4C4B0),
+                            alignment: Alignment.center,
+                            child: const Icon(
+                              Icons.image,
+                              color: Colors.white54,
+                              size: 40,
+                            ),
+                          ),
+                        )
+                      : Image.asset(
+                          item.imageUrl,
+                          height: 145,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Container(
+                            width: double.infinity,
+                            height: 145,
+                            color: const Color(0xFFD4C4B0),
+                            alignment: Alignment.center,
+                            child: const Icon(
+                              Icons.image,
+                              color: Colors.white54,
+                              size: 40,
+                            ),
+                          ),
+                        ),
                 ),
-                child: item.imageUrl.isEmpty
-                    ? Container(
-                        height: 145,
-                        color: AppColors.navyBlue,
-                        child: const Icon(
-                          Icons.image,
-                          color: Colors.white54,
-                          size: 40,
-                        ),
-                      )
-                    : item.imageUrl.startsWith('http')
-                    ? Image.network(
-                        item.imageUrl,
-                        height: 145,
-                        width: double.infinity,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
-                          height: 145,
-                          color: AppColors.navyBlue,
-                          child: const Icon(
-                            Icons.image,
-                            color: Colors.white54,
-                            size: 40,
-                          ),
-                        ),
-                      )
-                    : Image.asset(
-                        item.imageUrl,
-                        height: 145,
-                        width: double.infinity,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
-                          height: 145,
-                          color: AppColors.navyBlue,
-                          child: const Icon(
-                            Icons.image,
-                            color: Colors.white54,
-                            size: 40,
-                          ),
+                if (item.isBestSeller)
+                  Positioned(
+                    top: 10,
+                    left: 10,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Text(
+                        'BestFactory',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontFamily: 'Crimson',
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-              ),
-              if (item.isBestSeller)
+                    ),
+                  ),
                 Positioned(
-                  top: 10,
-                  left: 10,
+                  top: 8,
+                  right: 8,
+                  child: GestureDetector(
+                    onTap: () async {
+                      await FavoritesManager.instance.toggleFavorite(item);
+                      setState(() {});
+                    },
+                    child: Container(
+                      width: 30,
+                      height: 30,
+                      decoration: const BoxDecoration(
+                        color: AppColors.accentBeige,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        isFavorite ? Icons.favorite : Icons.favorite_border,
+                        size: 16,
+                        color: isFavorite ? Colors.red : AppColors.navyBlue,
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  bottom: 8,
+                  left: 8,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.accentBeige,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: const Text(
-                      'BestFactory',
-                      style: TextStyle(
-                        color: AppColors.primaryBlue,
-                        fontSize: 10,
-                        fontFamily: 'Crimson',
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
-              Positioned(
-                top: 8,
-                right: 8,
-                child: GestureDetector(
-                  onTap: () async {
-                    await FavoritesManager.instance.toggleFavorite(item);
-                    setState(() {});
-                  },
-                  child: Container(
-                    width: 30,
-                    height: 30,
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryBlue.withValues(alpha: 0.85),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: AppColors.accentBeige.withValues(alpha: 0.4),
-                        width: 1,
-                      ),
-                    ),
-                    child: Icon(
-                      isFavorite ? Icons.favorite : Icons.favorite_border,
-                      size: 16,
-                      color: isFavorite ? Colors.red : AppColors.accentBeige,
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                bottom: 8,
-                left: 8,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryBlue.withValues(alpha: 0.85),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: AppColors.accentBeige.withValues(alpha: 0.4),
-                      width: 1,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        item.rating.toString(),
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.accentBeige,
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.1),
+                          blurRadius: 4,
                         ),
-                      ),
-                      const SizedBox(width: 2),
-                      const Icon(
-                        Icons.star,
-                        size: 12,
-                        color: Color(0xFFE8C97A),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.factoryName,
-                    style: const TextStyle(
-                      fontFamily: 'Crimson',
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                      color: AppColors.accentBeige,
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Expanded(
-                    child: Text(
-                      item.description,
-                      maxLines: 4,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: 'Crimson',
-                        fontSize: 11,
-                        color: AppColors.accentBeige.withValues(alpha: 0.7),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.accentBeige,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: 9),
-                        elevation: 0,
-                      ),
-                      onPressed: () {
-                        Navigator.pushNamed(
-                          context,
-                          FactoryViewScreen.routeName,
-                          arguments: item,
-                        );
-                      },
-                      child: const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (item.rating > 0) ...[
                           Text(
-                            'View',
-                            style: TextStyle(
-                              color: AppColors.primaryBlue,
-                              fontFamily: 'Crimson',
-                              fontWeight: FontWeight.w700,
-                              fontSize: 15,
+                            item.rating.toStringAsFixed(1),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black87,
                             ),
                           ),
-                          SizedBox(width: 4),
-                          Icon(
-                            Icons.arrow_forward,
-                            size: 14,
-                            color: AppColors.primaryBlue,
+                          const SizedBox(width: 4),
+                          const Icon(
+                            Icons.star,
+                            size: 12,
+                            color: Color(0xFFB5451B),
+                          ),
+                        ] else ...[
+                          const Text(
+                            'No rating yet',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black54,
+                            ),
                           ),
                         ],
-                      ),
+                      ],
                     ),
                   ),
-                ],
+                ),
+              ],
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.factoryName,
+                      style: const TextStyle(
+                        fontFamily: 'Crimson',
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                        color: AppColors.navyBlue,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Expanded(
+                      child: Text(
+                        item.description,
+                        maxLines: 4,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: 'Crimson',
+                          fontSize: 11,
+                          color: AppColors.navyBlue,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primaryBlue,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 9),
+                          elevation: 0,
+                        ),
+                        onPressed: () {
+                          Navigator.pushNamed(
+                            context,
+                            FactoryViewScreen.routeName,
+                            arguments: item,
+                          );
+                        },
+                        child: const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'View',
+                              style: TextStyle(
+                                color: AppColors.accentBeige,
+                                fontFamily: 'Crimson',
+                                fontWeight: FontWeight.w700,
+                                fontSize: 15,
+                              ),
+                            ),
+                            SizedBox(width: 4),
+                            Icon(
+                              Icons.arrow_forward,
+                              size: 14,
+                              color: AppColors.accentBeige,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

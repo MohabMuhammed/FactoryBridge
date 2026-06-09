@@ -17,6 +17,35 @@ double _parseFactoryRating(Map<String, dynamic> json) {
 
   if (ratingValue is num) return ratingValue.toDouble();
   if (ratingValue is String) return double.tryParse(ratingValue) ?? 0.0;
+  if (ratingValue is Map<String, dynamic>) {
+    for (final entry in ratingValue.entries) {
+      final keyLower = entry.key.toString().toLowerCase();
+      if (keyLower.contains('rating') || keyLower.contains('avg')) {
+        final value = entry.value;
+        if (value is num) return value.toDouble();
+        if (value is String) return double.tryParse(value) ?? 0.0;
+      }
+    }
+  }
+  if (ratingValue is List) {
+    for (final item in ratingValue) {
+      if (item is num) return item.toDouble();
+      if (item is String) {
+        final parsed = double.tryParse(item);
+        if (parsed != null && parsed > 0) return parsed;
+      }
+      if (item is Map<String, dynamic>) {
+        for (final entry in item.entries) {
+          final keyLower = entry.key.toString().toLowerCase();
+          if (keyLower.contains('rating') || keyLower.contains('avg')) {
+            final value = entry.value;
+            if (value is num) return value.toDouble();
+            if (value is String) return double.tryParse(value) ?? 0.0;
+          }
+        }
+      }
+    }
+  }
   return 0.0;
 }
 
@@ -155,17 +184,17 @@ class FactoryDetailModel {
       reviewCount: json['reviewCount'] as int? ?? 0,
       location: json['location'] as String? ?? 'Location not specified',
       capabilities: () {
-  final c = json['capabilities'];
-  if (c is List) return c.map((e) => e.toString()).toList();
-  if (c is String && c.isNotEmpty) return [c];
-  return <String>[];
-}(),
-certifications: () {
-  final c = json['certifications'];
-  if (c is List) return c.map((e) => e.toString()).toList();
-  if (c is String && c.isNotEmpty) return [c];
-  return <String>[];
-}(),
+        final c = json['capabilities'];
+        if (c is List) return c.map((e) => e.toString()).toList();
+        if (c is String && c.isNotEmpty) return [c];
+        return <String>[];
+      }(),
+      certifications: () {
+        final c = json['certifications'];
+        if (c is List) return c.map((e) => e.toString()).toList();
+        if (c is String && c.isNotEmpty) return [c];
+        return <String>[];
+      }(),
       isVerified: json['isVerified'] as bool? ?? false,
       verificationStatus:
           json['verificationStatus'] as String? ?? 'Not verified',
