@@ -8,11 +8,15 @@ class ProductionOrderModel {
   final String id;
   final String? brandName;
   final String? brandId;
+  final String? factoryName;
+  final String? factoryLogo;
+  final String? factoryLocation;
   final String productName;
   final int quantity;
   final String? specifications;
   final String? notes;
-  final String status; // pending_payment, in_progress, waiting_delivery, out_for_delivery, delivered, done
+  final String
+  status; // pending_payment, in_progress, waiting_delivery, out_for_delivery, delivered, done
   final bool isPaidByBrand;
   final DateTime createdAt;
   final DateTime? dueDate;
@@ -24,6 +28,9 @@ class ProductionOrderModel {
     required this.id,
     this.brandName,
     this.brandId,
+    this.factoryName,
+    this.factoryLogo,
+    this.factoryLocation,
     required this.productName,
     required this.quantity,
     this.specifications,
@@ -57,6 +64,9 @@ class ProductionOrderModel {
       type: json['type'] as String?,
       productOption: json['productOption'] as Map<String, dynamic>?,
       orderId: json['orderId'] as String?,
+      factoryName: json['factoryName'] as String?,
+      factoryLogo: json['factoryLogo'] as String?,
+      factoryLocation: json['factoryLocation'] as String?,
     );
   }
 
@@ -76,6 +86,9 @@ class ProductionOrderModel {
       'type': type,
       'productOption': productOption,
       'orderId': orderId,
+      'factoryName': factoryName,
+      'factoryLogo': factoryLogo,
+      'factoryLocation': factoryLocation,
     };
   }
 
@@ -91,9 +104,8 @@ class ProductionOrderModel {
       case 'out_for_delivery':
         return 'Out for Delivery';
       case 'delivered':
-        return 'Delivered';
       case 'done':
-        return 'Done';
+        return 'Delivered';
       default:
         return status;
     }
@@ -111,9 +123,8 @@ class ProductionOrderModel {
       case 'out_for_delivery':
         return const Color(0xFF9C27B0); // Purple
       case 'delivered':
-        return const Color(0xFF4CAF50); // Green
       case 'done':
-        return const Color(0xFF757575); // Grey
+        return const Color(0xFF4CAF50); // Green
       default:
         return const Color(0xFF9E9E9E); // Grey
     }
@@ -129,6 +140,9 @@ class ProductionOrderModel {
     String? id,
     String? brandName,
     String? brandId,
+    String? factoryName,
+    String? factoryLogo,
+    String? factoryLocation,
     String? productName,
     int? quantity,
     String? specifications,
@@ -145,6 +159,9 @@ class ProductionOrderModel {
       id: id ?? this.id,
       brandName: brandName ?? this.brandName,
       brandId: brandId ?? this.brandId,
+      factoryName: factoryName ?? this.factoryName,
+      factoryLogo: factoryLogo ?? this.factoryLogo,
+      factoryLocation: factoryLocation ?? this.factoryLocation,
       productName: productName ?? this.productName,
       quantity: quantity ?? this.quantity,
       specifications: specifications ?? this.specifications,

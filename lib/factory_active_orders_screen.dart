@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'constants/colors.dart';
 import 'factory_home.dart';
 import 'api/production_order_api.dart';
+import 'services/auto_refresh_route_aware.dart';
 import 'models/production_order_model.dart';
 import 'profile_data_store.dart';
 
@@ -18,7 +19,8 @@ class FactoryActiveOrdersScreen extends StatefulWidget {
       _FactoryActiveOrdersScreenState();
 }
 
-class _FactoryActiveOrdersScreenState extends State<FactoryActiveOrdersScreen> {
+class _FactoryActiveOrdersScreenState extends State<FactoryActiveOrdersScreen>
+    with AutoRefreshRouteAware {
   List<ProductionOrderModel> _orders = [];
   bool _isLoading = false;
   String? _errorMessage;
@@ -44,6 +46,9 @@ class _FactoryActiveOrdersScreenState extends State<FactoryActiveOrdersScreen> {
       setState(() => _isLoading = false);
     }
   }
+
+  @override
+  void refreshOnResume() => _loadOrders();
 
   @override
   Widget build(BuildContext context) {

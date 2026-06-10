@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'services/route_observer.dart';
 import 'loading.dart';
 import 'login.dart';
 import 'signup.dart';
@@ -28,6 +29,7 @@ import 'chat_conversation_screen.dart';
 import 'models/chat_models.dart';
 import 'deals_screen.dart';
 import 'admin_dashboard_screen.dart';
+import 'brand_order_tracking_screen.dart';
 import 'payment_screen.dart';
 import 'change_password_screen.dart';
 
@@ -44,6 +46,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'FactoryBridge',
       theme: ThemeData(useMaterial3: true),
+      navigatorObservers: [routeObserver],
       initialRoute: LoadingScreen.routeName,
       routes: {
         LoadingScreen.routeName: (_) => const LoadingScreen(),
@@ -103,6 +106,8 @@ class MyApp extends StatelessWidget {
         FactoryActiveOrdersScreen.routeName: (_) =>
             const FactoryActiveOrdersScreen(),
         DoneOrdersScreen.routeName: (_) => const DoneOrdersScreen(),
+        BrandOrderTrackingScreen.routeName: (_) =>
+            const BrandOrderTrackingScreen(),
         '/deals': (_) => const DealsScreen(),
         '/payment': (context) {
           final contract =

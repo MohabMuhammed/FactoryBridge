@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'constants/colors.dart';
+import 'services/auto_refresh_route_aware.dart';
 import 'active_requests_screen.dart';
 import 'incoming_order_requests_screen.dart';
 import 'factory_dashboard.dart';
@@ -52,7 +53,8 @@ class FactoryHomeScreen extends StatefulWidget {
   State<FactoryHomeScreen> createState() => _FactoryHomeScreenState();
 }
 
-class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
+class _FactoryHomeScreenState extends State<FactoryHomeScreen>
+    with AutoRefreshRouteAware {
   double _rating = 0;
   int _newReviewsCount = 0;
   int _incomingSampleRequestsCount = 0;
@@ -302,6 +304,9 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen> {
     await Navigator.pushNamed(context, FactoryProductSetupScreen.routeName);
     _refreshProductOptions();
   }
+
+  @override
+  void refreshOnResume() => _refreshProductOptions();
 
   @override
   Widget build(BuildContext context) {

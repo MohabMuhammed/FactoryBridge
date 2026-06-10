@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'dart:async';
 import 'dart:convert';
+import 'services/route_observer.dart';
 import 'package:http/http.dart' as http;
 import 'package:shimmer/shimmer.dart';
 import 'constants/colors.dart';
@@ -11,6 +12,7 @@ import 'all_factories_screen.dart';
 import 'settings_screen.dart';
 import 'factory_view.dart';
 import 'chat_list_screen.dart';
+import 'brand_order_tracking_screen.dart';
 import 'api/api_config.dart';
 import 'api/factory_api.dart';
 import 'notification_bell.dart';
@@ -67,7 +69,7 @@ class BrandHomeScreen extends StatefulWidget {
   State<BrandHomeScreen> createState() => _BrandHomeScreenState();
 }
 
-class _BrandHomeScreenState extends State<BrandHomeScreen> {
+class _BrandHomeScreenState extends State<BrandHomeScreen> with RouteAware {
   int _selectedNavIndex = 0;
   final TextEditingController _searchController = TextEditingController();
 
@@ -110,6 +112,15 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
           ),
         )
         .toList();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final modalRoute = ModalRoute.of(context);
+    if (modalRoute != null) {
+      routeObserver.subscribe(this, modalRoute);
+    }
   }
 
   @override
@@ -174,6 +185,23 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
     }
 
     print('BrandHomeScreen initState completed');
+  }
+
+  @override
+  void dispose() {
+    routeObserver.unsubscribe(this);
+    _debounceTimer?.cancel();
+    _chatTimer?.cancel();
+    if (_chatListener != null) {
+      ChatUnreadNotifier.instance.count.removeListener(_chatListener!);
+    }
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didPopNext() {
+    _refreshBrandHomeData();
   }
 
   Future<void> _refreshChatCount() async {
@@ -687,17 +715,6 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
         ),
       ),
     );
-  }
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    _debounceTimer?.cancel();
-    _chatTimer?.cancel();
-    if (_chatListener != null) {
-      ChatUnreadNotifier.instance.count.removeListener(_chatListener!);
-    }
-    super.dispose();
   }
 
   @override
@@ -1459,7 +1476,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.08),
+              color: Colors.black.withValues(alpha: 0.08),
               blurRadius: 14,
               offset: const Offset(0, 4),
             ),
@@ -1807,7 +1824,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
   Future<void> _handleNavTap(int index) async {
     setState(() => _selectedNavIndex = index);
     if (index == 1) {
-      await Navigator.pushNamed(context, '/deals');
+      await Navigator.pushNamed(context, BrandOrderTrackingScreen.routeName);
       if (!mounted) return;
       setState(() => _selectedNavIndex = 0);
       return;
@@ -1829,7 +1846,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
   Widget _buildFloatingNavBar() {
     const iconAssets = [
       'assets/Home Icon.png',
-      'assets/DealsIcon.png',
+      '',
       'assets/Chat Icon.png',
       'assets/Menu Icon.png',
     ];
@@ -1885,21 +1902,32 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> {
                               Stack(
                                 clipBehavior: Clip.none,
                                 children: [
-                                  ColorFiltered(
-                                    colorFilter: ColorFilter.mode(
-                                      isSelected
+                                  if (i == 1)
+                                    Icon(
+                                      Icons.local_shipping,
+                                      size: 26,
+                                      color: isSelected
                                           ? AppColors.navyBlue
                                           : Colors.white.withValues(
                                               alpha: 0.65,
                                             ),
-                                      BlendMode.srcIn,
+                                    )
+                                  else
+                                    ColorFiltered(
+                                      colorFilter: ColorFilter.mode(
+                                        isSelected
+                                            ? AppColors.navyBlue
+                                            : Colors.white.withValues(
+                                                alpha: 0.65,
+                                              ),
+                                        BlendMode.srcIn,
+                                      ),
+                                      child: Image.asset(
+                                        iconAssets[i],
+                                        width: 22,
+                                        height: 22,
+                                      ),
                                     ),
-                                    child: Image.asset(
-                                      iconAssets[i],
-                                      width: 22,
-                                      height: 22,
-                                    ),
-                                  ),
                                   if (i == 2 && _chatUnreadCount > 0)
                                     Positioned(
                                       right: -8,

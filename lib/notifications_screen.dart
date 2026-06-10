@@ -4,6 +4,7 @@ import 'api/notifications_api.dart';
 import 'api/factory_api.dart';
 import 'profile_data_store.dart';
 import 'active_requests_screen.dart';
+import 'services/auto_refresh_route_aware.dart';
 import 'brand_home.dart';
 import 'contract.dart';
 import 'chat_conversation_screen.dart';
@@ -18,7 +19,8 @@ class NotificationsScreen extends StatefulWidget {
   State<NotificationsScreen> createState() => _NotificationsScreenState();
 }
 
-class _NotificationsScreenState extends State<NotificationsScreen> {
+class _NotificationsScreenState extends State<NotificationsScreen>
+    with AutoRefreshRouteAware {
   List<NotificationModel> _notifications = [];
 
   bool _isLoading = true;
@@ -65,6 +67,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Future<void> _refreshNotifications() async => _loadNotifications();
+
+  @override
+  void refreshOnResume() => _refreshNotifications();
 
   Future<void> _markAsRead(String notificationId) async {
     try {

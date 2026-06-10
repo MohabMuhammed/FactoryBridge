@@ -3,6 +3,7 @@ import 'constants/colors.dart';
 import 'api/notifications_api.dart';
 import 'profile_data_store.dart';
 import 'api/order_api.dart';
+import 'services/auto_refresh_route_aware.dart';
 
 class _IncomingRequest {
   final String? brandName;
@@ -98,7 +99,8 @@ class IncomingRequestsScreen extends StatefulWidget {
   State<IncomingRequestsScreen> createState() => _IncomingRequestsScreenState();
 }
 
-class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
+class _IncomingRequestsScreenState extends State<IncomingRequestsScreen>
+    with AutoRefreshRouteAware {
   List<_IncomingRequest> _requests = [];
   bool _isLoading = true;
   String? _error;
@@ -379,6 +381,9 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
       ),
     );
   }
+
+  @override
+  void refreshOnResume() => _load();
 
   @override
   Widget build(BuildContext context) {

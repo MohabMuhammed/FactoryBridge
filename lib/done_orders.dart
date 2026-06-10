@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'constants/colors.dart';
 import 'factory_home.dart';
 import 'api/production_order_api.dart';
+import 'services/auto_refresh_route_aware.dart';
 import 'models/production_order_model.dart';
 import 'profile_data_store.dart';
 
@@ -24,7 +25,7 @@ class DoneOrdersScreen extends StatefulWidget {
 }
 
 class _DoneOrdersScreenState extends State<DoneOrdersScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, AutoRefreshRouteAware {
   late TabController _tabController;
   List<ProductionOrderModel> _deliveringOrders = [];
   List<ProductionOrderModel> _completedOrders = [];
@@ -75,6 +76,9 @@ class _DoneOrdersScreenState extends State<DoneOrdersScreen>
       setState(() => _isLoading = false);
     }
   }
+
+  @override
+  void refreshOnResume() => _loadOrders();
 
   @override
   Widget build(BuildContext context) {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'api/chat_api.dart';
 import 'models/chat_models.dart';
+import 'services/auto_refresh_route_aware.dart';
 import 'profile_data_store.dart';
 import 'chat_conversation_screen.dart';
 import 'services/chat_unread_notifier.dart';
@@ -14,7 +15,8 @@ class ChatListScreen extends StatefulWidget {
   State<ChatListScreen> createState() => _ChatListScreenState();
 }
 
-class _ChatListScreenState extends State<ChatListScreen> {
+class _ChatListScreenState extends State<ChatListScreen>
+    with AutoRefreshRouteAware {
   bool _isLoading = true;
   String _error = '';
   List<ChatConversationModel> _conversations = [];
@@ -53,6 +55,9 @@ class _ChatListScreenState extends State<ChatListScreen> {
       });
     }
   }
+
+  @override
+  void refreshOnResume() => _loadConversations();
 
   @override
   Widget build(BuildContext context) {

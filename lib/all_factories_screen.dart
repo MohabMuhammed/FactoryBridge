@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'services/auto_refresh_route_aware.dart';
 import 'api/api_config.dart';
 import 'constants/colors.dart';
 import 'favorites_manager.dart';
@@ -17,7 +18,8 @@ class AllFactoriesScreen extends StatefulWidget {
   State<AllFactoriesScreen> createState() => _AllFactoriesScreenState();
 }
 
-class _AllFactoriesScreenState extends State<AllFactoriesScreen> {
+class _AllFactoriesScreenState extends State<AllFactoriesScreen>
+    with AutoRefreshRouteAware {
   final TextEditingController _searchController = TextEditingController();
   Timer? _debounce;
   bool _isLoading = true;
@@ -195,6 +197,9 @@ class _AllFactoriesScreenState extends State<AllFactoriesScreen> {
       _isLoadingMore = false;
     });
   }
+
+  @override
+  void refreshOnResume() => _refreshFactories();
 
   @override
   Widget build(BuildContext context) {

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'constants/colors.dart';
 import 'api/api_config.dart';
+import 'services/auto_refresh_route_aware.dart';
 
 class DealsScreen extends StatefulWidget {
   static const routeName = '/deals';
@@ -12,7 +13,8 @@ class DealsScreen extends StatefulWidget {
   State<DealsScreen> createState() => _DealsScreenState();
 }
 
-class _DealsScreenState extends State<DealsScreen> {
+class _DealsScreenState extends State<DealsScreen>
+    with AutoRefreshRouteAware {
   List<Map<String, dynamic>> _factories = [];
   bool _isLoading = true;
 
@@ -206,6 +208,9 @@ class _DealsScreenState extends State<DealsScreen> {
       ),
     );
   }
+
+  @override
+  void refreshOnResume() => _loadDeals();
 
   @override
   Widget build(BuildContext context) {

@@ -5,6 +5,7 @@ import 'notification_bell.dart';
 import 'factory_active_orders_screen.dart';
 import 'done_orders.dart';
 import 'active_requests_screen.dart';
+import 'services/auto_refresh_route_aware.dart';
 
 import 'dart:convert';
 import 'package:http/http.dart' as http;
@@ -62,7 +63,8 @@ class FactoryDashboardScreen extends StatefulWidget {
   State<FactoryDashboardScreen> createState() => _FactoryDashboardScreenState();
 }
 
-class _FactoryDashboardScreenState extends State<FactoryDashboardScreen> {
+class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
+    with AutoRefreshRouteAware {
   int _activeOrders = 0;
   int _completedOrders = 0;
   List<RecentRequestModel> _recentJobs = [];
@@ -201,6 +203,12 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen> {
       await http.delete(url, headers: {'Authorization': 'Bearer $token'});
       _loadOffers();
     } catch (_) {}
+  }
+
+  @override
+  void refreshOnResume() async {
+    await _loadOrders();
+    await _loadOffers();
   }
 
   @override
