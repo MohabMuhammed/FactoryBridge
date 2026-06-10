@@ -8,6 +8,7 @@ import 'incoming_order_requests_screen.dart';
 import 'factory_product_setup.dart';
 import 'notification_bell.dart';
 import 'widgets/role_aware_nav_bar.dart';
+import 'widgets/ai_assistant_bubble.dart';
 import 'api/factory_api.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
@@ -407,6 +408,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
               ),
             ),
           ),
+          Positioned(bottom: 97, right: 27, child: const AiAssistantBubble()),
           Positioned(
             left: 0,
             right: 0,

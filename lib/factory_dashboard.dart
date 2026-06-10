@@ -3,6 +3,7 @@ import 'package:shimmer/shimmer.dart';
 import 'constants/colors.dart';
 import 'notification_bell.dart';
 import 'widgets/role_aware_nav_bar.dart';
+import 'widgets/ai_assistant_bubble.dart';
 import 'factory_active_orders_screen.dart';
 import 'done_orders.dart';
 import 'active_requests_screen.dart';
@@ -75,6 +76,11 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
   bool _offersLoading = false;
   bool _ordersLoading = false;
 
+  void _safeSetState(VoidCallback fn) {
+    if (!mounted) return;
+    setState(fn);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -83,14 +89,14 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
   }
 
   Future<void> _loadOrders() async {
-    setState(() => _ordersLoading = true);
+    _safeSetState(() => _ordersLoading = true);
     try {
       final token = UserProfileStore.instance.authToken ?? '';
       final accepted = await ProductionOrderApi.getAcceptedOrders(token);
       final completed = await ProductionOrderApi.getCompletedOrders(token);
       final delivering = await ProductionOrderApi.getDeliveringOrders(token);
       final recent = await _fetchRecentRequests(token);
-      setState(() {
+      _safeSetState(() {
         _activeOrders = accepted.length;
         _completedOrders = completed.length + delivering.length;
         _recentJobs = recent;
@@ -99,11 +105,11 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
       debugPrint('Failed to load active orders data: $e');
     }
     await Future.delayed(_minLoadDuration);
-    setState(() => _ordersLoading = false);
+    _safeSetState(() => _ordersLoading = false);
   }
 
   Future<void> _loadOffers() async {
-    setState(() => _offersLoading = true);
+    _safeSetState(() => _offersLoading = true);
     try {
       final token = UserProfileStore.instance.authToken;
       final url = apiUri('factory/offers');
@@ -113,13 +119,13 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
       );
       if (res.statusCode == 200) {
         final body = jsonDecode(res.body);
-        setState(() {
+        _safeSetState(() {
           _offers = List<Map<String, dynamic>>.from(body['data'] ?? []);
         });
       }
     } catch (_) {}
     await Future.delayed(_minLoadDuration);
-    setState(() => _offersLoading = false);
+    _safeSetState(() => _offersLoading = false);
   }
 
   Future<List<RecentRequestModel>> _fetchRecentRequests(String? token) async {
@@ -261,6 +267,7 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
               ),
             ),
           ),
+          Positioned(bottom: 97, right: 27, child: const AiAssistantBubble()),
           Positioned(
             left: 0,
             right: 0,

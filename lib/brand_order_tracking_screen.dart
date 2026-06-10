@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'api/order_api.dart';
 import 'constants/colors.dart';
 import 'services/auto_refresh_route_aware.dart';
+import 'widgets/ai_assistant_bubble.dart';
 import 'models/production_order_model.dart';
 import 'profile_data_store.dart';
 import 'widgets/role_aware_nav_bar.dart';
@@ -96,64 +97,76 @@ class _BrandOrderTrackingScreenState extends State<BrandOrderTrackingScreen>
           ),
         ),
       ),
-      body: RefreshIndicator(
-        onRefresh: _loadOrders,
-        child: _isLoading
-            ? const Center(child: CircularProgressIndicator())
-            : _error.isNotEmpty
-            ? ListView(
-                padding: const EdgeInsets.all(20),
-                children: [
-                  Text(
-                    'Unable to load orders',
-                    style: TextStyle(
-                      color: AppColors.errorRed,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(_error),
-                ],
-              )
-            : ListView(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-                children: [
-                  _buildSummaryCard(activeOrders.length, historyOrders.length),
-                  const SizedBox(height: 20),
-                  if (activeOrders.isNotEmpty)
-                    _buildSection('Active Orders', activeOrders),
-                  if (historyOrders.isNotEmpty)
-                    _buildSection('Order History', historyOrders),
-                  if (_orders.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 40),
-                      child: Column(
-                        children: [
-                          Icon(
-                            Icons.local_shipping_outlined,
-                            size: 70,
-                            color: AppColors.navyBlue.withValues(alpha: 0.65),
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: RefreshIndicator(
+              onRefresh: _loadOrders,
+              child: _isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _error.isNotEmpty
+                  ? ListView(
+                      padding: const EdgeInsets.all(20),
+                      children: [
+                        Text(
+                          'Unable to load orders',
+                          style: TextStyle(
+                            color: AppColors.errorRed,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
                           ),
-                          const SizedBox(height: 18),
-                          const Text(
-                            'No tracked orders yet.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
+                        ),
+                        const SizedBox(height: 10),
+                        Text(_error),
+                      ],
+                    )
+                  : ListView(
+                      padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+                      children: [
+                        _buildSummaryCard(
+                          activeOrders.length,
+                          historyOrders.length,
+                        ),
+                        const SizedBox(height: 20),
+                        if (activeOrders.isNotEmpty)
+                          _buildSection('Active Orders', activeOrders),
+                        if (historyOrders.isNotEmpty)
+                          _buildSection('Order History', historyOrders),
+                        if (_orders.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 40),
+                            child: Column(
+                              children: [
+                                Icon(
+                                  Icons.local_shipping_outlined,
+                                  size: 70,
+                                  color: AppColors.navyBlue.withValues(
+                                    alpha: 0.65,
+                                  ),
+                                ),
+                                const SizedBox(height: 18),
+                                const Text(
+                                  'No tracked orders yet.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                const Text(
+                                  'When factories update your orders, they will appear here with live status and history.',
+                                  textAlign: TextAlign.center,
+                                ),
+                              ],
                             ),
                           ),
-                          const SizedBox(height: 8),
-                          const Text(
-                            'When factories update your orders, they will appear here with live status and history.',
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                      ),
+                      ],
                     ),
-                ],
-              ),
+            ),
+          ),
+          Positioned(bottom: 97, right: 27, child: const AiAssistantBubble()),
+        ],
       ),
       bottomNavigationBar: const RoleAwareNavBar(selectedIndex: 1),
     );

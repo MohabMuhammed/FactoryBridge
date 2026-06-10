@@ -9,9 +9,9 @@ import 'favorites_manager.dart';
 import 'models/factory_listing_model.dart';
 import 'category_result.dart';
 import 'all_factories_screen.dart';
-import 'settings_screen.dart';
 import 'factory_view.dart';
 import 'widgets/role_aware_nav_bar.dart';
+import 'widgets/ai_assistant_bubble.dart';
 import 'api/api_config.dart';
 import 'api/factory_api.dart';
 import 'notification_bell.dart';
@@ -762,6 +762,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> with RouteAware {
               ),
             ],
           ),
+          Positioned(bottom: 97, right: 27, child: const AiAssistantBubble()),
           Positioned(
             left: 0,
             right: 0,
