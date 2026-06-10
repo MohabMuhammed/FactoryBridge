@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 
 class PrivacyApi {
   final String token;
-  static const String _base = 'https://factorybridge-backend-production-5b48.up.railway.app';
+  static const String _base = 'https://factorybridge-backend-production-5b48.up.railway.app/api';
 
   PrivacyApi(this.token);
 
@@ -30,13 +30,14 @@ class PrivacyApi {
     return _parse(res);
   }
 
-Future<Map<String, dynamic>> deleteAccount() async {
-  final res = await http.delete(
-    Uri.parse('https://factorybridge-backend-production-5b48.up.railway.app/api/auth/delete-account'),
-    headers: _headers,
-  );
-  return _parse(res);
-}
+  Future<Map<String, dynamic>> deleteAccount() async {
+    final res = await http.delete(
+      Uri.parse('$_base/auth/delete-account'),
+      headers: _headers,
+    );
+    return _parse(res);
+  }
+
   Future<Map<String, dynamic>> getPrivacySettings() async {
     final res = await http.get(
       Uri.parse('$_base/privacy/settings'),
@@ -70,9 +71,17 @@ Future<Map<String, dynamic>> deleteAccount() async {
       Uri.parse('$_base/privacy/login-activity'),
       headers: _headers,
     );
-    final data = _parse(res);
-    final list = data['sessions'] as List<dynamic>? ?? [];
-    return list.cast<Map<String, dynamic>>();
+    try {
+      final decoded = jsonDecode(res.body);
+      if (decoded is List) return decoded.cast<Map<String, dynamic>>();
+      if (decoded is Map) {
+        final list = decoded['sessions'] as List<dynamic>? ?? [];
+        return list.cast<Map<String, dynamic>>();
+      }
+      return [];
+    } catch (_) {
+      return [];
+    }
   }
 
   Future<List<Map<String, dynamic>>> getBlockedUsers() async {
@@ -92,21 +101,24 @@ Future<Map<String, dynamic>> deleteAccount() async {
     );
     return _parse(res);
   }
-
-  Future<Map<String, dynamic>> reportProblem({
-    required String reason,
-    String description = '',
-  }) async {
-    final res = await http.post(
-      Uri.parse('$_base/privacy/report'),
-      headers: _headers,
-      body: jsonEncode({
-        'reason': reason,
-        'description': description,
-      }),
-    );
-    return _parse(res);
-  }
+Future<Map<String, dynamic>> reportProblem({
+  required String reason,
+  String description = '',
+  String factoryName = '',
+  String orderId = '',
+}) async {
+  final res = await http.post(
+    Uri.parse('$_base/privacy/report'),
+    headers: _headers,
+    body: jsonEncode({
+      'reason': reason,
+      'description': description,
+      if (factoryName.isNotEmpty) 'factoryName': factoryName,
+      if (orderId.isNotEmpty) 'orderId': orderId,
+    }),
+  );
+  return _parse(res);
+}
 
   Map<String, dynamic> _parse(http.Response res) {
     try {

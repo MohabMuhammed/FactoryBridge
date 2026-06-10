@@ -11,6 +11,7 @@ import 'widgets/focused_input_field.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'admin_dashboard_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class LoginScreen extends StatefulWidget {
   static const routeName = '/login';
@@ -102,6 +103,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
         // ✅ Save the session so the user won't need to log in next time
         await UserProfileStore.instance.saveSession();
+        final prefs = await SharedPreferences.getInstance();
+await prefs.setString('token', token);
 
         if (!mounted) return;
         ScaffoldMessenger.of(

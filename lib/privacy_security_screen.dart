@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'constants/colors.dart';
 import '../api/privacy_api.dart';
+import 'profile_data_store.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 
 class PrivacySecurityScreen extends StatefulWidget {
   static const routeName = '/privacy-security';
@@ -30,8 +32,7 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
   }
 
   Future<void> _initAndLoad() async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString('token') ?? '';
+    final token = UserProfileStore.instance.authToken ?? '';
     _api = PrivacyApi(token);
     await _loadData();
   }
@@ -151,48 +152,217 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
     );
   }
 
+  // ── helper: بيبني نص الـ order في الـ dropdown ──
+  String _orderLabel(Map<String, dynamic> o) {
+    final product  = o['productType'] ?? o['productName'] ?? 'Order';
+    final qty      = o['quantity']?.toString() ?? '';
+    final rawDate  = o['deliveryDate']?.toString() ?? '';
+    String date = '';
+    if (rawDate.isNotEmpty) {
+      try {
+        final dt = DateTime.parse(rawDate);
+        date = '${dt.day}/${dt.month}/${dt.year}';
+      } catch (_) {}
+    }
+    final parts = [
+      product,
+      if (qty.isNotEmpty) '$qty units',
+      if (date.isNotEmpty) date,
+    ];
+    return parts.join(' · ');
+  }
+
   Future<void> _showReportDialog() async {
-    final reasonCtrl = TextEditingController();
-    final descCtrl   = TextEditingController();
+    final descCtrl    = TextEditingController();
+    final factoryCtrl = TextEditingController();
+
+    String? _selectedReason;
+    Map<String, dynamic>? _selectedOrder;
+    List<Map<String, dynamic>> _orders = [];
+
+    final token = UserProfileStore.instance.authToken ?? '';
+    final res = await http.get(
+      Uri.parse('https://factorybridge-backend-production-5b48.up.railway.app/api/orders/my-orders'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+    if (res.statusCode == 200) {
+      final body = jsonDecode(res.body);
+      _orders = List<Map<String, dynamic>>.from(body['data'] ?? []);
+    }
+
+    final reasons = [
+      'Fraud / Scam',
+      'Payment Issue',
+      'Product Quality',
+      'Delivery Problem',
+      'Contract Violation',
+      'Other',
+    ];
+
+    // reasons that show the order dropdown
+    const orderReasons = [
+      'Payment Issue',
+      'Product Quality',
+      'Delivery Problem',
+      'Contract Violation',
+    ];
+
     await showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Report a Problem',
-            style: TextStyle(fontFamily: 'Crimson', fontWeight: FontWeight.w700)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: reasonCtrl,
-              decoration: const InputDecoration(labelText: 'Reason', border: OutlineInputBorder()),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setStateDialog) {
+          final isContractViolation = _selectedReason == 'Contract Violation';
+          final showOrderDropdown   = orderReasons.contains(_selectedReason);
+          final orderNotSelected    = isContractViolation && _selectedOrder == null;
+
+          return AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            title: const Row(
+              children: [
+                Icon(Icons.flag_rounded, color: Colors.orange, size: 22),
+                SizedBox(width: 8),
+                Text('Report a Problem',
+                    style: TextStyle(fontFamily: 'Crimson', fontWeight: FontWeight.w700)),
+              ],
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: descCtrl,
-              maxLines: 3,
-              decoration: const InputDecoration(labelText: 'Description (optional)', border: OutlineInputBorder()),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // ── Reason ──
+                  DropdownButtonFormField<String>(
+                    value: _selectedReason,
+                    decoration: const InputDecoration(
+                      labelText: 'Reason *',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.report_outlined),
+                    ),
+                    items: reasons.map((r) => DropdownMenuItem(
+                      value: r,
+                      child: Text(r, style: const TextStyle(fontFamily: 'Crimson', fontSize: 14)),
+                    )).toList(),
+                    onChanged: (v) => setStateDialog(() {
+                      _selectedReason = v;
+                      _selectedOrder  = null; // reset order when reason changes
+                    }),
+                  ),
+
+                  // ── Factory Name ──
+                  if (_selectedReason != null && _selectedReason != 'Other') ...[
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: factoryCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Factory Name (optional)',
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.factory_outlined),
+                      ),
+                    ),
+                  ],
+
+                  // ── Related Order ──
+                  if (showOrderDropdown) ...[
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<Map<String, dynamic>>(
+                      value: _selectedOrder,
+                      decoration: InputDecoration(
+                        // required star for Contract Violation
+                        labelText: isContractViolation
+                            ? 'Related Order *'
+                            : 'Related Order (optional)',
+                        border: const OutlineInputBorder(),
+                        prefixIcon: const Icon(Icons.receipt_outlined),
+                        // red border if Contract Violation and not selected
+                        enabledBorder: orderNotSelected
+                            ? OutlineInputBorder(
+                                borderSide: BorderSide(color: Colors.red.shade300),
+                              )
+                            : const OutlineInputBorder(),
+                        // helper text hint
+                        helperText: isContractViolation
+                            ? 'Required for Contract Violation reports'
+                            : null,
+                        helperStyle: TextStyle(
+                          fontFamily: 'Crimson',
+                          fontSize: 11,
+                          color: orderNotSelected ? Colors.red : Colors.black45,
+                        ),
+                      ),
+                      isExpanded: true,
+                      items: _orders.isEmpty
+                          ? [
+                              const DropdownMenuItem(
+                                value: null,
+                                child: Text('No orders found',
+                                    style: TextStyle(fontFamily: 'Crimson',
+                                        fontSize: 13, color: Colors.black45)),
+                              )
+                            ]
+                          : _orders.map((o) => DropdownMenuItem(
+                              value: o,
+                              child: Text(
+                                _orderLabel(o),
+                                style: const TextStyle(fontFamily: 'Crimson', fontSize: 13),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            )).toList(),
+                      onChanged: (v) => setStateDialog(() => _selectedOrder = v),
+                    ),
+                  ],
+
+                  // ── Description ──
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: descCtrl,
+                    maxLines: 3,
+                    decoration: const InputDecoration(
+                      labelText: 'Description (optional)',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.description_outlined),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: _navy),
-            onPressed: () async {
-              if (reasonCtrl.text.trim().isEmpty) return;
-              Navigator.pop(ctx);
-              final res = await _api!.reportProblem(
-                reason: reasonCtrl.text.trim(),
-                description: descCtrl.text.trim(),
-              );
-              if (!mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(res['message'] ?? 'Report submitted')),
-              );
-            },
-            child: const Text('Submit', style: TextStyle(color: Colors.white)),
-          ),
-        ],
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: _navy),
+                onPressed: () async {
+                  if (_selectedReason == null) return;
+
+                  // Contract Violation requires an order
+                  if (_selectedReason == 'Contract Violation' && _selectedOrder == null) {
+                    setStateDialog(() {}); // trigger red border repaint
+                    ScaffoldMessenger.of(ctx).showSnackBar(
+                      const SnackBar(
+                        content: Text('Please select the related order for a Contract Violation report'),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
+                    return;
+                  }
+
+                  Navigator.pop(ctx);
+                  final result = await _api!.reportProblem(
+                    reason:      _selectedReason!,
+                    description: descCtrl.text.trim(),
+                    factoryName: factoryCtrl.text.trim(),
+                    orderId:     _selectedOrder?['_id']?.toString() ?? '',
+                  );
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(result['message'] ?? 'Report submitted')),
+                  );
+                },
+                child: const Text('Submit', style: TextStyle(color: Colors.white)),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -266,8 +436,7 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
             onPressed: () async {
               Navigator.pop(ctx);
               await _api!.deleteAccount();
-              final prefs = await SharedPreferences.getInstance();
-              await prefs.clear();
+              await UserProfileStore.instance.clearSession();
               if (!mounted) return;
               Navigator.pushNamedAndRemoveUntil(context, '/login', (_) => false);
             },
