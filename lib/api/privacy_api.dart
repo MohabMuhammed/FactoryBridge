@@ -106,6 +106,8 @@ Future<Map<String, dynamic>> reportProblem({
   String description = '',
   String factoryName = '',
   String orderId = '',
+    String screenshotUrl = '',   // ← ضيفي السطر ده
+
 }) async {
   final res = await http.post(
     Uri.parse('$_base/privacy/report'),
@@ -115,6 +117,8 @@ Future<Map<String, dynamic>> reportProblem({
       'description': description,
       if (factoryName.isNotEmpty) 'factoryName': factoryName,
       if (orderId.isNotEmpty) 'orderId': orderId,
+            'screenshotUrl': screenshotUrl,  // ← وده
+
     }),
   );
   return _parse(res);

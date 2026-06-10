@@ -3,6 +3,9 @@ import '../api/privacy_api.dart';
 import 'profile_data_store.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'package:image_picker/image_picker.dart';
+import 'package:http_parser/http_parser.dart';
+import 'dart:typed_data';
 
 class PrivacySecurityScreen extends StatefulWidget {
   static const routeName = '/privacy-security';
@@ -217,244 +220,383 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
     return parts.join(' · ');
   }
 
-  Future<void> _showReportDialog() async {
-    final descCtrl = TextEditingController();
-    final factoryCtrl = TextEditingController();
+ Future<void> _showReportDialog() async {
+  final descCtrl = TextEditingController();
+  final factoryCtrl = TextEditingController();
 
-    String? _selectedReason;
-    Map<String, dynamic>? _selectedOrder;
-    List<Map<String, dynamic>> _orders = [];
+  String? _selectedReason;
+  Map<String, dynamic>? _selectedOrder;
+  List<Map<String, dynamic>> _orders = [];
+  String? _screenshotPath;        // ← path بعد الرفع
+  Uint8List? _screenshotBytes;    // ← preview
+  bool _uploadingScreenshot = false;
 
-    final token = UserProfileStore.instance.authToken ?? '';
-    final res = await http.get(
+  final token = UserProfileStore.instance.authToken ?? '';
+  final res = await http.get(
+    Uri.parse(
+      'https://factorybridge-backend-production-5b48.up.railway.app/api/orders/my-orders',
+    ),
+    headers: {'Authorization': 'Bearer $token'},
+  );
+  if (res.statusCode == 200) {
+    final body = jsonDecode(res.body);
+    _orders = List<Map<String, dynamic>>.from(body['data'] ?? []);
+  }
+
+  final reasons = [
+    'Fraud / Scam',
+    'Payment Issue',
+    'Product Quality',
+    'Delivery Problem',
+    'Contract Violation',
+    'Other',
+  ];
+
+  // reasons that need Related Order
+  const orderReasons = [
+    'Payment Issue',
+    'Product Quality',
+    'Delivery Problem',
+    'Contract Violation',
+  ];
+
+  // reasons that need Factory Name + Screenshot (everything except Other)
+  const needsFactory = [
+    'Fraud / Scam',
+    'Payment Issue',
+    'Product Quality',
+    'Delivery Problem',
+    'Contract Violation',
+  ];
+
+  await showDialog(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setStateDialog) {
+        final bool showFactory   = needsFactory.contains(_selectedReason);
+        final bool showOrder     = orderReasons.contains(_selectedReason);
+        final bool showScreenshot = needsFactory.contains(_selectedReason);
+        final bool isOther       = _selectedReason == 'Other';
+
+        // ─── validation flags ───
+        final bool factoryEmpty  = showFactory  && factoryCtrl.text.trim().isEmpty;
+        final bool orderMissing  = showOrder    && _selectedOrder == null;
+        final bool screenshotMissing = showScreenshot && _screenshotPath == null;
+
+        // ── helper: pick screenshot ──
+   Future<void> pickScreenshot() async {
+  final picker = ImagePicker();
+  final picked = await picker.pickImage(
+    source: ImageSource.gallery,
+    imageQuality: 80,
+  );
+  if (picked == null) return;
+
+  setStateDialog(() => _uploadingScreenshot = true);
+
+  try {
+    final bytes = await picked.readAsBytes();
+    final request = http.MultipartRequest(
+      'POST',
       Uri.parse(
-        'https://factorybridge-backend-production-5b48.up.railway.app/api/orders/my-orders',
+        'https://factorybridge-backend-production-5b48.up.railway.app/api/privacy/upload-screenshot',
       ),
-      headers: {'Authorization': 'Bearer $token'},
     );
-    if (res.statusCode == 200) {
-      final body = jsonDecode(res.body);
-      _orders = List<Map<String, dynamic>>.from(body['data'] ?? []);
-    }
+    request.headers['Authorization'] = 'Bearer $token';  // ← مهم
+    request.files.add(http.MultipartFile.fromBytes(
+      'file',
+      bytes,
+      filename: picked.name,
+      contentType: MediaType('image', 'jpeg'),
+    ));
+    final uploadRes  = await request.send();
+    final uploadBody = jsonDecode(await uploadRes.stream.bytesToString());
+    setStateDialog(() {
+      _screenshotPath  = uploadBody['url'] as String?;  // ← url مش secure_url
+      _screenshotBytes = bytes;
+      _uploadingScreenshot = false;
+    });
+  } catch (e) {
+    print('Screenshot upload error: $e');
+    setStateDialog(() => _uploadingScreenshot = false);
+  }
+}
 
-    final reasons = [
-      'Fraud / Scam',
-      'Payment Issue',
-      'Product Quality',
-      'Delivery Problem',
-      'Contract Violation',
-      'Other',
-    ];
-
-    // reasons that show the order dropdown
-    const orderReasons = [
-      'Payment Issue',
-      'Product Quality',
-      'Delivery Problem',
-      'Contract Violation',
-    ];
-
-    await showDialog(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setStateDialog) {
-          final isContractViolation = _selectedReason == 'Contract Violation';
-          final showOrderDropdown = orderReasons.contains(_selectedReason);
-          final orderNotSelected =
-              isContractViolation && _selectedOrder == null;
-
-          return AlertDialog(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-            ),
-            title: const Row(
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: const Row(
+            children: [
+              Icon(Icons.flag_rounded, color: Colors.orange, size: 22),
+              SizedBox(width: 8),
+              Text(
+                'Report a Problem',
+                style: TextStyle(
+                  fontFamily: 'Crimson',
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.flag_rounded, color: Colors.orange, size: 22),
-                SizedBox(width: 8),
-                Text(
-                  'Report a Problem',
-                  style: TextStyle(
-                    fontFamily: 'Crimson',
-                    fontWeight: FontWeight.w700,
+
+                // ── Reason ──
+                DropdownButtonFormField<String>(
+                  value: _selectedReason,
+                  decoration: const InputDecoration(
+                    labelText: 'Reason *',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.report_outlined),
+                  ),
+                  items: reasons
+                      .map((r) => DropdownMenuItem(
+                            value: r,
+                            child: Text(r,
+                                style: const TextStyle(
+                                    fontFamily: 'Crimson', fontSize: 14)),
+                          ))
+                      .toList(),
+                  onChanged: (v) => setStateDialog(() {
+                    _selectedReason = v;
+                    _selectedOrder  = null;
+                    _screenshotPath  = null;
+                    _screenshotBytes = null;
+                  }),
+                ),
+
+                // ── Factory Name (required except Other) ──
+                if (showFactory) ...[
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: factoryCtrl,
+                    onChanged: (_) => setStateDialog(() {}), // trigger validation repaint
+                    decoration: InputDecoration(
+                      labelText: 'Factory Name *',
+                      border: const OutlineInputBorder(),
+                      prefixIcon: const Icon(Icons.factory_outlined),
+                      enabledBorder: factoryEmpty
+                          ? OutlineInputBorder(
+                              borderSide:
+                                  BorderSide(color: Colors.red.shade300))
+                          : const OutlineInputBorder(),
+                      helperText:
+                          factoryEmpty ? 'Factory name is required' : null,
+                      helperStyle: const TextStyle(
+                          fontFamily: 'Crimson',
+                          fontSize: 11,
+                          color: Colors.red),
+                    ),
+                  ),
+                ],
+
+                // ── Related Order ──
+                if (showOrder) ...[
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<Map<String, dynamic>>(
+                    value: _selectedOrder,
+                    decoration: InputDecoration(
+                      labelText: 'Related Order *',
+                      border: const OutlineInputBorder(),
+                      prefixIcon: const Icon(Icons.receipt_outlined),
+                      enabledBorder: orderMissing
+                          ? OutlineInputBorder(
+                              borderSide:
+                                  BorderSide(color: Colors.red.shade300))
+                          : const OutlineInputBorder(),
+                      helperText:
+                          orderMissing ? 'Please select the related order' : null,
+                      helperStyle: const TextStyle(
+                          fontFamily: 'Crimson',
+                          fontSize: 11,
+                          color: Colors.red),
+                    ),
+                    isExpanded: true,
+                    items: _orders.isEmpty
+                        ? [
+                            const DropdownMenuItem(
+                              value: null,
+                              child: Text('No orders found',
+                                  style: TextStyle(
+                                      fontFamily: 'Crimson',
+                                      fontSize: 13,
+                                      color: Colors.black45)),
+                            )
+                          ]
+                        : _orders
+                            .map((o) => DropdownMenuItem(
+                                  value: o,
+                                  child: Text(_orderLabel(o),
+                                      style: const TextStyle(
+                                          fontFamily: 'Crimson', fontSize: 13),
+                                      overflow: TextOverflow.ellipsis),
+                                ))
+                            .toList(),
+                    onChanged: (v) =>
+                        setStateDialog(() => _selectedOrder = v),
+                  ),
+                ],
+
+                // ── Screenshot ──
+                if (showScreenshot) ...[
+                  const SizedBox(height: 12),
+                  GestureDetector(
+                    onTap: _uploadingScreenshot ? null : pickScreenshot,
+                    child: Container(
+                      width: double.infinity,
+                      height: _screenshotBytes != null ? 160 : 80,
+                      decoration: BoxDecoration(
+                        color: screenshotMissing
+                            ? Colors.red.shade50
+                            : const Color(0xFFF5F0EA),
+                        border: Border.all(
+                          color: screenshotMissing
+                              ? Colors.red.shade300
+                              : const Color(0xFFCBBDA8),
+                          width: 1.5,
+                        ),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: _uploadingScreenshot
+                          ? const Center(
+                              child: CircularProgressIndicator(strokeWidth: 2))
+                          : _screenshotBytes != null
+                              ? Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(9),
+                                      child: Image.memory(_screenshotBytes!,
+                                          fit: BoxFit.cover),
+                                    ),
+                                    Positioned(
+                                      top: 6,
+                                      right: 6,
+                                      child: GestureDetector(
+                                        onTap: () => setStateDialog(() {
+                                          _screenshotBytes = null;
+                                          _screenshotPath  = null;
+                                        }),
+                                        child: Container(
+                                          decoration: BoxDecoration(
+                                            color: Colors.black54,
+                                            borderRadius:
+                                                BorderRadius.circular(12),
+                                          ),
+                                          padding: const EdgeInsets.all(4),
+                                          child: const Icon(Icons.close,
+                                              color: Colors.white, size: 14),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(Icons.add_photo_alternate_outlined,
+                                        size: 28,
+                                        color: screenshotMissing
+                                            ? Colors.red.shade400
+                                            : const Color(0xFF081B36)),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      screenshotMissing
+                                          ? 'Screenshot is required *'
+                                          : 'Add Screenshot *',
+                                      style: TextStyle(
+                                        fontFamily: 'Crimson',
+                                        fontSize: 13,
+                                        color: screenshotMissing
+                                            ? Colors.red.shade400
+                                            : const Color(0xFF081B36),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                    ),
+                  ),
+                ],
+
+                // ── Description ──
+                const SizedBox(height: 12),
+                TextField(
+                  controller: descCtrl,
+                  maxLines: 3,
+                  decoration: InputDecoration(
+                    labelText: isOther ? 'Description *' : 'Description (optional)',
+                    border: const OutlineInputBorder(),
+                    prefixIcon: const Icon(Icons.description_outlined),
                   ),
                 ),
               ],
             ),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // ── Reason ──
-                  DropdownButtonFormField<String>(
-                    value: _selectedReason,
-                    decoration: const InputDecoration(
-                      labelText: 'Reason *',
-                      border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.report_outlined),
-                    ),
-                    items: reasons
-                        .map(
-                          (r) => DropdownMenuItem(
-                            value: r,
-                            child: Text(
-                              r,
-                              style: const TextStyle(
-                                fontFamily: 'Crimson',
-                                fontSize: 14,
-                              ),
-                            ),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (v) => setStateDialog(() {
-                      _selectedReason = v;
-                      _selectedOrder = null; // reset order when reason changes
-                    }),
-                  ),
-
-                  // ── Factory Name ──
-                  if (_selectedReason != null &&
-                      _selectedReason != 'Other') ...[
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: factoryCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Factory Name (optional)',
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.factory_outlined),
-                      ),
-                    ),
-                  ],
-
-                  // ── Related Order ──
-                  if (showOrderDropdown) ...[
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<Map<String, dynamic>>(
-                      value: _selectedOrder,
-                      decoration: InputDecoration(
-                        // required star for Contract Violation
-                        labelText: isContractViolation
-                            ? 'Related Order *'
-                            : 'Related Order (optional)',
-                        border: const OutlineInputBorder(),
-                        prefixIcon: const Icon(Icons.receipt_outlined),
-                        // red border if Contract Violation and not selected
-                        enabledBorder: orderNotSelected
-                            ? OutlineInputBorder(
-                                borderSide: BorderSide(
-                                  color: Colors.red.shade300,
-                                ),
-                              )
-                            : const OutlineInputBorder(),
-                        // helper text hint
-                        helperText: isContractViolation
-                            ? 'Required for Contract Violation reports'
-                            : null,
-                        helperStyle: TextStyle(
-                          fontFamily: 'Crimson',
-                          fontSize: 11,
-                          color: orderNotSelected ? Colors.red : Colors.black45,
-                        ),
-                      ),
-                      isExpanded: true,
-                      items: _orders.isEmpty
-                          ? [
-                              const DropdownMenuItem(
-                                value: null,
-                                child: Text(
-                                  'No orders found',
-                                  style: TextStyle(
-                                    fontFamily: 'Crimson',
-                                    fontSize: 13,
-                                    color: Colors.black45,
-                                  ),
-                                ),
-                              ),
-                            ]
-                          : _orders
-                                .map(
-                                  (o) => DropdownMenuItem(
-                                    value: o,
-                                    child: Text(
-                                      _orderLabel(o),
-                                      style: const TextStyle(
-                                        fontFamily: 'Crimson',
-                                        fontSize: 13,
-                                      ),
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                )
-                                .toList(),
-                      onChanged: (v) =>
-                          setStateDialog(() => _selectedOrder = v),
-                    ),
-                  ],
-
-                  // ── Description ──
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: descCtrl,
-                    maxLines: 3,
-                    decoration: const InputDecoration(
-                      labelText: 'Description (optional)',
-                      border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.description_outlined),
-                    ),
-                  ),
-                ],
-              ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancel'),
-              ),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: _navy),
-                onPressed: () async {
-                  if (_selectedReason == null) return;
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: _navy),
+              onPressed: () async {
+                if (_selectedReason == null) return;
 
-                  // Contract Violation requires an order
-                  if (_selectedReason == 'Contract Violation' &&
-                      _selectedOrder == null) {
-                    setStateDialog(() {}); // trigger red border repaint
-                    ScaffoldMessenger.of(ctx).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Please select the related order for a Contract Violation report',
-                        ),
-                        backgroundColor: Colors.red,
-                      ),
-                    );
-                    return;
-                  }
+                // ── validation ──
+                bool hasError = false;
 
-                  Navigator.pop(ctx);
-                  final result = await _api!.reportProblem(
-                    reason: _selectedReason!,
-                    description: descCtrl.text.trim(),
-                    factoryName: factoryCtrl.text.trim(),
-                    orderId: _selectedOrder?['_id']?.toString() ?? '',
-                  );
-                  if (!mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(result['message'] ?? 'Report submitted'),
+                if (showFactory && factoryCtrl.text.trim().isEmpty) {
+                  hasError = true;
+                }
+                if (showOrder && _selectedOrder == null) {
+                  hasError = true;
+                }
+                if (showScreenshot && _screenshotPath == null) {
+                  hasError = true;
+                }
+                if (isOther && descCtrl.text.trim().isEmpty) {
+                  hasError = true;
+                }
+
+                if (hasError) {
+                  setStateDialog(() {}); // repaint red borders
+                  ScaffoldMessenger.of(ctx).showSnackBar(
+                    const SnackBar(
+                      content: Text('Please fill all required fields'),
+                      backgroundColor: Colors.red,
                     ),
                   );
-                },
-                child: const Text(
-                  'Submit',
-                  style: TextStyle(color: Colors.white),
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
+                  return;
+                }
+
+                Navigator.pop(ctx);
+                final result = await _api!.reportProblem(
+                  reason:      _selectedReason!,
+                  description: descCtrl.text.trim(),
+                  factoryName: factoryCtrl.text.trim(),
+                  orderId:     _selectedOrder?['_id']?.toString() ?? '',
+                  screenshotUrl: _screenshotPath ?? '',
+                );
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(result['message'] ?? 'Report submitted'),
+                  ),
+                );
+              },
+              child: const Text('Submit',
+                  style: TextStyle(color: Colors.white)),
+            ),
+          ],
+        );
+      },
+    ),
+  );
+}
 
   Future<void> _showBlockUsersScreen() async {
     final blocked = await _api!.getBlockedUsers();

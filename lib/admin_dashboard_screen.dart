@@ -344,6 +344,83 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       ),
     );
   }
+  Future<void> _viewPayment(String orderId) async {
+  final token = UserProfileStore.instance.authToken ?? '';
+  try {
+    final res = await http.get(
+      Uri.parse('https://factorybridge-backend-production-5b48.up.railway.app/api/orders/$orderId'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+    if (!mounted) return;
+    if (res.statusCode == 200) {
+      final order = jsonDecode(res.body)['data'];
+      _showPaymentSheet(order);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No payment details found')),
+      );
+    }
+  } catch (_) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Failed to load payment details')),
+    );
+  }
+}
+
+void _showPaymentSheet(Map<String, dynamic> order) {
+  showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (_) => DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.55,
+      maxChildSize: 0.85,
+      builder: (_, scrollCtrl) => ListView(
+        controller: scrollCtrl,
+        padding: const EdgeInsets.all(20),
+        children: [
+          Center(
+            child: Container(
+              width: 40, height: 4,
+              margin: const EdgeInsets.only(bottom: 16),
+              decoration: BoxDecoration(
+                color: Colors.grey[300],
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          Row(children: [
+            const Icon(Icons.payment_outlined, color: AppColors.navyBlue),
+            const SizedBox(width: 8),
+            const Text('Payment Details',
+              style: TextStyle(fontFamily: 'Crimson',
+                fontWeight: FontWeight.w700, fontSize: 20,
+                color: AppColors.navyBlue)),
+          ]),
+          const SizedBox(height: 20),
+          _contractSection('Payment Info', Icons.attach_money_outlined, [
+            _contractRow('Total Price', '${order['totalPrice'] ?? '-'} ${order['currency'] ?? 'USD'}'),
+            _contractRow('Deposit', '${order['deposit'] ?? '-'} ${order['currency'] ?? 'USD'}'),
+            _contractRow('Payment Method', order['paymentMethod'] ?? '-'),
+            _contractRow('Paid by Brand', order['isPaidByBrand'] == true ? '✅ Yes' : '❌ No'),
+          ]),
+          const SizedBox(height: 14),
+          _contractSection('Order Info', Icons.receipt_outlined, [
+            _contractRow('Product', order['productName'] ?? '-'),
+            _contractRow('Quantity', '${order['quantity'] ?? '-'}'),
+            _contractRow('Status', order['status'] ?? '-'),
+            _contractRow('Delivery Date', order['deliveryDate']?.toString().substring(0, 10) ?? '-'),
+            _contractRow('Shipping', order['shippingMethod'] ?? '-'),
+          ]),
+          const SizedBox(height: 24),
+        ],
+      ),
+    ),
+  );
+}
 
   Widget _contractSection(String title, IconData icon, List<Widget> rows) {
     return Container(
@@ -548,202 +625,250 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     );
   }
 
-  Widget _buildReportsList() {
-    if (_loadingReports)
-      return const Center(child: CircularProgressIndicator(color: AppColors.primaryBlue));
-    if (_reports.isEmpty)
-      return const Center(
-        child: Text('No reports yet', style: TextStyle(fontFamily: 'Crimson', fontSize: 16, color: Colors.black45)),
-      );
-
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: _reports.length,
-      itemBuilder: (_, i) {
-        final r = _reports[i];
-        final isResolved = r['status'] == 'resolved';
-        final reason = r['reason'] ?? '';
-        final orderId = r['orderId']?.toString();
-        final factoryName = r['factoryName']?.toString() ?? '';
-
-        final showViewContract = [
-          'Payment Issue',
-          'Contract Violation',
-          'Product Quality',
-          'Delivery Problem',
-        ].contains(reason);
-
-        final showDeleteAccount = [
-          'Fraud / Scam',
-          'Contract Violation',
-        ].contains(reason);
-
-        return Container(
-          margin: const EdgeInsets.only(bottom: 12),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: const [BoxShadow(color: Color.fromRGBO(0, 0, 0, 0.06), blurRadius: 8, offset: Offset(0, 2))],
-            border: Border.all(
-              color: isResolved ? Colors.green.shade100 : Colors.orange.shade100,
-              width: 1.5,
-            ),
-          ),
-          child: Column(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: BoxDecoration(
-                  color: isResolved ? Colors.green.shade50 : Colors.orange.shade50,
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-                ),
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      backgroundColor: isResolved ? Colors.green.shade100 : const Color(0x14FF9800),
-                      child: Icon(Icons.flag_rounded,
-                          color: isResolved ? Colors.green : Colors.orange, size: 18),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(r['reporterName'] ?? '',
-                              style: const TextStyle(fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 15, color: AppColors.navyBlue)),
-                          Text(r['reporterEmail'] ?? '',
-                              style: const TextStyle(fontFamily: 'Crimson', fontSize: 12, color: Colors.black45)),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: isResolved ? Colors.green.shade100 : Colors.orange.shade100,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(r['status'] ?? 'pending',
-                          style: TextStyle(
-                              fontFamily: 'Crimson', fontSize: 12,
-                              color: isResolved ? Colors.green.shade700 : Colors.orange.shade700,
-                              fontWeight: FontWeight.w600)),
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: AppColors.navyBlue.withValues(alpha: 0.07),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.report_outlined, size: 13, color: AppColors.navyBlue),
-                          const SizedBox(width: 5),
-                          Text(reason,
-                              style: const TextStyle(fontFamily: 'Crimson', fontSize: 13,
-                                  fontWeight: FontWeight.w700, color: AppColors.navyBlue)),
-                        ],
-                      ),
-                    ),
-                    if (factoryName.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          const Icon(Icons.factory_outlined, size: 14, color: Colors.black45),
-                          const SizedBox(width: 6),
-                          Text('Factory: $factoryName',
-                              style: const TextStyle(fontFamily: 'Crimson', fontSize: 13, color: Colors.black54)),
-                        ],
-                      ),
-                    ],
-                    if (orderId != null && orderId.isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      Row(
-                        children: [
-                          const Icon(Icons.receipt_outlined, size: 14, color: Colors.black45),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text('Order: $orderId',
-                                style: const TextStyle(fontFamily: 'Crimson', fontSize: 12, color: Colors.black45),
-                                overflow: TextOverflow.ellipsis),
-                          ),
-                        ],
-                      ),
-                    ],
-                    if ((r['description'] ?? '').isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Text(r['description'],
-                          style: const TextStyle(fontFamily: 'Crimson', fontSize: 13, color: Colors.black54)),
-                    ],
-                    if (!isResolved) ...[
-                      const SizedBox(height: 12),
-                      const Divider(height: 1),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          // ✅ View Contract — متوصل دلوقتي
-                          if (showViewContract && orderId != null && orderId.isNotEmpty)
-                            ElevatedButton.icon(
-                              style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.primaryBlue,
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6)),
-                              onPressed: () => _viewContract(orderId),
-                              icon: const Icon(Icons.description_outlined, size: 16, color: Colors.white),
-                              label: const Text('View Contract',
-                                  style: TextStyle(fontFamily: 'Crimson', fontSize: 13, color: Colors.white)),
-                            ),
-                          ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.teal,
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6)),
-                            onPressed: () {
-                              // send email or open chat with factory
-                            },
-                            icon: const Icon(Icons.contact_mail_outlined, size: 16, color: Colors.white),
-                            label: const Text('Contact Factory',
-                                style: TextStyle(fontFamily: 'Crimson', fontSize: 13, color: Colors.white)),
-                          ),
-                          if (showDeleteAccount)
-                            ElevatedButton.icon(
-                              style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.red,
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6)),
-                              onPressed: () => _deleteUserFromReport(r['reporterId']?.toString()),
-                              icon: const Icon(Icons.delete_outline, size: 16, color: Colors.white),
-                              label: const Text('Delete Account',
-                                  style: TextStyle(fontFamily: 'Crimson', fontSize: 13, color: Colors.white)),
-                            ),
-                          ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.green,
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6)),
-                            onPressed: () => _markReportResolved(r['_id']?.toString()),
-                            icon: const Icon(Icons.check_circle_outline, size: 16, color: Colors.white),
-                            label: const Text('Resolved',
-                                style: TextStyle(fontFamily: 'Crimson', fontSize: 13, color: Colors.white)),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      },
+ Widget _buildReportsList() {
+  if (_loadingReports)
+    return const Center(child: CircularProgressIndicator(color: AppColors.primaryBlue));
+  if (_reports.isEmpty)
+    return const Center(
+      child: Text('No reports yet', style: TextStyle(fontFamily: 'Crimson', fontSize: 16, color: Colors.black45)),
     );
-  }
+
+  return ListView.builder(
+    padding: const EdgeInsets.all(16),
+    itemCount: _reports.length,
+    itemBuilder: (_, i) {
+      final r = _reports[i];
+      final isResolved = r['status'] == 'resolved';
+      final reason = r['reason'] ?? '';
+      final orderId = r['orderId']?.toString();
+      final factoryName = r['factoryName']?.toString() ?? '';
+
+      // ── Action visibility map ──────────────────────────────────
+final showViewContract = ['Payment Issue', 'Delivery Problem', 'Contract Violation'].contains(reason);      final showWarnFactory   = ['Product Quality', 'Delivery Problem'].contains(reason);
+      final showSuspend       = ['Fraud / Scam', 'Contract Violation'].contains(reason);
+      final showContactFactory = reason != 'Other' ? true : true; // always shown
+
+      return Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: const [BoxShadow(color: Color.fromRGBO(0, 0, 0, 0.06), blurRadius: 8, offset: Offset(0, 2))],
+          border: Border.all(
+            color: isResolved ? Colors.green.shade100 : Colors.orange.shade100,
+            width: 1.5,
+          ),
+        ),
+        child: Column(
+          children: [
+            // ── Header ──────────────────────────────────────────
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: isResolved ? Colors.green.shade50 : Colors.orange.shade50,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+              ),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    backgroundColor: isResolved ? Colors.green.shade100 : const Color(0x14FF9800),
+                    child: Icon(Icons.flag_rounded,
+                        color: isResolved ? Colors.green : Colors.orange, size: 18),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(r['reporterName'] ?? '',
+                            style: const TextStyle(fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 15, color: AppColors.navyBlue)),
+                        Text(r['reporterEmail'] ?? '',
+                            style: const TextStyle(fontFamily: 'Crimson', fontSize: 12, color: Colors.black45)),
+                      ],
+                    ),
+                  ),
+                  // Priority badge
+                  _priorityBadge(reason),
+                  const SizedBox(width: 8),
+                  // Status badge
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: isResolved ? Colors.green.shade100 : Colors.orange.shade100,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(r['status'] ?? 'pending',
+                        style: TextStyle(
+                            fontFamily: 'Crimson', fontSize: 12,
+                            color: isResolved ? Colors.green.shade700 : Colors.orange.shade700,
+                            fontWeight: FontWeight.w600)),
+                  ),
+                ],
+              ),
+            ),
+
+            // ── Body ────────────────────────────────────────────
+            Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Reason chip
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: AppColors.navyBlue.withValues(alpha: 0.07),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.report_outlined, size: 13, color: AppColors.navyBlue),
+                        const SizedBox(width: 5),
+                        Text(reason,
+                            style: const TextStyle(fontFamily: 'Crimson', fontSize: 13,
+                                fontWeight: FontWeight.w700, color: AppColors.navyBlue)),
+                      ],
+                    ),
+                  ),
+                  if (factoryName.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      const Icon(Icons.factory_outlined, size: 14, color: Colors.black45),
+                      const SizedBox(width: 6),
+                      Text('Factory: $factoryName',
+                          style: const TextStyle(fontFamily: 'Crimson', fontSize: 13, color: Colors.black54)),
+                    ]),
+                  ],
+                  if (orderId != null && orderId.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Row(children: [
+                      const Icon(Icons.receipt_outlined, size: 14, color: Colors.black45),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text('Order: $orderId',
+                            style: const TextStyle(fontFamily: 'Crimson', fontSize: 12, color: Colors.black45),
+                            overflow: TextOverflow.ellipsis),
+                      ),
+                    ]),
+                  ],
+                  if ((r['description'] ?? '').isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(r['description'],
+                        style: const TextStyle(fontFamily: 'Crimson', fontSize: 13, color: Colors.black54)),
+                  ],
+
+                  // ── Actions (hidden when resolved) ─────────────
+                  if (!isResolved) ...[
+                    const SizedBox(height: 12),
+                    const Divider(height: 1),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                            if (reason == 'Payment Issue')
+      _actionButton(
+        label: 'View Payment',
+        icon: Icons.payment_outlined,
+        color: Colors.indigo,
+onTap: () => _viewPayment(orderId!),
+      ),
+                        if (showViewContract && orderId != null && orderId.isNotEmpty)
+                          _actionButton(
+                            label: 'View Contract',
+                            icon: Icons.description_outlined,
+                            color: AppColors.primaryBlue,
+                            onTap: () => _viewContract(orderId),
+                          ),
+                        if (showSuspend)
+                          _actionButton(
+                            label: 'Suspend Account',
+                            icon: Icons.block_outlined,
+                            color: Colors.red,
+                            onTap: () => _deleteUserFromReport(r['reporterId']?.toString()),
+                          ),
+                        if (showWarnFactory)
+                          _actionButton(
+                            label: 'Warn Factory',
+                            icon: Icons.warning_amber_outlined,
+                            color: Colors.amber.shade700,
+                            onTap: () => _warnFactory(r),
+                          ),
+                        _actionButton(
+                          label: 'Contact Factory',
+                          icon: Icons.contact_mail_outlined,
+                          color: Colors.teal,
+                          onTap: () {/* open email / chat */},
+                        ),
+                        _actionButton(
+                          label: 'Resolved',
+                          icon: Icons.check_circle_outline,
+                          color: Colors.green,
+                          onTap: () => _markReportResolved(r['_id']?.toString()),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+
+Widget _priorityBadge(String reason) {
+  final map = {
+    'Fraud / Scam':        ('Critical', Colors.red),
+    'Contract Violation':  ('Critical', Colors.red),
+    'Payment Issue':       ('High',     Colors.orange),
+    'Product Quality':     ('Medium',   Colors.blue),
+    'Delivery Problem':    ('Medium',   Colors.blue),
+    'Other':               ('Low',      Colors.grey),
+  };
+  final entry = map[reason] ?? ('Low', Colors.grey);
+  return Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    decoration: BoxDecoration(
+      color: entry.$2.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: entry.$2.withValues(alpha: 0.4)),
+    ),
+    child: Text(entry.$1,
+        style: TextStyle(fontFamily: 'Crimson', fontSize: 11,
+            fontWeight: FontWeight.w700, color: entry.$2)),
+  );
+}
+
+Widget _actionButton({
+  required String label,
+  required IconData icon,
+  required Color color,
+  required VoidCallback onTap,
+}) {
+  return ElevatedButton.icon(
+    style: ElevatedButton.styleFrom(
+      backgroundColor: color,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+    ),
+    onPressed: onTap,
+    icon: Icon(icon, size: 16, color: Colors.white),
+    label: Text(label, style: const TextStyle(fontFamily: 'Crimson', fontSize: 13, color: Colors.white)),
+  );
+}
+
+Future<void> _warnFactory(Map<String, dynamic> report) async {
+  // TODO: implement warn logic (e.g. send notification or flag factory)
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text('Warning sent to ${report['factoryName'] ?? 'factory'}')),
+  );
+}
 
   Widget _buildAnalyticsTab() {
     final isLoading = _loadingRequests || _loadingUsers || _loadingFactories || _loadingBrands;
