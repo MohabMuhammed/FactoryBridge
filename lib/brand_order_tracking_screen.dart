@@ -4,6 +4,7 @@ import 'constants/colors.dart';
 import 'services/auto_refresh_route_aware.dart';
 import 'models/production_order_model.dart';
 import 'profile_data_store.dart';
+import 'widgets/role_aware_nav_bar.dart';
 
 class BrandOrderTrackingScreen extends StatefulWidget {
   static const routeName = '/brand-orders';
@@ -79,7 +80,9 @@ class _BrandOrderTrackingScreenState extends State<BrandOrderTrackingScreen>
 
     return Scaffold(
       backgroundColor: AppColors.lightBackground,
+      extendBody: true,
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         backgroundColor: AppColors.accentBeige,
         foregroundColor: AppColors.navyBlue,
         elevation: 0,
@@ -152,6 +155,7 @@ class _BrandOrderTrackingScreenState extends State<BrandOrderTrackingScreen>
                 ],
               ),
       ),
+      bottomNavigationBar: const RoleAwareNavBar(selectedIndex: 1),
     );
   }
 

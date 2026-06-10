@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:shimmer/shimmer.dart';
 import 'constants/colors.dart';
-import 'factory_home.dart';
 import 'notification_bell.dart';
+import 'widgets/role_aware_nav_bar.dart';
 import 'factory_active_orders_screen.dart';
 import 'done_orders.dart';
 import 'active_requests_screen.dart';
@@ -65,6 +66,8 @@ class FactoryDashboardScreen extends StatefulWidget {
 
 class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
     with AutoRefreshRouteAware {
+  static const Duration _minLoadDuration = Duration(milliseconds: 800);
+
   int _activeOrders = 0;
   int _completedOrders = 0;
   List<RecentRequestModel> _recentJobs = [];
@@ -95,6 +98,7 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
     } catch (e) {
       debugPrint('Failed to load active orders data: $e');
     }
+    await Future.delayed(_minLoadDuration);
     setState(() => _ordersLoading = false);
   }
 
@@ -114,6 +118,7 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
         });
       }
     } catch (_) {}
+    await Future.delayed(_minLoadDuration);
     setState(() => _offersLoading = false);
   }
 
@@ -228,8 +233,7 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
                   Expanded(
                     child: RefreshIndicator(
                       onRefresh: () async {
-                        await _loadOrders();
-                        await _loadOffers();
+                        await Future.wait([_loadOrders(), _loadOffers()]);
                       },
                       child: SingleChildScrollView(
                         physics: const AlwaysScrollableScrollPhysics(),
@@ -261,7 +265,7 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
             left: 0,
             right: 0,
             bottom: 0,
-            child: FactoryNavBar(selectedIndex: 1),
+            child: const RoleAwareNavBar(selectedIndex: 1),
           ),
         ],
       ),
@@ -341,15 +345,17 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  '$_activeOrders',
-                  style: const TextStyle(
-                    fontFamily: 'Crimson',
-                    fontWeight: FontWeight.w700,
-                    fontSize: 36,
-                    color: AppColors.navyBlue,
-                  ),
-                ),
+                _ordersLoading
+                    ? _buildLoadingValuePlaceholder()
+                    : Text(
+                        '$_activeOrders',
+                        style: const TextStyle(
+                          fontFamily: 'Crimson',
+                          fontWeight: FontWeight.w700,
+                          fontSize: 36,
+                          color: AppColors.navyBlue,
+                        ),
+                      ),
                 const Icon(
                   Icons.inventory_2,
                   size: 42,
@@ -380,6 +386,101 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
   }
 
   // Build Recent Production Jobs Card with actual data
+  Widget _buildLoadingValuePlaceholder({
+    double width = 110,
+    double height = 28,
+  }) {
+    return Shimmer.fromColors(
+      baseColor: const Color(0xFFE8E8E8),
+      highlightColor: const Color(0xFFF5F5F5),
+      child: Container(
+        width: width,
+        height: height,
+        decoration: BoxDecoration(
+          color: const Color(0xFFE8E8E8),
+          borderRadius: BorderRadius.circular(8),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRecentJobLoadingPlaceholder() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Shimmer.fromColors(
+        baseColor: const Color(0xFFE8E8E8),
+        highlightColor: const Color(0xFFF5F5F5),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFE8E8E8),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(height: 16, width: 150, color: const Color(0xFFE8E8E8)),
+              const SizedBox(height: 7),
+              Container(height: 12, width: 100, color: const Color(0xFFE8E8E8)),
+              const SizedBox(height: 10),
+              Container(height: 20, width: 56, color: const Color(0xFFE8E8E8)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOfferLoadingPlaceholder() {
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Shimmer.fromColors(
+        baseColor: AppColors.accentBeige.withValues(alpha: 0.15),
+        highlightColor: AppColors.accentBeige.withValues(alpha: 0.3),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppColors.accentBeige.withValues(alpha: 0.15),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: AppColors.accentBeige.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      height: 14,
+                      width: 120,
+                      color: AppColors.accentBeige.withValues(alpha: 0.15),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      height: 12,
+                      width: 90,
+                      color: AppColors.accentBeige.withValues(alpha: 0.15),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildRecentJobsCard() {
     return Container(
       width: double.infinity,
@@ -420,10 +521,7 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
           ),
           const SizedBox(height: 14),
           if (_ordersLoading)
-            const Padding(
-              padding: EdgeInsets.all(20),
-              child: CircularProgressIndicator(color: AppColors.primaryBlue),
-            )
+            ...List.generate(3, (_) => _buildRecentJobLoadingPlaceholder())
           else if (_recentJobs.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 20),
@@ -690,15 +788,17 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  '$_completedOrders',
-                  style: const TextStyle(
-                    fontFamily: 'Crimson',
-                    fontWeight: FontWeight.w700,
-                    fontSize: 36,
-                    color: AppColors.navyBlue,
-                  ),
-                ),
+                _ordersLoading
+                    ? _buildLoadingValuePlaceholder()
+                    : Text(
+                        '$_completedOrders',
+                        style: const TextStyle(
+                          fontFamily: 'Crimson',
+                          fontWeight: FontWeight.w700,
+                          fontSize: 36,
+                          color: AppColors.navyBlue,
+                        ),
+                      ),
                 const Icon(
                   Icons.check_circle,
                   size: 42,
@@ -786,9 +886,7 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
           ),
           const SizedBox(height: 8),
           if (_offersLoading)
-            const Center(
-              child: CircularProgressIndicator(color: AppColors.primaryBlue),
-            )
+            _buildOfferLoadingPlaceholder()
           else if (_offers.isEmpty)
             const Text(
               'No offers yet. Add your first offer!',

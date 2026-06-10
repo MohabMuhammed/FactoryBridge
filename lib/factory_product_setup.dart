@@ -5,6 +5,7 @@ import 'constants/colors.dart';
 import 'profile_data_store.dart';
 import 'api/user_profile_api.dart';
 import 'dart:typed_data';
+
 class FactoryProductSetupScreen extends StatefulWidget {
   static const routeName = '/factory-product-setup';
   const FactoryProductSetupScreen({super.key});
@@ -24,7 +25,7 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
   final List<File> _selectedMediaFiles = [];
   // already-uploaded URLs from backend (shown in profile)
   List<String> _existingMediaUrls = [];
-final List<Uint8List?> _productImageFiles = [];
+  final List<Uint8List?> _productImageFiles = [];
 
   final ImagePicker _picker = ImagePicker();
 
@@ -38,23 +39,23 @@ final List<Uint8List?> _productImageFiles = [];
     // Load existing media URLs from store
     _existingMediaUrls = List.from(profile?.mediaUrls ?? []);
 
- _products = profile?.factoryProducts.isNotEmpty == true
-    ? profile!.factoryProducts
-          .map(
-            (item) => FactoryProductOption(
-              productName: item.productName,
-              unit: item.unit.isNotEmpty
-                  ? item.unit
-                  : _defaultUnitForCategory(_factoryCategory),
-              price: item.price,
-              minimumOrder: item.minimumOrder,
-              details: item.details,
-              availableColors: item.availableColors,
-              availableSizes: item.availableSizes,
-              imageUrl: item.imageUrl, // ← أضيفي السطر ده
-            ),
-          )
-          .toList()
+    _products = profile?.factoryProducts.isNotEmpty == true
+        ? profile!.factoryProducts
+              .map(
+                (item) => FactoryProductOption(
+                  productName: item.productName,
+                  unit: item.unit.isNotEmpty
+                      ? item.unit
+                      : _defaultUnitForCategory(_factoryCategory),
+                  price: item.price,
+                  minimumOrder: item.minimumOrder,
+                  details: item.details,
+                  availableColors: item.availableColors,
+                  availableSizes: item.availableSizes,
+                  imageUrl: item.imageUrl, // ← أضيفي السطر ده
+                ),
+              )
+              .toList()
         : [
             FactoryProductOption(
               productName: '',
@@ -62,7 +63,9 @@ final List<Uint8List?> _productImageFiles = [];
               price: '',
             ),
           ];
-          _productImageFiles.addAll(List.filled(_products.length, null)); // ← هنا
+    _productImageFiles.addAll(
+      List.filled(_products.length, null),
+    ); // ← هنا
   }
 
   List<String> get _unitOptions => _unitsForCategory(_factoryCategory);
@@ -105,15 +108,14 @@ final List<Uint8List?> _productImageFiles = [];
           price: '',
         ),
       );
-            _productImageFiles.add(null); // ← هنا
-
+      _productImageFiles.add(null); // ← هنا
     });
   }
 
   void _removeProductRow(int index) {
     setState(() {
       _products.removeAt(index);
-            _productImageFiles.removeAt(index); // ← محتاجة تضيفيها هنا
+      _productImageFiles.removeAt(index); // ← محتاجة تضيفيها هنا
 
       if (_products.isEmpty) {
         _products.add(
@@ -124,7 +126,6 @@ final List<Uint8List?> _productImageFiles = [];
           ),
         );
       }
-         
     });
   }
 
@@ -158,20 +159,25 @@ final List<Uint8List?> _productImageFiles = [];
         //    - new files (mediaFiles)
         //    - existing URLs the user didn't delete (existingMediaUrls)
         //    so the backend can merge both
-   final updatedProfile = await UserProfileApi.saveOrUpdateProfile(
-  profile,
-  token,
-  mediaFiles: _selectedMediaFiles.isNotEmpty ? _selectedMediaFiles : null,
-  existingMediaUrls: _existingMediaUrls,
-productImageBytes: _productImageFiles,);
+        final updatedProfile = await UserProfileApi.saveOrUpdateProfile(
+          profile,
+          token,
+          mediaFiles: _selectedMediaFiles.isNotEmpty
+              ? _selectedMediaFiles
+              : null,
+          existingMediaUrls: _existingMediaUrls,
+          productImageBytes: _productImageFiles,
+        );
 
         // ✅ Update the store with the new URLs returned from the backend
-      
-UserProfileStore.instance.updateMediaUrls(updatedProfile.mediaUrls);
-if (updatedProfile.factoryProducts.isNotEmpty) {
-  UserProfileStore.instance.updateFactoryProducts(updatedProfile.factoryProducts);
-}
-await UserProfileStore.instance.saveSession();
+
+        UserProfileStore.instance.updateMediaUrls(updatedProfile.mediaUrls);
+        if (updatedProfile.factoryProducts.isNotEmpty) {
+          UserProfileStore.instance.updateFactoryProducts(
+            updatedProfile.factoryProducts,
+          );
+        }
+        await UserProfileStore.instance.saveSession();
 
         setState(() {
           _existingMediaUrls = List.from(updatedProfile.mediaUrls);
@@ -210,6 +216,7 @@ await UserProfileStore.instance.saveSession();
         title: const Text('Production options'),
         elevation: 0,
         backgroundColor: AppColors.primaryBlue,
+        foregroundColor: AppColors.accentBeige,
       ),
       body: SafeArea(
         child: Padding(
@@ -302,7 +309,9 @@ await UserProfileStore.instance.saveSession();
                                     },
                                   ),
                                   const SizedBox(height: 12),
-                                  _buildProductImagePicker(index), // ← هنا
+                                  _buildProductImagePicker(
+                                    index,
+                                  ), // ← هنا
                                   Row(
                                     children: [
                                       Expanded(
@@ -931,68 +940,71 @@ await UserProfileStore.instance.saveSession();
     );
   }
 
+  Widget _buildProductImagePicker(int index) {
+    final Uint8List? file = index < _productImageFiles.length
+        ? _productImageFiles[index]
+        : null;
+    final existingUrl = _products[index].imageUrl;
 
-Widget _buildProductImagePicker(int index) {
-  final Uint8List? file = index < _productImageFiles.length 
-      ? _productImageFiles[index] 
-      : null;
-  final existingUrl = _products[index].imageUrl;
-
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      const Text(
-        'Product Image',
-        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-      ),
-      const SizedBox(height: 8),
-      GestureDetector(
-        onTap: () async {
-          final picked = await _picker.pickImage(
-            source: ImageSource.gallery,
-            imageQuality: 80,
-          );
-          if (picked == null) return;
-          final bytes = await picked.readAsBytes();
-          setState(() => _productImageFiles[index] = bytes);
-        },
-        child: Container(
-          width: double.infinity,
-          height: 120,
-          decoration: BoxDecoration(
-            color: AppColors.lightBackground.withAlpha(80),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: AppColors.buttonBlue.withValues(alpha: 0.2),
-            ),
-          ),
-          child: file != null
-              ? ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: Image.memory(file, fit: BoxFit.cover),
-                )
-              : existingUrl.isNotEmpty
-              ? ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: Image.network(existingUrl, fit: BoxFit.cover),
-                )
-              : const Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.add_photo_alternate_outlined,
-                        size: 32, color: Colors.black45),
-                    SizedBox(height: 6),
-                    Text('Add product image',
-                        style: TextStyle(
-                            color: Colors.black45, fontSize: 13)),
-                  ],
-                ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Product Image',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
         ),
-      ),
-      const SizedBox(height: 12),
-    ],
-  );
-}
+        const SizedBox(height: 8),
+        GestureDetector(
+          onTap: () async {
+            final picked = await _picker.pickImage(
+              source: ImageSource.gallery,
+              imageQuality: 80,
+            );
+            if (picked == null) return;
+            final bytes = await picked.readAsBytes();
+            setState(() => _productImageFiles[index] = bytes);
+          },
+          child: Container(
+            width: double.infinity,
+            height: 120,
+            decoration: BoxDecoration(
+              color: AppColors.lightBackground.withAlpha(80),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: AppColors.buttonBlue.withValues(alpha: 0.2),
+              ),
+            ),
+            child: file != null
+                ? ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: Image.memory(file, fit: BoxFit.cover),
+                  )
+                : existingUrl.isNotEmpty
+                ? ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: Image.network(existingUrl, fit: BoxFit.cover),
+                  )
+                : const Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.add_photo_alternate_outlined,
+                        size: 32,
+                        color: Colors.black45,
+                      ),
+                      SizedBox(height: 6),
+                      Text(
+                        'Add product image',
+                        style: TextStyle(color: Colors.black45, fontSize: 13),
+                      ),
+                    ],
+                  ),
+          ),
+        ),
+        const SizedBox(height: 12),
+      ],
+    );
+  }
 
   // ── Category helpers (unchanged) ─────────────────────────────────────────
   List<String> _unitsForCategory(String category) {

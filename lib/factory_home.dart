@@ -1,21 +1,19 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:shimmer/shimmer.dart';
 import 'constants/colors.dart';
 import 'services/auto_refresh_route_aware.dart';
 import 'active_requests_screen.dart';
 import 'incoming_order_requests_screen.dart';
-import 'factory_dashboard.dart';
-import 'settings_screen.dart';
-import 'chat_list_screen.dart';
 import 'factory_product_setup.dart';
 import 'notification_bell.dart';
+import 'widgets/role_aware_nav_bar.dart';
 import 'api/factory_api.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'api/api_config.dart';
 import 'api/notifications_api.dart';
 import 'profile_data_store.dart';
-import 'services/chat_unread_notifier.dart';
 
 class ProductionJobModel {
   final String orderNumber;
@@ -55,11 +53,16 @@ class FactoryHomeScreen extends StatefulWidget {
 
 class _FactoryHomeScreenState extends State<FactoryHomeScreen>
     with AutoRefreshRouteAware {
+  static const Duration _minLoadDuration = Duration(milliseconds: 800);
+
   double _rating = 0;
   int _newReviewsCount = 0;
   int _incomingSampleRequestsCount = 0;
   int _incomingOrderRequestsCount = 0;
   bool _isLoadingIncomingRequests = true;
+  bool _ratingLoading = true;
+  bool _incomingHasLoaded = false;
+  bool _ratingHasLoaded = false;
   Timer? _incomingCountTimer;
 
   List<FactoryProductOption> _factoryProducts = [];
@@ -70,10 +73,10 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
     super.initState();
     try {
       _refreshProductOptions();
-      _loadFactoryRating().catchError((e) {
+      _loadFactoryRating(showShimmer: true).catchError((e) {
         print('Error loading factory rating: $e');
       });
-      _loadIncomingRequestsCount().catchError((e) {
+      _loadIncomingRequestsCount(showShimmer: true).catchError((e) {
         print('Error loading incoming requests: $e');
       });
     } catch (e) {
@@ -94,17 +97,23 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
     super.dispose();
   }
 
-  void _refreshProductOptions() {
+  Future<void> _refreshProductOptions() async {
     _factoryProducts = UserProfileStore.instance.current?.factoryProducts ?? [];
-    _loadFactoryRating();
+    await _loadFactoryRating(showShimmer: true);
     if (mounted) setState(() {});
   }
 
-  Future<void> _loadIncomingRequestsCount() async {
+  Future<void> _loadIncomingRequestsCount({bool showShimmer = false}) async {
+    final startTime = DateTime.now();
+    if (showShimmer) setState(() => _isLoadingIncomingRequests = true);
     try {
       final token = UserProfileStore.instance.authToken;
       if (token == null || token.isEmpty) {
         if (mounted) {
+          final elapsed = DateTime.now().difference(startTime);
+          if (elapsed < _minLoadDuration) {
+            await Future.delayed(_minLoadDuration - elapsed);
+          }
           setState(() => _isLoadingIncomingRequests = false);
         }
         return;
@@ -190,16 +199,27 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
           .length;
 
       if (mounted) {
+        final elapsed = DateTime.now().difference(startTime);
+        if (elapsed < _minLoadDuration) {
+          await Future.delayed(_minLoadDuration - elapsed);
+        }
         setState(() {
           _incomingSampleRequestsCount = sampleCount;
           _incomingOrderRequestsCount = orderCount;
           _recentRequests = recent;
           _isLoadingIncomingRequests = false;
         });
+        _incomingHasLoaded = true;
       }
     } catch (e) {
       print('Error loading incoming requests: $e');
-      if (mounted) setState(() => _isLoadingIncomingRequests = false);
+      if (mounted) {
+        final elapsed = DateTime.now().difference(startTime);
+        if (elapsed < _minLoadDuration) {
+          await Future.delayed(_minLoadDuration - elapsed);
+        }
+        setState(() => _isLoadingIncomingRequests = false);
+      }
     }
   }
 
@@ -254,16 +274,30 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
     _loadIncomingRequestsCount();
   }
 
-  Future<void> _loadFactoryRating() async {
+  Future<void> _loadFactoryRating({bool showShimmer = false}) async {
+    final startTime = DateTime.now();
+    if (showShimmer) setState(() => _ratingLoading = true);
     final token = UserProfileStore.instance.authToken;
     if (token == null || token.isEmpty) {
       debugPrint('Warning: No token available for loading factory rating');
+      final elapsed = DateTime.now().difference(startTime);
+      if (elapsed < _minLoadDuration) {
+        await Future.delayed(_minLoadDuration - elapsed);
+      }
+      setState(() => _ratingLoading = false);
       return;
     }
 
     try {
       final profile = await FactoryApi.fetchCurrentFactoryProfile(token);
-      if (profile == null) return;
+      if (profile == null) {
+        final elapsed = DateTime.now().difference(startTime);
+        if (elapsed < _minLoadDuration) {
+          await Future.delayed(_minLoadDuration - elapsed);
+        }
+        setState(() => _ratingLoading = false);
+        return;
+      }
 
       final reviews = await FactoryApi.fetchFactoryReviews(profile.id, token);
       debugPrint('Reviews: ${reviews.length}');
@@ -285,10 +319,16 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
       debugPrint('Review notifs: $newReviews');
 
       if (mounted) {
+        final elapsed = DateTime.now().difference(startTime);
+        if (elapsed < _minLoadDuration) {
+          await Future.delayed(_minLoadDuration - elapsed);
+        }
         setState(() {
           _rating = average;
           _newReviewsCount = newReviews;
+          _ratingLoading = false;
         });
+        _ratingHasLoaded = true;
       }
 
       if (UserProfileStore.instance.current != null) {
@@ -297,16 +337,30 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
       }
     } catch (error) {
       debugPrint('Error loading factory rating: $error');
+      if (mounted) {
+        final elapsed = DateTime.now().difference(startTime);
+        if (elapsed < _minLoadDuration) {
+          await Future.delayed(_minLoadDuration - elapsed);
+        }
+        setState(() => _ratingLoading = false);
+      }
     }
+  }
+
+  Future<void> _refreshFactoryHomeData() async {
+    await Future.wait([
+      _refreshProductOptions(),
+      _loadIncomingRequestsCount(showShimmer: true),
+    ]);
   }
 
   Future<void> _navigateToProductSetup() async {
     await Navigator.pushNamed(context, FactoryProductSetupScreen.routeName);
-    _refreshProductOptions();
+    _refreshFactoryHomeData();
   }
 
   @override
-  void refreshOnResume() => _refreshProductOptions();
+  void refreshOnResume() => _refreshFactoryHomeData();
 
   @override
   Widget build(BuildContext context) {
@@ -324,7 +378,12 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
                   const Divider(height: 1, color: Color(0xFFEEEEEE)),
                   Expanded(
                     child: RefreshIndicator(
-                      onRefresh: () async => _refreshProductOptions(),
+                      onRefresh: () async {
+                        await Future.wait([
+                          _refreshProductOptions(),
+                          _loadIncomingRequestsCount(showShimmer: true),
+                        ]);
+                      },
                       child: SingleChildScrollView(
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.fromLTRB(16, 16, 16, 140),
@@ -352,7 +411,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
             left: 0,
             right: 0,
             bottom: 0,
-            child: FactoryNavBar(selectedIndex: 0),
+            child: const RoleAwareNavBar(selectedIndex: 0),
           ),
         ],
       ),
@@ -524,15 +583,17 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  isLoading ? 'Loading...' : '$count requests',
-                  style: const TextStyle(
-                    fontFamily: 'Crimson',
-                    fontWeight: FontWeight.w700,
-                    fontSize: 24,
-                    color: AppColors.navyBlue,
-                  ),
-                ),
+                isLoading
+                    ? _buildLoadingValuePlaceholder(width: 110, height: 28)
+                    : Text(
+                        '$count requests',
+                        style: const TextStyle(
+                          fontFamily: 'Crimson',
+                          fontWeight: FontWeight.w700,
+                          fontSize: 24,
+                          color: AppColors.navyBlue,
+                        ),
+                      ),
                 Icon(iconData, size: 42, color: iconColor),
               ],
             ),
@@ -553,6 +614,24 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
     );
   }
 
+  Widget _buildLoadingValuePlaceholder({
+    double width = 90,
+    double height = 26,
+  }) {
+    return Shimmer.fromColors(
+      baseColor: const Color(0xFFE8E8E8),
+      highlightColor: const Color(0xFFF5F5F5),
+      child: Container(
+        width: width,
+        height: height,
+        decoration: BoxDecoration(
+          color: const Color(0xFFE8E8E8),
+          borderRadius: BorderRadius.circular(8),
+        ),
+      ),
+    );
+  }
+
   Widget _buildIncomingOrderRequestsCard() {
     return _buildIncomingRequestCountCard(
       title: 'Incoming order requests',
@@ -567,17 +646,19 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
   Widget _buildRatingCard() {
     return _buildSmallCard(
       title: 'Rating',
-      valueWidget: Text(
-        _rating > 0 ? _rating.toStringAsFixed(1) : 'No rating yet',
-        style: const TextStyle(
-          fontSize: 20,
-          fontFamily: 'Crimson',
-          fontWeight: FontWeight.w700,
-          color: AppColors.navyBlue,
-        ),
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-      ),
+      valueWidget: _ratingLoading
+          ? _buildLoadingValuePlaceholder(width: 110, height: 30)
+          : Text(
+              _rating > 0 ? _rating.toStringAsFixed(1) : 'No rating yet',
+              style: const TextStyle(
+                fontSize: 23,
+                fontFamily: 'Crimson',
+                fontWeight: FontWeight.w700,
+                color: AppColors.navyBlue,
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
       trailing: SizedBox(
         width: 48,
         height: 48,
@@ -651,8 +732,14 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
           ),
           const SizedBox(height: 12),
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Expanded(child: valueWidget),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: valueWidget,
+                ),
+              ),
               const SizedBox(width: 8),
               trailing,
             ],
@@ -701,7 +788,9 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
             ),
           ),
           const SizedBox(height: 14),
-          if (_recentRequests.isEmpty)
+          if (_isLoadingIncomingRequests)
+            ...List.generate(3, (_) => _buildRecentRequestLoadingPlaceholder())
+          else if (_recentRequests.isEmpty)
             const Text(
               'No recent requests yet.',
               style: TextStyle(
@@ -713,6 +802,34 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
           else
             ..._recentRequests.map((req) => _requestItem(req)),
         ],
+      ),
+    );
+  }
+
+  Widget _buildRecentRequestLoadingPlaceholder() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Shimmer.fromColors(
+        baseColor: const Color(0xFFE8E8E8),
+        highlightColor: const Color(0xFFF5F5F5),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFE8E8E8),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(height: 16, width: 150, color: const Color(0xFFE8E8E8)),
+              const SizedBox(height: 7),
+              Container(height: 12, width: 100, color: const Color(0xFFE8E8E8)),
+              const SizedBox(height: 10),
+              Container(height: 20, width: 56, color: const Color(0xFFE8E8E8)),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -820,220 +937,4 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
       v >= 1000 ? '${(v / 1000).toStringAsFixed(0)},000' : v.toStringAsFixed(0);
 }
 
-// ── FactoryNavBar ──
-class FactoryNavBar extends StatefulWidget {
-  final int selectedIndex;
-  const FactoryNavBar({super.key, required this.selectedIndex});
-
-  @override
-  State<FactoryNavBar> createState() => _FactoryNavBarState();
-}
-
-class _FactoryNavBarState extends State<FactoryNavBar> {
-  static const _assetIcons = [
-    'assets/Home Icon.png',
-    null,
-    'assets/Chat Icon.png',
-    'assets/Menu Icon.png',
-  ];
-
-  int _chatUnreadCount = 0;
-  VoidCallback? _chatListener;
-  Timer? _chatTimer;
-
-  @override
-  void initState() {
-    super.initState();
-    _refreshChatCount();
-    // listen to shared notifier for immediate updates when available
-    _chatListener = () {
-      if (!mounted) return;
-      setState(
-        () => _chatUnreadCount = ChatUnreadNotifier.instance.count.value,
-      );
-    };
-    ChatUnreadNotifier.instance.count.addListener(_chatListener!);
-    ChatUnreadNotifier.instance.refresh();
-    _chatTimer = Timer.periodic(
-      const Duration(seconds: 5),
-      (_) => _refreshChatCount(),
-    );
-  }
-
-  @override
-  void dispose() {
-    _chatTimer?.cancel();
-    if (_chatListener != null) {
-      ChatUnreadNotifier.instance.count.removeListener(_chatListener!);
-    }
-    super.dispose();
-  }
-
-  Future<void> _refreshChatCount() async {
-    try {
-      await ChatUnreadNotifier.instance.refresh();
-      if (!mounted) return;
-      setState(
-        () => _chatUnreadCount = ChatUnreadNotifier.instance.count.value,
-      );
-    } catch (_) {
-      // keep current value on error
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    const count = 4;
-    const bubbleSize = 48.0;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final cellWidth = constraints.maxWidth / count;
-          final bubbleLeft =
-              cellWidth * (widget.selectedIndex + 0.5) - bubbleSize / 2;
-
-          return Container(
-            height: 70,
-            decoration: BoxDecoration(
-              color: AppColors.navyBlue,
-              borderRadius: BorderRadius.circular(40),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.18),
-                  blurRadius: 20,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Stack(
-              children: [
-                AnimatedPositioned(
-                  duration: const Duration(milliseconds: 270),
-                  curve: Curves.easeOutQuad,
-                  left: bubbleLeft,
-                  top: (70 - bubbleSize) / 2,
-                  width: bubbleSize,
-                  height: bubbleSize,
-                  child: Container(
-                    decoration: const BoxDecoration(
-                      color: AppColors.accentBeige,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-                Row(
-                  children: List.generate(count, (i) {
-                    final isSelected = widget.selectedIndex == i;
-                    return Expanded(
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => _onTap(context, i),
-                        child: SizedBox(
-                          height: 70,
-                          child: Center(
-                            child: _buildIconWithBadge(i, isSelected),
-                          ),
-                        ),
-                      ),
-                    );
-                  }),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildIconWithBadge(int i, bool isSelected) {
-    final icon = _buildIcon(i, isSelected);
-    if (i != 2 || _chatUnreadCount == 0) return icon;
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        icon,
-        Positioned(
-          right: -8,
-          top: -8,
-          child: Container(
-            padding: const EdgeInsets.all(2),
-            decoration: const BoxDecoration(
-              color: Colors.red,
-              shape: BoxShape.circle,
-            ),
-            constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
-            child: Text(
-              '$_chatUnreadCount',
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 10,
-                fontWeight: FontWeight.bold,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildIcon(int i, bool isSelected) {
-    final asset = _assetIcons[i];
-    final iconColor = isSelected
-        ? AppColors.navyBlue
-        : Colors.white.withValues(alpha: 0.65);
-    if (asset == null) {
-      return Icon(Icons.dashboard_outlined, size: 24, color: iconColor);
-    }
-    return ColorFiltered(
-      colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
-      child: Image.asset(
-        asset,
-        width: 24,
-        height: 24,
-        errorBuilder: (context, error, stack) =>
-            Icon(_fallbackIcon(i), size: 24, color: iconColor),
-      ),
-    );
-  }
-
-  IconData _fallbackIcon(int i) {
-    switch (i) {
-      case 0:
-        return Icons.home_outlined;
-      case 2:
-        return Icons.chat_bubble_outline;
-      case 3:
-        return Icons.menu;
-      default:
-        return Icons.circle;
-    }
-  }
-
-  void _onTap(BuildContext context, int i) {
-    if (i == widget.selectedIndex) return;
-    switch (i) {
-      case 0:
-        Navigator.pushReplacementNamed(context, FactoryHomeScreen.routeName);
-        break;
-      case 1:
-        Navigator.pushReplacementNamed(
-          context,
-          FactoryDashboardScreen.routeName,
-        );
-        break;
-      case 2:
-        Navigator.pushNamed(
-          context,
-          ChatListScreen.routeName,
-        ).then((_) => _refreshChatCount());
-        break;
-      case 3:
-        Navigator.pushNamed(context, SettingsScreen.routeName);
-        break;
-    }
-  }
-}
+// Legacy FactoryNavBar removed — using RoleAwareNavBar widget instead.

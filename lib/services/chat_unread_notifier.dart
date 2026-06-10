@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -14,6 +15,8 @@ class ChatUnreadNotifier {
   final ValueNotifier<int> count = ValueNotifier<int>(0);
   final Map<String, int> _readBaselines = {};
   bool _initialized = false;
+  Timer? _refreshTimer;
+  bool _refreshInProgress = false;
 
   Future<void> _ensureInitialized() async {
     if (_initialized) return;
@@ -42,6 +45,14 @@ class ChatUnreadNotifier {
     } catch (_) {
       // ignore storage errors
     }
+  }
+
+  void _startPeriodicRefresh() {
+    if (_refreshTimer != null) return;
+    _refreshTimer = Timer.periodic(
+      const Duration(seconds: 10),
+      (_) => refresh(),
+    );
   }
 
   Future<void> ensureInitialized() async {
@@ -115,17 +126,23 @@ class ChatUnreadNotifier {
 
   Future<void> refresh() async {
     await _ensureInitialized();
+    if (_refreshInProgress) return;
+    _refreshInProgress = true;
     try {
       final token = UserProfileStore.instance.authToken;
       final conversations = await ChatApi.fetchConversations(token);
       await _syncBaselinesWithServer(conversations);
       count.value = adjustedTotalCount(conversations);
+      _startPeriodicRefresh();
     } catch (_) {
       // keep current value on error
+    } finally {
+      _refreshInProgress = false;
     }
   }
 
   void dispose() {
+    _refreshTimer?.cancel();
     count.dispose();
   }
 }

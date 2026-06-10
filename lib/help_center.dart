@@ -346,7 +346,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.lightBackground,
+      backgroundColor: AppColors.navyBlue,
       body: SafeArea(
         child: Column(
           children: [
@@ -355,9 +355,9 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
             Expanded(
               child: Container(
                 width: double.infinity,
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.only(
+                decoration: BoxDecoration(
+                  color: AppColors.lightBackground,
+                  borderRadius: const BorderRadius.only(
                     topLeft: Radius.circular(35),
                     topRight: Radius.circular(35),
                   ),
@@ -503,8 +503,10 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
   }
 
   Widget _buildCustomAppBar(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+      color: AppColors.navyBlue,
       child: Stack(
         alignment: Alignment.center,
         children: [
@@ -514,14 +516,14 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
               onTap: () => Navigator.pop(context),
               child: Container(
                 padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: AppColors.accentBeige.withOpacity(0.35),
+                decoration: const BoxDecoration(
+                  color: AppColors.accentBeige,
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.arrow_back_ios_new,
                   size: 18,
-                  color: AppColors.primaryBlue,
+                  color: AppColors.navyBlue,
                 ),
               ),
             ),
@@ -532,7 +534,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
               fontFamily: 'Crimson',
               fontSize: 26,
               fontWeight: FontWeight.bold,
-              color: AppColors.primaryBlue,
+              color: AppColors.accentBeige,
             ),
           ),
         ],

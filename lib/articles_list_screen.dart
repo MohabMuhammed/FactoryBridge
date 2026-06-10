@@ -12,19 +12,19 @@ class ArticlesListScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.lightBackground,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppColors.navyBlue,
         elevation: 0,
         centerTitle: true,
         title: const Text(
           "Help Center",
           style: TextStyle(
-            color: Color(0xFF2D3142),
+            color: Colors.white,
             fontWeight: FontWeight.bold,
             fontFamily: 'Crimson',
           ),
         ),
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios, color: AppColors.iconBlue),
+          icon: const Icon(Icons.arrow_back_ios, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
       ),
