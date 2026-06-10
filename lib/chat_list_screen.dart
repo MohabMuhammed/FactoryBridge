@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'constants/colors.dart';
 import 'api/chat_api.dart';
 import 'models/chat_models.dart';
 import 'profile_data_store.dart';

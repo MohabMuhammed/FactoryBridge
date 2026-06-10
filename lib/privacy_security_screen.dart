@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'constants/colors.dart';
 import '../api/privacy_api.dart';
 import 'profile_data_store.dart';
 import 'package:http/http.dart' as http;
@@ -14,14 +13,14 @@ class PrivacySecurityScreen extends StatefulWidget {
 }
 
 class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
-  static const _navy  = Color(0xFF081B36);
+  static const _navy = Color(0xFF081B36);
   static const _beige = Color(0xFFE8D8C4);
 
   bool _isLoading = true;
   bool _isEmailVerified = false;
-  bool   _hideContactInfo    = false;
-  String _profileVisibility  = 'Everyone';
-  String _whoCanContact      = 'Everyone';
+  bool _hideContactInfo = false;
+  String _profileVisibility = 'Everyone';
+  String _whoCanContact = 'Everyone';
 
   PrivacyApi? _api;
 
@@ -43,15 +42,15 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
         _api!.getEmailVerificationStatus(),
         _api!.getPrivacySettings(),
       ]);
-      final emailData   = results[0] as Map<String, dynamic>;
+      final emailData = results[0] as Map<String, dynamic>;
       final privacyData = results[1] as Map<String, dynamic>;
       if (mounted) {
         setState(() {
-          _isEmailVerified   = emailData['isEmailVerified'] ?? false;
-          _hideContactInfo   = privacyData['hideContactInfo'] ?? false;
+          _isEmailVerified = emailData['isEmailVerified'] ?? false;
+          _hideContactInfo = privacyData['hideContactInfo'] ?? false;
           _profileVisibility = privacyData['profileVisibility'] ?? 'Everyone';
-          _whoCanContact     = privacyData['whoCanContact'] ?? 'Everyone';
-          _isLoading         = false;
+          _whoCanContact = privacyData['whoCanContact'] ?? 'Everyone';
+          _isLoading = false;
         });
       }
     } catch (_) {
@@ -76,36 +75,50 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           const SizedBox(height: 12),
-          Container(width: 40, height: 4,
-              decoration: BoxDecoration(color: Colors.grey[300],
-                  borderRadius: BorderRadius.circular(2))),
+          Container(
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: Colors.grey[300],
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
           const SizedBox(height: 16),
-          ...options.map((opt) => ListTile(
-            title: Text(opt, style: const TextStyle(fontFamily: 'Crimson', fontSize: 16)),
-            trailing: opt == current ? const Icon(Icons.check_rounded, color: _navy) : null,
-            onTap: () => Navigator.pop(context, opt),
-          )),
+          ...options.map(
+            (opt) => ListTile(
+              title: Text(
+                opt,
+                style: const TextStyle(fontFamily: 'Crimson', fontSize: 16),
+              ),
+              trailing: opt == current
+                  ? const Icon(Icons.check_rounded, color: _navy)
+                  : null,
+              onTap: () => Navigator.pop(context, opt),
+            ),
+          ),
           const SizedBox(height: 12),
         ],
       ),
     );
     if (chosen == null || chosen == current) return;
     setState(() {
-      if (field == 'profile') _profileVisibility = chosen;
-      else _whoCanContact = chosen;
+      if (field == 'profile')
+        _profileVisibility = chosen;
+      else
+        _whoCanContact = chosen;
     });
     await _api!.updatePrivacySettings(
       profileVisibility: field == 'profile' ? chosen : null,
-      whoCanContact:     field == 'contact' ? chosen : null,
+      whoCanContact: field == 'contact' ? chosen : null,
     );
   }
 
   Future<void> _sendVerificationEmail() async {
     final res = await _api!.sendVerificationEmail();
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(res['message'] ?? 'Email sent')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(res['message'] ?? 'Email sent')));
   }
 
   Future<void> _showLoginActivity() async {
@@ -114,18 +127,30 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
       builder: (_) => Column(
         children: [
           const SizedBox(height: 12),
-          Container(width: 40, height: 4,
-              decoration: BoxDecoration(color: Colors.grey[300],
-                  borderRadius: BorderRadius.circular(2))),
+          Container(
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: Colors.grey[300],
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
           const Padding(
             padding: EdgeInsets.all(16),
-            child: Text('Login Activity',
-                style: TextStyle(fontFamily: 'Crimson',
-                    fontSize: 18, fontWeight: FontWeight.w700, color: _navy)),
+            child: Text(
+              'Login Activity',
+              style: TextStyle(
+                fontFamily: 'Crimson',
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: _navy,
+              ),
+            ),
           ),
           Expanded(
             child: sessions.isEmpty
@@ -136,13 +161,33 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                     itemBuilder: (_, i) {
                       final s = sessions[i];
                       return ListTile(
-                        leading: const Icon(Icons.devices_outlined, color: _navy),
-                        title: Text(s['device'] ?? 'Unknown',
-                            style: const TextStyle(fontFamily: 'Crimson', fontWeight: FontWeight.w600)),
-                        subtitle: Text(s['ip'] ?? '',
-                            style: const TextStyle(fontFamily: 'Crimson', fontSize: 12, color: Colors.grey)),
-                        trailing: Text(_formatDate(s['loginAt']),
-                            style: const TextStyle(fontFamily: 'Crimson', fontSize: 11, color: Colors.grey)),
+                        leading: const Icon(
+                          Icons.devices_outlined,
+                          color: _navy,
+                        ),
+                        title: Text(
+                          s['device'] ?? 'Unknown',
+                          style: const TextStyle(
+                            fontFamily: 'Crimson',
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        subtitle: Text(
+                          s['ip'] ?? '',
+                          style: const TextStyle(
+                            fontFamily: 'Crimson',
+                            fontSize: 12,
+                            color: Colors.grey,
+                          ),
+                        ),
+                        trailing: Text(
+                          _formatDate(s['loginAt']),
+                          style: const TextStyle(
+                            fontFamily: 'Crimson',
+                            fontSize: 11,
+                            color: Colors.grey,
+                          ),
+                        ),
                       );
                     },
                   ),
@@ -154,9 +199,9 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
 
   // ── helper: بيبني نص الـ order في الـ dropdown ──
   String _orderLabel(Map<String, dynamic> o) {
-    final product  = o['productType'] ?? o['productName'] ?? 'Order';
-    final qty      = o['quantity']?.toString() ?? '';
-    final rawDate  = o['deliveryDate']?.toString() ?? '';
+    final product = o['productType'] ?? o['productName'] ?? 'Order';
+    final qty = o['quantity']?.toString() ?? '';
+    final rawDate = o['deliveryDate']?.toString() ?? '';
     String date = '';
     if (rawDate.isNotEmpty) {
       try {
@@ -173,7 +218,7 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
   }
 
   Future<void> _showReportDialog() async {
-    final descCtrl    = TextEditingController();
+    final descCtrl = TextEditingController();
     final factoryCtrl = TextEditingController();
 
     String? _selectedReason;
@@ -182,7 +227,9 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
 
     final token = UserProfileStore.instance.authToken ?? '';
     final res = await http.get(
-      Uri.parse('https://factorybridge-backend-production-5b48.up.railway.app/api/orders/my-orders'),
+      Uri.parse(
+        'https://factorybridge-backend-production-5b48.up.railway.app/api/orders/my-orders',
+      ),
       headers: {'Authorization': 'Bearer $token'},
     );
     if (res.statusCode == 200) {
@@ -212,17 +259,25 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setStateDialog) {
           final isContractViolation = _selectedReason == 'Contract Violation';
-          final showOrderDropdown   = orderReasons.contains(_selectedReason);
-          final orderNotSelected    = isContractViolation && _selectedOrder == null;
+          final showOrderDropdown = orderReasons.contains(_selectedReason);
+          final orderNotSelected =
+              isContractViolation && _selectedOrder == null;
 
           return AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
             title: const Row(
               children: [
                 Icon(Icons.flag_rounded, color: Colors.orange, size: 22),
                 SizedBox(width: 8),
-                Text('Report a Problem',
-                    style: TextStyle(fontFamily: 'Crimson', fontWeight: FontWeight.w700)),
+                Text(
+                  'Report a Problem',
+                  style: TextStyle(
+                    fontFamily: 'Crimson',
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ],
             ),
             content: SingleChildScrollView(
@@ -237,18 +292,29 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                       border: OutlineInputBorder(),
                       prefixIcon: Icon(Icons.report_outlined),
                     ),
-                    items: reasons.map((r) => DropdownMenuItem(
-                      value: r,
-                      child: Text(r, style: const TextStyle(fontFamily: 'Crimson', fontSize: 14)),
-                    )).toList(),
+                    items: reasons
+                        .map(
+                          (r) => DropdownMenuItem(
+                            value: r,
+                            child: Text(
+                              r,
+                              style: const TextStyle(
+                                fontFamily: 'Crimson',
+                                fontSize: 14,
+                              ),
+                            ),
+                          ),
+                        )
+                        .toList(),
                     onChanged: (v) => setStateDialog(() {
                       _selectedReason = v;
-                      _selectedOrder  = null; // reset order when reason changes
+                      _selectedOrder = null; // reset order when reason changes
                     }),
                   ),
 
                   // ── Factory Name ──
-                  if (_selectedReason != null && _selectedReason != 'Other') ...[
+                  if (_selectedReason != null &&
+                      _selectedReason != 'Other') ...[
                     const SizedBox(height: 12),
                     TextField(
                       controller: factoryCtrl,
@@ -275,7 +341,9 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                         // red border if Contract Violation and not selected
                         enabledBorder: orderNotSelected
                             ? OutlineInputBorder(
-                                borderSide: BorderSide(color: Colors.red.shade300),
+                                borderSide: BorderSide(
+                                  color: Colors.red.shade300,
+                                ),
                               )
                             : const OutlineInputBorder(),
                         // helper text hint
@@ -293,20 +361,33 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                           ? [
                               const DropdownMenuItem(
                                 value: null,
-                                child: Text('No orders found',
-                                    style: TextStyle(fontFamily: 'Crimson',
-                                        fontSize: 13, color: Colors.black45)),
-                              )
-                            ]
-                          : _orders.map((o) => DropdownMenuItem(
-                              value: o,
-                              child: Text(
-                                _orderLabel(o),
-                                style: const TextStyle(fontFamily: 'Crimson', fontSize: 13),
-                                overflow: TextOverflow.ellipsis,
+                                child: Text(
+                                  'No orders found',
+                                  style: TextStyle(
+                                    fontFamily: 'Crimson',
+                                    fontSize: 13,
+                                    color: Colors.black45,
+                                  ),
+                                ),
                               ),
-                            )).toList(),
-                      onChanged: (v) => setStateDialog(() => _selectedOrder = v),
+                            ]
+                          : _orders
+                                .map(
+                                  (o) => DropdownMenuItem(
+                                    value: o,
+                                    child: Text(
+                                      _orderLabel(o),
+                                      style: const TextStyle(
+                                        fontFamily: 'Crimson',
+                                        fontSize: 13,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                      onChanged: (v) =>
+                          setStateDialog(() => _selectedOrder = v),
                     ),
                   ],
 
@@ -335,11 +416,14 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                   if (_selectedReason == null) return;
 
                   // Contract Violation requires an order
-                  if (_selectedReason == 'Contract Violation' && _selectedOrder == null) {
+                  if (_selectedReason == 'Contract Violation' &&
+                      _selectedOrder == null) {
                     setStateDialog(() {}); // trigger red border repaint
                     ScaffoldMessenger.of(ctx).showSnackBar(
                       const SnackBar(
-                        content: Text('Please select the related order for a Contract Violation report'),
+                        content: Text(
+                          'Please select the related order for a Contract Violation report',
+                        ),
                         backgroundColor: Colors.red,
                       ),
                     );
@@ -348,17 +432,22 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
 
                   Navigator.pop(ctx);
                   final result = await _api!.reportProblem(
-                    reason:      _selectedReason!,
+                    reason: _selectedReason!,
                     description: descCtrl.text.trim(),
                     factoryName: factoryCtrl.text.trim(),
-                    orderId:     _selectedOrder?['_id']?.toString() ?? '',
+                    orderId: _selectedOrder?['_id']?.toString() ?? '',
                   );
                   if (!mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(result['message'] ?? 'Report submitted')),
+                    SnackBar(
+                      content: Text(result['message'] ?? 'Report submitted'),
+                    ),
                   );
                 },
-                child: const Text('Submit', style: TextStyle(color: Colors.white)),
+                child: const Text(
+                  'Submit',
+                  style: TextStyle(color: Colors.white),
+                ),
               ),
             ],
           );
@@ -373,18 +462,30 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
       builder: (_) => Column(
         children: [
           const SizedBox(height: 12),
-          Container(width: 40, height: 4,
-              decoration: BoxDecoration(color: Colors.grey[300],
-                  borderRadius: BorderRadius.circular(2))),
+          Container(
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: Colors.grey[300],
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
           const Padding(
             padding: EdgeInsets.all(16),
-            child: Text('Blocked Users',
-                style: TextStyle(fontFamily: 'Crimson',
-                    fontSize: 18, fontWeight: FontWeight.w700, color: _navy)),
+            child: Text(
+              'Blocked Users',
+              style: TextStyle(
+                fontFamily: 'Crimson',
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: _navy,
+              ),
+            ),
           ),
           Expanded(
             child: blocked.isEmpty
@@ -396,12 +497,24 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                       final u = blocked[i];
                       return ListTile(
                         leading: const CircleAvatar(
-                            backgroundColor: _navy,
-                            child: Icon(Icons.person, color: _beige, size: 18)),
-                        title: Text(u['name'] ?? '',
-                            style: const TextStyle(fontFamily: 'Crimson', fontWeight: FontWeight.w600)),
-                        subtitle: Text(u['email'] ?? '',
-                            style: const TextStyle(fontFamily: 'Crimson', fontSize: 12, color: Colors.grey)),
+                          backgroundColor: _navy,
+                          child: Icon(Icons.person, color: _beige, size: 18),
+                        ),
+                        title: Text(
+                          u['name'] ?? '',
+                          style: const TextStyle(
+                            fontFamily: 'Crimson',
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        subtitle: Text(
+                          u['email'] ?? '',
+                          style: const TextStyle(
+                            fontFamily: 'Crimson',
+                            fontSize: 12,
+                            color: Colors.grey,
+                          ),
+                        ),
                         trailing: TextButton(
                           onPressed: () async {
                             await _api!.unblockUser(u['_id']);
@@ -411,7 +524,10 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                               const SnackBar(content: Text('User unblocked')),
                             );
                           },
-                          child: const Text('Unblock', style: TextStyle(color: Colors.red)),
+                          child: const Text(
+                            'Unblock',
+                            style: TextStyle(color: Colors.red),
+                          ),
                         ),
                       );
                     },
@@ -428,9 +544,13 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('Delete Account'),
         content: const Text(
-            'Are you sure you want to permanently delete your account? This action cannot be undone.'),
+          'Are you sure you want to permanently delete your account? This action cannot be undone.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () async {
@@ -438,7 +558,11 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
               await _api!.deleteAccount();
               await UserProfileStore.instance.clearSession();
               if (!mounted) return;
-              Navigator.pushNamedAndRemoveUntil(context, '/login', (_) => false);
+              Navigator.pushNamedAndRemoveUntil(
+                context,
+                '/login',
+                (_) => false,
+              );
             },
             child: const Text('Delete', style: TextStyle(color: Colors.white)),
           ),
@@ -472,10 +596,17 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                     child: GestureDetector(
                       onTap: () => Navigator.pop(context),
                       child: Container(
-                        width: 36, height: 36,
+                        width: 36,
+                        height: 36,
                         decoration: const BoxDecoration(
-                          color: Color(0x26081B36), shape: BoxShape.circle),
-                        child: const Icon(Icons.arrow_back_ios_new, size: 16, color: _navy),
+                          color: Color(0x26081B36),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.arrow_back_ios_new,
+                          size: 16,
+                          color: _navy,
+                        ),
                       ),
                     ),
                   ),
@@ -491,7 +622,11 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                       ),
                       borderRadius: BorderRadius.circular(20),
                       boxShadow: const [
-                        BoxShadow(color: Color(0x33081B36), blurRadius: 12, offset: Offset(0, 4)),
+                        BoxShadow(
+                          color: Color(0x33081B36),
+                          blurRadius: 12,
+                          offset: Offset(0, 4),
+                        ),
                       ],
                     ),
                     child: Row(
@@ -500,22 +635,40 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('Your security is\nour priority',
-                                style: TextStyle(fontFamily: 'Crimson',
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 24, color: _beige, height: 1.2)),
+                              const Text(
+                                'Your security is\nour priority',
+                                style: TextStyle(
+                                  fontFamily: 'Crimson',
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 24,
+                                  color: _beige,
+                                  height: 1.2,
+                                ),
+                              ),
                               const SizedBox(height: 6),
-                              Text('Manage your privacy settings\nand keep your account secure.',
-                                style: TextStyle(fontFamily: 'Crimson', fontSize: 13,
-                                    color: _beige.withValues(alpha: 0.75))),
+                              Text(
+                                'Manage your privacy settings\nand keep your account secure.',
+                                style: TextStyle(
+                                  fontFamily: 'Crimson',
+                                  fontSize: 13,
+                                  color: _beige.withValues(alpha: 0.75),
+                                ),
+                              ),
                             ],
                           ),
                         ),
                         Container(
-                          width: 64, height: 64,
+                          width: 64,
+                          height: 64,
                           decoration: const BoxDecoration(
-                              color: Color(0x26E8D8C4), shape: BoxShape.circle),
-                          child: const Icon(Icons.shield_rounded, size: 36, color: _beige),
+                            color: Color(0x26E8D8C4),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.shield_rounded,
+                            size: 36,
+                            color: _beige,
+                          ),
                         ),
                       ],
                     ),
@@ -527,22 +680,32 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildSectionTitle('Account Security', Icons.lock_rounded),
+                          _buildSectionTitle(
+                            'Account Security',
+                            Icons.lock_rounded,
+                          ),
                           _buildBox([
                             _buildItem(
                               icon: Icons.lock_outline,
                               title: 'Change Password',
                               subtitle: 'Update your password regularly',
-                              onTap: () => Navigator.pushNamed(context, '/change-password'),
+                              onTap: () => Navigator.pushNamed(
+                                context,
+                                '/change-password',
+                              ),
                             ),
                             _buildItem(
                               icon: Icons.mark_email_read_outlined,
                               title: 'Email Verification',
-                              subtitle: _isEmailVerified ? 'Your email is verified' : 'Tap to verify your email',
+                              subtitle: _isEmailVerified
+                                  ? 'Your email is verified'
+                                  : 'Tap to verify your email',
                               trailing: _isEmailVerified
                                   ? _buildBadge('Verified', Colors.green)
                                   : _buildBadge('Unverified', Colors.orange),
-                              onTap: _isEmailVerified ? null : _sendVerificationEmail,
+                              onTap: _isEmailVerified
+                                  ? null
+                                  : _sendVerificationEmail,
                             ),
                             _buildItem(
                               icon: Icons.devices_outlined,
@@ -559,7 +722,10 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                               isDanger: true,
                             ),
                           ]),
-                          _buildSectionTitle('Privacy', Icons.visibility_outlined),
+                          _buildSectionTitle(
+                            'Privacy',
+                            Icons.visibility_outlined,
+                          ),
                           _buildBox([
                             _buildItem(
                               icon: Icons.person_outline,
@@ -576,7 +742,8 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                                 value: _hideContactInfo,
                                 onChanged: _toggleHideContact,
                                 activeColor: _navy,
-                                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                materialTapTargetSize:
+                                    MaterialTapTargetSize.shrinkWrap,
                               ),
                             ),
                             _buildItem(
@@ -588,29 +755,41 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                               isLast: true,
                             ),
                           ]),
-                          _buildSectionTitle('Data Protection', Icons.security_rounded),
+                          _buildSectionTitle(
+                            'Data Protection',
+                            Icons.security_rounded,
+                          ),
                           _buildBox([
                             _buildItem(
                               icon: Icons.storage_outlined,
                               title: 'Secure Data Storage',
-                              subtitle: 'Your data is encrypted and securely stored',
-                              trailing: _buildBadge('Protected', Colors.green,
-                                  icon: Icons.verified_user_rounded),
+                              subtitle:
+                                  'Your data is encrypted and securely stored',
+                              trailing: _buildBadge(
+                                'Protected',
+                                Colors.green,
+                                icon: Icons.verified_user_rounded,
+                              ),
                               isLast: true,
                             ),
                           ]),
-                          _buildSectionTitle('Safety', Icons.health_and_safety_outlined),
+                          _buildSectionTitle(
+                            'Safety',
+                            Icons.health_and_safety_outlined,
+                          ),
                           _buildBox([
                             _buildItem(
                               icon: Icons.block_rounded,
                               title: 'Block Users',
-                              subtitle: "Block users you don't want to interact with",
+                              subtitle:
+                                  "Block users you don't want to interact with",
                               onTap: _showBlockUsersScreen,
                             ),
                             _buildItem(
                               icon: Icons.flag_outlined,
                               title: 'Report a Problem',
-                              subtitle: 'Report suspicious or inappropriate behavior',
+                              subtitle:
+                                  'Report suspicious or inappropriate behavior',
                               onTap: _showReportDialog,
                               isLast: true,
                             ),
@@ -646,15 +825,25 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(color: _navy, borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(
+          color: _navy,
+          borderRadius: BorderRadius.circular(12),
+        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, size: 16, color: _beige),
             const SizedBox(width: 8),
-            Text(title,
-                style: const TextStyle(fontFamily: 'Crimson',
-                    fontWeight: FontWeight.w700, fontSize: 16, color: _beige, letterSpacing: 0.3)),
+            Text(
+              title,
+              style: const TextStyle(
+                fontFamily: 'Crimson',
+                fontWeight: FontWeight.w700,
+                fontSize: 16,
+                color: _beige,
+                letterSpacing: 0.3,
+              ),
+            ),
           ],
         ),
       ),
@@ -670,7 +859,11 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: const Color(0x33E8D8C4), width: 1.5),
           boxShadow: const [
-            BoxShadow(color: Color(0x12081B36), blurRadius: 10, offset: Offset(0, 3)),
+            BoxShadow(
+              color: Color(0x12081B36),
+              blurRadius: 10,
+              offset: Offset(0, 3),
+            ),
           ],
         ),
         child: Column(children: children),
@@ -697,30 +890,49 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
             child: Row(
               children: [
                 Container(
-                  width: 38, height: 38,
+                  width: 38,
+                  height: 38,
                   decoration: BoxDecoration(
-                    color: isDanger ? const Color(0x14FF0000) : const Color(0x18E8D8C4),
+                    color: isDanger
+                        ? const Color(0x14FF0000)
+                        : const Color(0x18E8D8C4),
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
-                      color: isDanger ? const Color(0x22FF0000) : const Color(0x44E8D8C4),
+                      color: isDanger
+                          ? const Color(0x22FF0000)
+                          : const Color(0x44E8D8C4),
                       width: 1,
                     ),
                   ),
-                  child: Icon(icon, size: 19, color: isDanger ? Colors.red : _navy),
+                  child: Icon(
+                    icon,
+                    size: 19,
+                    color: isDanger ? Colors.red : _navy,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(title,
-                          style: TextStyle(fontFamily: 'Crimson', fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: isDanger ? Colors.red : _navy)),
+                      Text(
+                        title,
+                        style: TextStyle(
+                          fontFamily: 'Crimson',
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: isDanger ? Colors.red : _navy,
+                        ),
+                      ),
                       const SizedBox(height: 2),
-                      Text(subtitle,
-                          style: const TextStyle(fontFamily: 'Crimson',
-                              fontSize: 12, color: Color(0x99081B36))),
+                      Text(
+                        subtitle,
+                        style: const TextStyle(
+                          fontFamily: 'Crimson',
+                          fontSize: 12,
+                          color: Color(0x99081B36),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -728,7 +940,11 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                 if (trailing != null)
                   trailing
                 else if (onTap != null)
-                  const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Color(0x44081B36)),
+                  const Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    size: 14,
+                    color: Color(0x44081B36),
+                  ),
               ],
             ),
           ),
@@ -757,9 +973,15 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
             Icon(icon, size: 12, color: color),
             const SizedBox(width: 4),
           ],
-          Text(label,
-              style: TextStyle(fontFamily: 'Crimson', fontSize: 12,
-                  color: color, fontWeight: FontWeight.w700)),
+          Text(
+            label,
+            style: TextStyle(
+              fontFamily: 'Crimson',
+              fontSize: 12,
+              color: color,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         ],
       ),
     );
@@ -773,9 +995,15 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: const Color(0x66081B36), width: 1),
       ),
-      child: Text(label,
-          style: const TextStyle(fontFamily: 'Crimson', fontSize: 12,
-              color: _navy, fontWeight: FontWeight.w600)),
+      child: Text(
+        label,
+        style: const TextStyle(
+          fontFamily: 'Crimson',
+          fontSize: 12,
+          color: _navy,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
     );
   }
 }

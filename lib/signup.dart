@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
-import 'constants/colors.dart';
 import 'profile_data_store.dart';
 import 'api/api_config.dart';
 import 'user_profile_form.dart';
 import 'selectusr.dart';
-import 'widgets/focused_input_field.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
@@ -20,16 +18,16 @@ class SignupScreen extends StatefulWidget {
 }
 
 class _SignupScreenState extends State<SignupScreen> {
-  static const _navy  = Color(0xFF081B36);
+  static const _navy = Color(0xFF081B36);
   static const _beige = Color(0xFFE8D8C4);
 
   late TapGestureRecognizer _typeTapRecognizer;
   final _formKey = GlobalKey<FormState>();
-  final _usernameController       = TextEditingController();
-  final _emailController          = TextEditingController();
-  final _passwordController       = TextEditingController();
+  final _usernameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
-  bool _showPassword        = false;
+  bool _showPassword = false;
   bool _showConfirmPassword = false;
 
   bool _isValidEmail(String email) =>
@@ -48,11 +46,11 @@ class _SignupScreenState extends State<SignupScreen> {
         url,
         headers: {"Content-Type": "application/json"},
         body: jsonEncode({
-          "UserName":        _usernameController.text.trim(),
-          "Email":           _emailController.text.trim(),
-          "Password":        _passwordController.text.trim(),
+          "UserName": _usernameController.text.trim(),
+          "Email": _emailController.text.trim(),
+          "Password": _passwordController.text.trim(),
           "ConfirmPassword": _confirmPasswordController.text.trim(),
-          "Role":            widget.selectedUserType,
+          "Role": widget.selectedUserType,
         }),
       );
 
@@ -62,34 +60,37 @@ class _SignupScreenState extends State<SignupScreen> {
       final data = jsonDecode(response.body);
 
       if (response.statusCode == 201 || response.statusCode == 200) {
-        final loginUrl      = apiUri('auth/login');
+        final loginUrl = apiUri('auth/login');
         final loginResponse = await http.post(
           loginUrl,
           headers: {"Content-Type": "application/json"},
           body: jsonEncode({
-            "Email":    _emailController.text.trim(),
+            "Email": _emailController.text.trim(),
             "Password": _passwordController.text.trim(),
           }),
         );
 
         final loginData = jsonDecode(loginResponse.body);
         if (loginResponse.statusCode != 200 || loginData['token'] == null) {
-          throw Exception(loginData['message'] ?? 'Signup succeeded, but login failed.');
+          throw Exception(
+            loginData['message'] ?? 'Signup succeeded, but login failed.',
+          );
         }
 
-        final token    = loginData['token'].toString();
-        final userRole = loginData['role']?.toString() ?? widget.selectedUserType ?? 'brand';
+        final token = loginData['token'].toString();
+        final userRole =
+            loginData['role']?.toString() ?? widget.selectedUserType ?? 'brand';
 
         UserProfileStore.instance.setAuthToken(token);
         UserProfileStore.instance.initialize(
           userType: userRole,
           username: _usernameController.text.trim(),
-          email:    _emailController.text.trim(),
+          email: _emailController.text.trim(),
         );
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Signup successful")),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text("Signup successful")));
 
         Future.delayed(const Duration(milliseconds: 1500), () {
           if (mounted) {
@@ -133,7 +134,9 @@ class _SignupScreenState extends State<SignupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final userTypeLabel = widget.selectedUserType == 'brand' ? 'Brand' : 'Factory';
+    final userTypeLabel = widget.selectedUserType == 'brand'
+        ? 'Brand'
+        : 'Factory';
     final String backgroundImage = widget.selectedUserType == 'factory'
         ? 'assets/SilksTopBackground.jpg'
         : 'assets/BagTopBackground.jpg';
@@ -144,39 +147,59 @@ class _SignupScreenState extends State<SignupScreen> {
         children: [
           // ── Background image ──
           Positioned(
-            top: 0, left: 0, right: 0,
+            top: 0,
+            left: 0,
+            right: 0,
             height: 220,
-            child: Image.asset(backgroundImage,
-                fit: BoxFit.cover, alignment: Alignment.topCenter),
+            child: Image.asset(
+              backgroundImage,
+              fit: BoxFit.cover,
+              alignment: Alignment.topCenter,
+            ),
           ),
           Positioned(
-            top: 0, left: 0, right: 0,
+            top: 0,
+            left: 0,
+            right: 0,
             height: 220,
             child: Container(color: Colors.black.withValues(alpha: 0.22)),
           ),
 
           // ── App name ──
           const Positioned(
-            top: 48, left: 24,
+            top: 48,
+            left: 24,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('FactoryBridge',
-                    style: TextStyle(
-                        color: Colors.white, fontSize: 30,
-                        fontFamily: 'Lobster', fontWeight: FontWeight.w400)),
+                Text(
+                  'FactoryBridge',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 30,
+                    fontFamily: 'Lobster',
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
                 SizedBox(height: 4),
-                Text('Bridging Factories to Fashion',
-                    style: TextStyle(
-                        color: Colors.white70, fontSize: 14,
-                        fontFamily: 'Lobster')),
+                Text(
+                  'Bridging Factories to Fashion',
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 14,
+                    fontFamily: 'Lobster',
+                  ),
+                ),
               ],
             ),
           ),
 
           // ── Card ──
           Positioned(
-            top: 150, left: 0, right: 0, bottom: 0,
+            top: 150,
+            left: 0,
+            right: 0,
+            bottom: 0,
             child: Container(
               decoration: const BoxDecoration(
                 color: Color(0xFFF0E8DE),
@@ -188,7 +211,6 @@ class _SignupScreenState extends State<SignupScreen> {
                   key: _formKey,
                   child: Column(
                     children: [
-
                       // ── Header card ──
                       Container(
                         width: double.infinity,
@@ -201,8 +223,11 @@ class _SignupScreenState extends State<SignupScreen> {
                           ),
                           borderRadius: BorderRadius.circular(20),
                           boxShadow: const [
-                            BoxShadow(color: Color(0x33081B36),
-                                blurRadius: 12, offset: Offset(0, 4)),
+                            BoxShadow(
+                              color: Color(0x33081B36),
+                              blurRadius: 12,
+                              offset: Offset(0, 4),
+                            ),
                           ],
                         ),
                         child: Row(
@@ -211,29 +236,35 @@ class _SignupScreenState extends State<SignupScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text('Create Account',
-                                      style: TextStyle(
-                                          fontFamily: 'Crimson',
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 24,
-                                          color: _beige,
-                                          height: 1.2)),
+                                  const Text(
+                                    'Create Account',
+                                    style: TextStyle(
+                                      fontFamily: 'Crimson',
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 24,
+                                      color: _beige,
+                                      height: 1.2,
+                                    ),
+                                  ),
                                   const SizedBox(height: 6),
                                   RichText(
                                     text: TextSpan(
                                       style: TextStyle(
-                                          fontFamily: 'Crimson',
-                                          fontSize: 13,
-                                          color: _beige.withValues(alpha: 0.75)),
+                                        fontFamily: 'Crimson',
+                                        fontSize: 13,
+                                        color: _beige.withValues(alpha: 0.75),
+                                      ),
                                       children: [
                                         const TextSpan(text: 'Signing up as '),
                                         TextSpan(
                                           text: userTypeLabel,
                                           recognizer: _typeTapRecognizer,
                                           style: const TextStyle(
-                                              decoration: TextDecoration.underline,
-                                              fontWeight: FontWeight.w700,
-                                              color: _beige),
+                                            decoration:
+                                                TextDecoration.underline,
+                                            fontWeight: FontWeight.w700,
+                                            color: _beige,
+                                          ),
                                         ),
                                       ],
                                     ),
@@ -242,12 +273,17 @@ class _SignupScreenState extends State<SignupScreen> {
                               ),
                             ),
                             Container(
-                              width: 56, height: 56,
+                              width: 56,
+                              height: 56,
                               decoration: const BoxDecoration(
-                                  color: Color(0x26E8D8C4),
-                                  shape: BoxShape.circle),
-                              child: const Icon(Icons.person_add_rounded,
-                                  size: 28, color: _beige),
+                                color: Color(0x26E8D8C4),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.person_add_rounded,
+                                size: 28,
+                                color: _beige,
+                              ),
                             ),
                           ],
                         ),
@@ -262,10 +298,15 @@ class _SignupScreenState extends State<SignupScreen> {
                           color: const Color(0xFFFBF7F2),
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
-                              color: const Color(0x33E8D8C4), width: 1.5),
+                            color: const Color(0x33E8D8C4),
+                            width: 1.5,
+                          ),
                           boxShadow: const [
-                            BoxShadow(color: Color(0x12081B36),
-                                blurRadius: 10, offset: Offset(0, 3)),
+                            BoxShadow(
+                              color: Color(0x12081B36),
+                              blurRadius: 10,
+                              offset: Offset(0, 3),
+                            ),
                           ],
                         ),
                         child: Column(
@@ -276,7 +317,8 @@ class _SignupScreenState extends State<SignupScreen> {
                               hint: 'Enter your username',
                               controller: _usernameController,
                               validator: (v) => (v == null || v.isEmpty)
-                                  ? 'Username is required' : null,
+                                  ? 'Username is required'
+                                  : null,
                             ),
                             const SizedBox(height: 14),
                             _buildField(
@@ -286,8 +328,10 @@ class _SignupScreenState extends State<SignupScreen> {
                               controller: _emailController,
                               keyboardType: TextInputType.emailAddress,
                               validator: (v) {
-                                if (v == null || v.isEmpty) return 'Email is required';
-                                if (!_isValidEmail(v)) return 'Enter a valid email';
+                                if (v == null || v.isEmpty)
+                                  return 'Email is required';
+                                if (!_isValidEmail(v))
+                                  return 'Enter a valid email';
                                 return null;
                               },
                             ),
@@ -300,11 +344,14 @@ class _SignupScreenState extends State<SignupScreen> {
                               obscureText: !_showPassword,
                               showToggle: true,
                               isVisible: _showPassword,
-                              onToggle: () =>
-                                  setState(() => _showPassword = !_showPassword),
+                              onToggle: () => setState(
+                                () => _showPassword = !_showPassword,
+                              ),
                               validator: (v) {
-                                if (v == null || v.isEmpty) return 'Password is required';
-                                if (v.length < 6) return 'At least 6 characters';
+                                if (v == null || v.isEmpty)
+                                  return 'Password is required';
+                                if (v.length < 6)
+                                  return 'At least 6 characters';
                                 return null;
                               },
                             ),
@@ -318,9 +365,12 @@ class _SignupScreenState extends State<SignupScreen> {
                               showToggle: true,
                               isVisible: _showConfirmPassword,
                               onToggle: () => setState(
-                                  () => _showConfirmPassword = !_showConfirmPassword),
+                                () => _showConfirmPassword =
+                                    !_showConfirmPassword,
+                              ),
                               validator: (v) {
-                                if (v == null || v.isEmpty) return 'Confirm your password';
+                                if (v == null || v.isEmpty)
+                                  return 'Confirm your password';
                                 if (v != _passwordController.text)
                                   return 'Passwords do not match';
                                 return null;
@@ -339,19 +389,23 @@ class _SignupScreenState extends State<SignupScreen> {
                           style: ElevatedButton.styleFrom(
                             backgroundColor: _navy,
                             shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14)),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
                             padding: const EdgeInsets.symmetric(vertical: 16),
                             elevation: 3,
                           ),
                           onPressed: () {
                             if (_formKey.currentState!.validate()) signupUser();
                           },
-                          child: const Text('Sign up',
-                              style: TextStyle(
-                                  fontSize: 18,
-                                  fontFamily: 'Crimson',
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white)),
+                          child: const Text(
+                            'Sign up',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontFamily: 'Crimson',
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
                         ),
                       ),
 
@@ -361,22 +415,30 @@ class _SignupScreenState extends State<SignupScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Text('Already have an account? ',
-                              style: TextStyle(
-                                  fontFamily: 'Crimson',
-                                  fontSize: 14,
-                                  color: Color(0x99081B36))),
+                          const Text(
+                            'Already have an account? ',
+                            style: TextStyle(
+                              fontFamily: 'Crimson',
+                              fontSize: 14,
+                              color: Color(0x99081B36),
+                            ),
+                          ),
                           GestureDetector(
                             onTap: () => Navigator.pushNamed(
-                                context, '/login',
-                                arguments: widget.selectedUserType),
-                            child: const Text('Login',
-                                style: TextStyle(
-                                    fontFamily: 'Crimson',
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                    color: _navy,
-                                    decoration: TextDecoration.underline)),
+                              context,
+                              '/login',
+                              arguments: widget.selectedUserType,
+                            ),
+                            child: const Text(
+                              'Login',
+                              style: TextStyle(
+                                fontFamily: 'Crimson',
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: _navy,
+                                decoration: TextDecoration.underline,
+                              ),
+                            ),
                           ),
                         ],
                       ),
@@ -408,44 +470,57 @@ class _SignupScreenState extends State<SignupScreen> {
       obscureText: obscureText,
       keyboardType: keyboardType,
       validator: validator,
-      style: const TextStyle(
-          fontFamily: 'Crimson', fontSize: 15, color: _navy),
+      style: const TextStyle(fontFamily: 'Crimson', fontSize: 15, color: _navy),
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
         labelStyle: const TextStyle(
-            fontFamily: 'Crimson', fontSize: 14, color: Color(0x88081B36)),
+          fontFamily: 'Crimson',
+          fontSize: 14,
+          color: Color(0x88081B36),
+        ),
         hintStyle: const TextStyle(
-            fontFamily: 'Crimson', fontSize: 13, color: Color(0x55081B36)),
+          fontFamily: 'Crimson',
+          fontSize: 13,
+          color: Color(0x55081B36),
+        ),
         prefixIcon: Icon(icon, size: 20, color: const Color(0x88081B36)),
         suffixIcon: showToggle
             ? IconButton(
                 icon: Icon(
-                    isVisible ? Icons.visibility_off : Icons.visibility,
-                    size: 20,
-                    color: const Color(0x88081B36)),
+                  isVisible ? Icons.visibility_off : Icons.visibility,
+                  size: 20,
+                  color: const Color(0x88081B36),
+                ),
                 onPressed: onToggle,
               )
             : null,
         filled: true,
         fillColor: const Color(0xFFF0E8DE),
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
         border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Color(0x33E8D8C4))),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0x33E8D8C4)),
+        ),
         enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Color(0x44E8D8C4))),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0x44E8D8C4)),
+        ),
         focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: _navy, width: 1.5)),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: _navy, width: 1.5),
+        ),
         errorBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Colors.red)),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Colors.red),
+        ),
         focusedErrorBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Colors.red, width: 1.5)),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Colors.red, width: 1.5),
+        ),
       ),
     );
   }

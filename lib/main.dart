@@ -28,7 +28,7 @@ import 'chat_conversation_screen.dart';
 import 'models/chat_models.dart';
 import 'deals_screen.dart';
 import 'admin_dashboard_screen.dart';
-import 'Payment screen.dart';
+import 'payment_screen.dart';
 import 'change_password_screen.dart';
 
 Future<void> main() async {
@@ -100,15 +100,18 @@ class MyApp extends StatelessWidget {
         IncomingRequestsScreen.routeName: (_) => const IncomingRequestsScreen(),
         IncomingOrderRequestsScreen.routeName: (_) =>
             const IncomingOrderRequestsScreen(),
-     FactoryActiveOrdersScreen.routeName: (_) =>
-        const FactoryActiveOrdersScreen(),
-    DoneOrdersScreen.routeName: (_) => const DoneOrdersScreen(),
-    '/deals': (_) => const DealsScreen(),
-    '/payment': (context) {
-      final contract = ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
-      return PaymentScreen(contract: contract);
-    },
-    '/change-password': (context) => const ChangePasswordScreen(),
-  },
-);  }
+        FactoryActiveOrdersScreen.routeName: (_) =>
+            const FactoryActiveOrdersScreen(),
+        DoneOrdersScreen.routeName: (_) => const DoneOrdersScreen(),
+        '/deals': (_) => const DealsScreen(),
+        '/payment': (context) {
+          final contract =
+              ModalRoute.of(context)!.settings.arguments
+                  as Map<String, dynamic>;
+          return PaymentScreen(contract: contract);
+        },
+        '/change-password': (context) => const ChangePasswordScreen(),
+      },
+    );
+  }
 }

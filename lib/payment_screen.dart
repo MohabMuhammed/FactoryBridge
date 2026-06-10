@@ -1,10 +1,7 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:http/http.dart' as http;
 import 'constants/colors.dart';
 import 'profile_data_store.dart';
-import 'api/api_config.dart';
 
 class PaymentScreen extends StatefulWidget {
   static const routeName = '/payment';
@@ -38,7 +35,10 @@ class _PaymentScreenState extends State<PaymentScreen>
       vsync: this,
       duration: const Duration(milliseconds: 600),
     );
-    _doneScale = CurvedAnimation(parent: _doneController, curve: Curves.elasticOut);
+    _doneScale = CurvedAnimation(
+      parent: _doneController,
+      curve: Curves.elasticOut,
+    );
   }
 
   @override
@@ -55,8 +55,7 @@ class _PaymentScreenState extends State<PaymentScreen>
   Map<String, dynamic> get _order =>
       widget.contract['order'] as Map<String, dynamic>? ?? {};
 
-  double get _totalPrice =>
-      (_order['totalPrice'] as num?)?.toDouble() ?? 0;
+  double get _totalPrice => (_order['totalPrice'] as num?)?.toDouble() ?? 0;
 
   double get _deposit => _totalPrice * 0.3;
 
@@ -87,6 +86,11 @@ class _PaymentScreenState extends State<PaymentScreen>
           'expiry': _expiryController.text.trim(),
         },
       };
+      assert(() {
+        token.toString();
+        body.toString();
+        return true;
+      }());
 
       // TODO: استبدلي بـ endpoint الـ payment الحقيقي
       await Future.delayed(const Duration(seconds: 2)); // simulate API call
@@ -109,7 +113,10 @@ class _PaymentScreenState extends State<PaymentScreen>
       setState(() => _isSubmitting = false);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Payment failed: $e'), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text('Payment failed: $e'),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     }
@@ -124,8 +131,10 @@ class _PaymentScreenState extends State<PaymentScreen>
       appBar: AppBar(
         backgroundColor: AppColors.primaryBlue,
         foregroundColor: Colors.white,
-        title: const Text('Payment',
-            style: TextStyle(fontFamily: 'Crimson', fontSize: 22)),
+        title: const Text(
+          'Payment',
+          style: TextStyle(fontFamily: 'Crimson', fontSize: 22),
+        ),
         centerTitle: true,
         elevation: 0,
       ),
@@ -141,12 +150,15 @@ class _PaymentScreenState extends State<PaymentScreen>
               const SizedBox(height: 20),
 
               // ── Payment Method ─────────────────────────────────────────────
-              const Text('Payment Method',
-                  style: TextStyle(
-                      fontFamily: 'Crimson',
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primaryBlue)),
+              const Text(
+                'Payment Method',
+                style: TextStyle(
+                  fontFamily: 'Crimson',
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primaryBlue,
+                ),
+              ),
               const SizedBox(height: 12),
               _buildMethodSelector(),
               const SizedBox(height: 20),
@@ -172,14 +184,20 @@ class _PaymentScreenState extends State<PaymentScreen>
                   onPressed: _isSubmitting ? null : _submitPayment,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primaryBlue,
-                    disabledBackgroundColor: AppColors.primaryBlue.withAlpha(120),
+                    disabledBackgroundColor: AppColors.primaryBlue.withAlpha(
+                      120,
+                    ),
                     padding: const EdgeInsets.symmetric(vertical: 18),
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16)),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
                     elevation: 0,
                   ),
                   child: _isSubmitting
-                      ? const CircularProgressIndicator(color: Colors.white, strokeWidth: 2)
+                      ? const CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2,
+                        )
                       : Text(
                           'Pay Deposit $_currency ${_deposit.toStringAsFixed(0)}',
                           style: const TextStyle(
@@ -196,9 +214,10 @@ class _PaymentScreenState extends State<PaymentScreen>
                 child: Text(
                   'Your payment is secured and encrypted 🔒',
                   style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.secondaryText,
-                      fontFamily: 'Crimson'),
+                    fontSize: 12,
+                    color: AppColors.secondaryText,
+                    fontFamily: 'Crimson',
+                  ),
                 ),
               ),
               const SizedBox(height: 24),
@@ -225,55 +244,87 @@ class _PaymentScreenState extends State<PaymentScreen>
             children: [
               const Icon(Icons.receipt_long, color: Colors.white70, size: 18),
               const SizedBox(width: 8),
-              const Text('Order Summary',
-                  style: TextStyle(
-                      color: Colors.white70,
-                      fontFamily: 'Crimson',
-                      fontSize: 14)),
+              const Text(
+                'Order Summary',
+                style: TextStyle(
+                  color: Colors.white70,
+                  fontFamily: 'Crimson',
+                  fontSize: 14,
+                ),
+              ),
               const Spacer(),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white.withAlpha(30),
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: Text(_productName,
-                    style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontFamily: 'Crimson')),
+                child: Text(
+                  _productName,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontFamily: 'Crimson',
+                  ),
+                ),
               ),
             ],
           ),
           const SizedBox(height: 20),
-          _summaryRow('Total Price', '$_currency ${_totalPrice.toStringAsFixed(0)}', isTotal: false),
+          _summaryRow(
+            'Total Price',
+            '$_currency ${_totalPrice.toStringAsFixed(0)}',
+            isTotal: false,
+          ),
           const SizedBox(height: 8),
           const Divider(color: Colors.white24),
           const SizedBox(height: 8),
-          _summaryRow('Deposit Due (30%)', '$_currency ${_deposit.toStringAsFixed(0)}', isTotal: true),
+          _summaryRow(
+            'Deposit Due (30%)',
+            '$_currency ${_deposit.toStringAsFixed(0)}',
+            isTotal: true,
+          ),
           const SizedBox(height: 4),
-          _summaryRow('Remaining After', '$_currency ${_remaining.toStringAsFixed(0)}', isTotal: false, muted: true),
+          _summaryRow(
+            'Remaining After',
+            '$_currency ${_remaining.toStringAsFixed(0)}',
+            isTotal: false,
+            muted: true,
+          ),
         ],
       ),
     );
   }
 
-  Widget _summaryRow(String label, String value,
-      {bool isTotal = false, bool muted = false}) {
+  Widget _summaryRow(
+    String label,
+    String value, {
+    bool isTotal = false,
+    bool muted = false,
+  }) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label,
-            style: TextStyle(
-                color: muted ? Colors.white38 : Colors.white70,
-                fontFamily: 'Crimson',
-                fontSize: isTotal ? 16 : 13)),
-        Text(value,
-            style: TextStyle(
-                color: muted ? Colors.white38 : Colors.white,
-                fontFamily: 'Crimson',
-                fontWeight: isTotal ? FontWeight.w700 : FontWeight.normal,
-                fontSize: isTotal ? 20 : 13)),
+        Text(
+          label,
+          style: TextStyle(
+            color: muted ? Colors.white38 : Colors.white70,
+            fontFamily: 'Crimson',
+            fontSize: isTotal ? 16 : 13,
+          ),
+        ),
+        Text(
+          value,
+          style: TextStyle(
+            color: muted ? Colors.white38 : Colors.white,
+            fontFamily: 'Crimson',
+            fontWeight: isTotal ? FontWeight.w700 : FontWeight.normal,
+            fontSize: isTotal ? 20 : 13,
+          ),
+        ),
       ],
     );
   }
@@ -282,9 +333,17 @@ class _PaymentScreenState extends State<PaymentScreen>
   Widget _buildMethodSelector() {
     return Row(
       children: [
-        Expanded(child: _methodOption('card', Icons.credit_card, 'Credit / Debit Card')),
+        Expanded(
+          child: _methodOption(
+            'card',
+            Icons.credit_card,
+            'Credit / Debit Card',
+          ),
+        ),
         const SizedBox(width: 12),
-        Expanded(child: _methodOption('bank', Icons.account_balance, 'Bank Transfer')),
+        Expanded(
+          child: _methodOption('bank', Icons.account_balance, 'Bank Transfer'),
+        ),
       ],
     );
   }
@@ -304,20 +363,33 @@ class _PaymentScreenState extends State<PaymentScreen>
             width: isSelected ? 2 : 1,
           ),
           boxShadow: isSelected
-              ? [BoxShadow(color: AppColors.primaryBlue.withAlpha(40), blurRadius: 12, offset: const Offset(0, 4))]
+              ? [
+                  BoxShadow(
+                    color: AppColors.primaryBlue.withAlpha(40),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
               : null,
         ),
         child: Column(
           children: [
-            Icon(icon, color: isSelected ? Colors.white : AppColors.primaryBlue, size: 28),
+            Icon(
+              icon,
+              color: isSelected ? Colors.white : AppColors.primaryBlue,
+              size: 28,
+            ),
             const SizedBox(height: 8),
-            Text(label,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    fontFamily: 'Crimson',
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: isSelected ? Colors.white : AppColors.primaryBlue)),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Crimson',
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: isSelected ? Colors.white : AppColors.primaryBlue,
+              ),
+            ),
           ],
         ),
       ),
@@ -351,12 +423,15 @@ class _PaymentScreenState extends State<PaymentScreen>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('CARD',
-                  style: TextStyle(
-                      color: Colors.white54,
-                      fontSize: 12,
-                      letterSpacing: 2,
-                      fontFamily: 'Crimson')),
+              const Text(
+                'CARD',
+                style: TextStyle(
+                  color: Colors.white54,
+                  fontSize: 12,
+                  letterSpacing: 2,
+                  fontFamily: 'Crimson',
+                ),
+              ),
               Container(
                 width: 40,
                 height: 28,
@@ -364,26 +439,38 @@ class _PaymentScreenState extends State<PaymentScreen>
                   color: Colors.white.withAlpha(30),
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: const Icon(Icons.contactless, color: Colors.white70, size: 20),
+                child: const Icon(
+                  Icons.contactless,
+                  color: Colors.white70,
+                  size: 20,
+                ),
               ),
             ],
           ),
           const Spacer(),
           ValueListenableBuilder(
             valueListenable: _cardNumberController,
-            builder: (_, __, ___) {
+            builder: (context, value, child) {
               final raw = _cardNumberController.text.replaceAll(' ', '');
               final display = raw.isEmpty
                   ? '**** **** **** ****'
-                  : raw.padRight(16, '*').replaceAllMapped(
-                      RegExp(r'.{4}'), (m) => '${m.group(0)} ').trim();
-              return Text(display,
-                  style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      letterSpacing: 3,
-                      fontFamily: 'Crimson',
-                      fontWeight: FontWeight.w700));
+                  : raw
+                        .padRight(16, '*')
+                        .replaceAllMapped(
+                          RegExp(r'.{4}'),
+                          (m) => '${m.group(0)} ',
+                        )
+                        .trim();
+              return Text(
+                display,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  letterSpacing: 3,
+                  fontFamily: 'Crimson',
+                  fontWeight: FontWeight.w700,
+                ),
+              );
             },
           ),
           const SizedBox(height: 12),
@@ -392,24 +479,28 @@ class _PaymentScreenState extends State<PaymentScreen>
             children: [
               ValueListenableBuilder(
                 valueListenable: _cardNameController,
-                builder: (_, __, ___) => Text(
+                builder: (context, value, child) => Text(
                   _cardNameController.text.isEmpty
                       ? 'CARD HOLDER'
                       : _cardNameController.text.toUpperCase(),
                   style: const TextStyle(
-                      color: Colors.white70,
-                      fontSize: 13,
-                      fontFamily: 'Crimson'),
+                    color: Colors.white70,
+                    fontSize: 13,
+                    fontFamily: 'Crimson',
+                  ),
                 ),
               ),
               ValueListenableBuilder(
                 valueListenable: _expiryController,
-                builder: (_, __, ___) => Text(
-                  _expiryController.text.isEmpty ? 'MM/YY' : _expiryController.text,
+                builder: (context, value, child) => Text(
+                  _expiryController.text.isEmpty
+                      ? 'MM/YY'
+                      : _expiryController.text,
                   style: const TextStyle(
-                      color: Colors.white70,
-                      fontSize: 13,
-                      fontFamily: 'Crimson'),
+                    color: Colors.white70,
+                    fontSize: 13,
+                    fontFamily: 'Crimson',
+                  ),
                 ),
               ),
             ],
@@ -427,7 +518,11 @@ class _PaymentScreenState extends State<PaymentScreen>
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
         boxShadow: const [
-          BoxShadow(color: AppColors.shadowColor, blurRadius: 8, offset: Offset(0, 2)),
+          BoxShadow(
+            color: AppColors.shadowColor,
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
         ],
       ),
       child: Column(
@@ -507,7 +602,10 @@ class _PaymentScreenState extends State<PaymentScreen>
         hintText: hint,
         counterText: '',
         prefixIcon: Icon(icon, color: AppColors.primaryBlue, size: 20),
-        labelStyle: const TextStyle(color: AppColors.primaryBlue, fontFamily: 'Crimson'),
+        labelStyle: const TextStyle(
+          color: AppColors.primaryBlue,
+          fontFamily: 'Crimson',
+        ),
         filled: true,
         fillColor: AppColors.lightBackground,
         border: OutlineInputBorder(
@@ -516,7 +614,10 @@ class _PaymentScreenState extends State<PaymentScreen>
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.primaryBlue, width: 1.5),
+          borderSide: const BorderSide(
+            color: AppColors.primaryBlue,
+            width: 1.5,
+          ),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
@@ -534,7 +635,11 @@ class _PaymentScreenState extends State<PaymentScreen>
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
         boxShadow: const [
-          BoxShadow(color: AppColors.shadowColor, blurRadius: 8, offset: Offset(0, 2)),
+          BoxShadow(
+            color: AppColors.shadowColor,
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
         ],
       ),
       child: Column(
@@ -542,14 +647,21 @@ class _PaymentScreenState extends State<PaymentScreen>
         children: [
           const Row(
             children: [
-              Icon(Icons.account_balance, color: AppColors.primaryBlue, size: 20),
+              Icon(
+                Icons.account_balance,
+                color: AppColors.primaryBlue,
+                size: 20,
+              ),
               SizedBox(width: 8),
-              Text('Bank Transfer Details',
-                  style: TextStyle(
-                      fontFamily: 'Crimson',
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primaryBlue)),
+              Text(
+                'Bank Transfer Details',
+                style: TextStyle(
+                  fontFamily: 'Crimson',
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primaryBlue,
+                ),
+              ),
             ],
           ),
           const Divider(height: 24),
@@ -572,7 +684,11 @@ class _PaymentScreenState extends State<PaymentScreen>
                 Expanded(
                   child: Text(
                     'After transfer, send the receipt to support and your order will be confirmed within 24 hours.',
-                    style: TextStyle(fontFamily: 'Crimson', fontSize: 12, color: Colors.black87),
+                    style: TextStyle(
+                      fontFamily: 'Crimson',
+                      fontSize: 12,
+                      color: Colors.black87,
+                    ),
                   ),
                 ),
               ],
@@ -589,18 +705,24 @@ class _PaymentScreenState extends State<PaymentScreen>
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label,
-              style: const TextStyle(
-                  color: AppColors.secondaryText,
-                  fontFamily: 'Crimson',
-                  fontSize: 13)),
+          Text(
+            label,
+            style: const TextStyle(
+              color: AppColors.secondaryText,
+              fontFamily: 'Crimson',
+              fontSize: 13,
+            ),
+          ),
           Row(
             children: [
-              Text(value,
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontFamily: 'Crimson',
-                      fontSize: 13)),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontFamily: 'Crimson',
+                  fontSize: 13,
+                ),
+              ),
               const SizedBox(width: 6),
               GestureDetector(
                 onTap: () {
@@ -613,7 +735,11 @@ class _PaymentScreenState extends State<PaymentScreen>
                     ),
                   );
                 },
-                child: const Icon(Icons.copy, size: 14, color: AppColors.primaryBlue),
+                child: const Icon(
+                  Icons.copy,
+                  size: 14,
+                  color: AppColors.primaryBlue,
+                ),
               ),
             ],
           ),
@@ -642,25 +768,33 @@ class _PaymentScreenState extends State<PaymentScreen>
                     shape: BoxShape.circle,
                     border: Border.all(color: Colors.green, width: 3),
                   ),
-                  child: const Icon(Icons.check_rounded, color: Colors.green, size: 64),
+                  child: const Icon(
+                    Icons.check_rounded,
+                    color: Colors.green,
+                    size: 64,
+                  ),
                 ),
               ),
               const SizedBox(height: 32),
-              const Text('Payment Successful!',
-                  style: TextStyle(
-                      fontFamily: 'Crimson',
-                      fontSize: 28,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primaryBlue)),
+              const Text(
+                'Payment Successful!',
+                style: TextStyle(
+                  fontFamily: 'Crimson',
+                  fontSize: 28,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primaryBlue,
+                ),
+              ),
               const SizedBox(height: 12),
               Text(
                 'Your deposit of $_currency ${_deposit.toStringAsFixed(0)} has been received.\nThe factory will start production soon.',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                    fontFamily: 'Crimson',
-                    fontSize: 15,
-                    color: AppColors.secondaryText,
-                    height: 1.6),
+                  fontFamily: 'Crimson',
+                  fontSize: 15,
+                  color: AppColors.secondaryText,
+                  height: 1.6,
+                ),
               ),
               const SizedBox(height: 40),
               SizedBox(
@@ -672,14 +806,18 @@ class _PaymentScreenState extends State<PaymentScreen>
                     backgroundColor: AppColors.primaryBlue,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16)),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
                   ),
-                  child: const Text('Back to Home',
-                      style: TextStyle(
-                          fontFamily: 'Crimson',
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white)),
+                  child: const Text(
+                    'Back to Home',
+                    style: TextStyle(
+                      fontFamily: 'Crimson',
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -694,7 +832,9 @@ class _PaymentScreenState extends State<PaymentScreen>
 class _CardNumberFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(
-      TextEditingValue oldValue, TextEditingValue newValue) {
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
     final text = newValue.text.replaceAll(' ', '');
     final buffer = StringBuffer();
     for (int i = 0; i < text.length; i++) {
@@ -712,7 +852,9 @@ class _CardNumberFormatter extends TextInputFormatter {
 class _ExpiryFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(
-      TextEditingValue oldValue, TextEditingValue newValue) {
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
     final text = newValue.text.replaceAll('/', '');
     if (text.length >= 2) {
       final formatted = '${text.substring(0, 2)}/${text.substring(2)}';
