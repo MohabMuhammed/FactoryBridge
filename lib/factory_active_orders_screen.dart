@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'constants/colors.dart';
-import 'factory_home.dart';
+import 'widgets/role_aware_nav_bar.dart';
 import 'api/production_order_api.dart';
 import 'services/auto_refresh_route_aware.dart';
 import 'models/production_order_model.dart';
@@ -78,7 +78,7 @@ class _FactoryActiveOrdersScreenState extends State<FactoryActiveOrdersScreen>
             left: 0,
             right: 0,
             bottom: 0,
-            child: FactoryNavBar(selectedIndex: 1),
+            child: const RoleAwareNavBar(selectedIndex: 1),
           ),
         ],
       ),

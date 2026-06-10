@@ -11,13 +11,11 @@ import 'category_result.dart';
 import 'all_factories_screen.dart';
 import 'settings_screen.dart';
 import 'factory_view.dart';
-import 'chat_list_screen.dart';
-import 'brand_order_tracking_screen.dart';
+import 'widgets/role_aware_nav_bar.dart';
 import 'api/api_config.dart';
 import 'api/factory_api.dart';
 import 'notification_bell.dart';
 import 'profile_data_store.dart';
-import 'services/chat_unread_notifier.dart';
 
 class SupplierProductModel {
   final String name, subtitle, country, countryFlag, manufacturerYears;
@@ -70,7 +68,6 @@ class BrandHomeScreen extends StatefulWidget {
 }
 
 class _BrandHomeScreenState extends State<BrandHomeScreen> with RouteAware {
-  int _selectedNavIndex = 0;
   final TextEditingController _searchController = TextEditingController();
 
   List<FactoryListingModel> _searchResults = [];
@@ -78,9 +75,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> with RouteAware {
   bool _isLoadingSearch = false;
   String _searchError = '';
   Timer? _debounceTimer;
-  Timer? _chatTimer;
-  int _chatUnreadCount = 0;
-  VoidCallback? _chatListener;
+
   final Map<String, bool> _ratingLoaded = {};
 
   List<FactoryListingModel> _recommendedFactories = [];
@@ -154,36 +149,6 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> with RouteAware {
       print('Error in _fetchTopDeals init: $e');
     }
 
-    try {
-      _refreshChatCount();
-    } catch (e) {
-      print('Error in _refreshChatCount init: $e');
-    }
-
-    try {
-      _chatListener = () {
-        if (!mounted) return;
-        setState(
-          () => _chatUnreadCount = ChatUnreadNotifier.instance.count.value,
-        );
-      };
-      ChatUnreadNotifier.instance.count.addListener(_chatListener!);
-      ChatUnreadNotifier.instance.refresh().catchError((e) {
-        print('Error refreshing chat notifier: $e');
-      });
-    } catch (e) {
-      print('Error initializing chat listener: $e');
-    }
-
-    try {
-      _chatTimer = Timer.periodic(
-        const Duration(seconds: 5),
-        (_) => _refreshChatCount(),
-      );
-    } catch (e) {
-      print('Error setting up chat timer: $e');
-    }
-
     print('BrandHomeScreen initState completed');
   }
 
@@ -191,10 +156,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> with RouteAware {
   void dispose() {
     routeObserver.unsubscribe(this);
     _debounceTimer?.cancel();
-    _chatTimer?.cancel();
-    if (_chatListener != null) {
-      ChatUnreadNotifier.instance.count.removeListener(_chatListener!);
-    }
+
     _searchController.dispose();
     super.dispose();
   }
@@ -202,18 +164,6 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> with RouteAware {
   @override
   void didPopNext() {
     _refreshBrandHomeData();
-  }
-
-  Future<void> _refreshChatCount() async {
-    try {
-      await ChatUnreadNotifier.instance.refresh();
-      if (!mounted) return;
-      setState(
-        () => _chatUnreadCount = ChatUnreadNotifier.instance.count.value,
-      );
-    } catch (_) {
-      // keep current value on error
-    }
   }
 
   Future<void> _fetchRecommended() async {
@@ -816,7 +766,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> with RouteAware {
             left: 0,
             right: 0,
             bottom: 0,
-            child: _buildFloatingNavBar(),
+            child: const RoleAwareNavBar(selectedIndex: 0),
           ),
         ],
       ),
@@ -1817,155 +1767,6 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> with RouteAware {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Future<void> _handleNavTap(int index) async {
-    setState(() => _selectedNavIndex = index);
-    if (index == 1) {
-      await Navigator.pushNamed(context, BrandOrderTrackingScreen.routeName);
-      if (!mounted) return;
-      setState(() => _selectedNavIndex = 0);
-      return;
-    }
-    if (index == 2) {
-      await Navigator.pushNamed(context, ChatListScreen.routeName);
-      if (!mounted) return;
-      setState(() => _selectedNavIndex = 0);
-      _refreshChatCount();
-      return;
-    }
-    if (index == 3) {
-      await Navigator.pushNamed(context, SettingsScreen.routeName);
-      if (!mounted) return;
-      setState(() => _selectedNavIndex = 0);
-    }
-  }
-
-  Widget _buildFloatingNavBar() {
-    const iconAssets = [
-      'assets/Home Icon.png',
-      '',
-      'assets/Chat Icon.png',
-      'assets/Menu Icon.png',
-    ];
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          const bubbleSize = 48.0;
-          final cellWidth = constraints.maxWidth / iconAssets.length;
-          final bubbleLeft =
-              cellWidth * (_selectedNavIndex + 0.5) - bubbleSize / 2;
-          return Container(
-            height: 70,
-            decoration: BoxDecoration(
-              color: AppColors.navyBlue,
-              borderRadius: BorderRadius.circular(40),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.18),
-                  blurRadius: 20,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Stack(
-              children: [
-                AnimatedPositioned(
-                  duration: const Duration(milliseconds: 270),
-                  curve: Curves.easeOutQuad,
-                  left: bubbleLeft,
-                  top: (70 - bubbleSize) / 2,
-                  width: bubbleSize,
-                  height: bubbleSize,
-                  child: Container(
-                    decoration: const BoxDecoration(
-                      color: AppColors.accentBeige,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-                Row(
-                  children: List.generate(iconAssets.length, (i) {
-                    final isSelected = _selectedNavIndex == i;
-                    return Expanded(
-                      child: GestureDetector(
-                        onTap: () => _handleNavTap(i),
-                        behavior: HitTestBehavior.opaque,
-                        child: SizedBox(
-                          height: 70,
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Stack(
-                                clipBehavior: Clip.none,
-                                children: [
-                                  if (i == 1)
-                                    Icon(
-                                      Icons.local_shipping,
-                                      size: 26,
-                                      color: isSelected
-                                          ? AppColors.navyBlue
-                                          : Colors.white.withValues(
-                                              alpha: 0.65,
-                                            ),
-                                    )
-                                  else
-                                    ColorFiltered(
-                                      colorFilter: ColorFilter.mode(
-                                        isSelected
-                                            ? AppColors.navyBlue
-                                            : Colors.white.withValues(
-                                                alpha: 0.65,
-                                              ),
-                                        BlendMode.srcIn,
-                                      ),
-                                      child: Image.asset(
-                                        iconAssets[i],
-                                        width: 22,
-                                        height: 22,
-                                      ),
-                                    ),
-                                  if (i == 2 && _chatUnreadCount > 0)
-                                    Positioned(
-                                      right: -8,
-                                      top: -8,
-                                      child: Container(
-                                        padding: const EdgeInsets.all(2),
-                                        decoration: const BoxDecoration(
-                                          color: Colors.red,
-                                          shape: BoxShape.circle,
-                                        ),
-                                        constraints: const BoxConstraints(
-                                          minWidth: 16,
-                                          minHeight: 16,
-                                        ),
-                                        child: Text(
-                                          '$_chatUnreadCount',
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                          textAlign: TextAlign.center,
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  }),
-                ),
-              ],
-            ),
-          );
-        },
       ),
     );
   }

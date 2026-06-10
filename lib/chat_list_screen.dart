@@ -3,6 +3,7 @@ import 'api/chat_api.dart';
 import 'models/chat_models.dart';
 import 'services/auto_refresh_route_aware.dart';
 import 'profile_data_store.dart';
+import 'widgets/role_aware_nav_bar.dart';
 import 'chat_conversation_screen.dart';
 import 'services/chat_unread_notifier.dart';
 
@@ -63,7 +64,9 @@ class _ChatListScreenState extends State<ChatListScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _beige,
+      extendBody: true,
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         backgroundColor: _navy,
         centerTitle: true,
         iconTheme: const IconThemeData(color: Colors.white),
@@ -78,6 +81,7 @@ class _ChatListScreenState extends State<ChatListScreen>
         ),
       ),
       body: _buildBody(),
+      bottomNavigationBar: const RoleAwareNavBar(selectedIndex: 2),
     );
   }
 

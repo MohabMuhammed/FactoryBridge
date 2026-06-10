@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'constants/colors.dart';
-import 'factory_home.dart';
 import 'notification_bell.dart';
+import 'widgets/role_aware_nav_bar.dart';
 import 'factory_active_orders_screen.dart';
 import 'done_orders.dart';
 import 'active_requests_screen.dart';
@@ -261,7 +261,7 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
             left: 0,
             right: 0,
             bottom: 0,
-            child: FactoryNavBar(selectedIndex: 1),
+            child: const RoleAwareNavBar(selectedIndex: 1),
           ),
         ],
       ),
