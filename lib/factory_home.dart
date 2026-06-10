@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:shimmer/shimmer.dart';
 import 'constants/colors.dart';
 import 'services/auto_refresh_route_aware.dart';
 import 'active_requests_screen.dart';
@@ -52,11 +53,16 @@ class FactoryHomeScreen extends StatefulWidget {
 
 class _FactoryHomeScreenState extends State<FactoryHomeScreen>
     with AutoRefreshRouteAware {
+  static const Duration _minLoadDuration = Duration(milliseconds: 800);
+
   double _rating = 0;
   int _newReviewsCount = 0;
   int _incomingSampleRequestsCount = 0;
   int _incomingOrderRequestsCount = 0;
   bool _isLoadingIncomingRequests = true;
+  bool _ratingLoading = true;
+  bool _incomingHasLoaded = false;
+  bool _ratingHasLoaded = false;
   Timer? _incomingCountTimer;
 
   List<FactoryProductOption> _factoryProducts = [];
@@ -67,10 +73,10 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
     super.initState();
     try {
       _refreshProductOptions();
-      _loadFactoryRating().catchError((e) {
+      _loadFactoryRating(showShimmer: true).catchError((e) {
         print('Error loading factory rating: $e');
       });
-      _loadIncomingRequestsCount().catchError((e) {
+      _loadIncomingRequestsCount(showShimmer: true).catchError((e) {
         print('Error loading incoming requests: $e');
       });
     } catch (e) {
@@ -91,17 +97,23 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
     super.dispose();
   }
 
-  void _refreshProductOptions() {
+  Future<void> _refreshProductOptions() async {
     _factoryProducts = UserProfileStore.instance.current?.factoryProducts ?? [];
-    _loadFactoryRating();
+    await _loadFactoryRating(showShimmer: true);
     if (mounted) setState(() {});
   }
 
-  Future<void> _loadIncomingRequestsCount() async {
+  Future<void> _loadIncomingRequestsCount({bool showShimmer = false}) async {
+    final startTime = DateTime.now();
+    if (showShimmer) setState(() => _isLoadingIncomingRequests = true);
     try {
       final token = UserProfileStore.instance.authToken;
       if (token == null || token.isEmpty) {
         if (mounted) {
+          final elapsed = DateTime.now().difference(startTime);
+          if (elapsed < _minLoadDuration) {
+            await Future.delayed(_minLoadDuration - elapsed);
+          }
           setState(() => _isLoadingIncomingRequests = false);
         }
         return;
@@ -187,16 +199,27 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
           .length;
 
       if (mounted) {
+        final elapsed = DateTime.now().difference(startTime);
+        if (elapsed < _minLoadDuration) {
+          await Future.delayed(_minLoadDuration - elapsed);
+        }
         setState(() {
           _incomingSampleRequestsCount = sampleCount;
           _incomingOrderRequestsCount = orderCount;
           _recentRequests = recent;
           _isLoadingIncomingRequests = false;
         });
+        _incomingHasLoaded = true;
       }
     } catch (e) {
       print('Error loading incoming requests: $e');
-      if (mounted) setState(() => _isLoadingIncomingRequests = false);
+      if (mounted) {
+        final elapsed = DateTime.now().difference(startTime);
+        if (elapsed < _minLoadDuration) {
+          await Future.delayed(_minLoadDuration - elapsed);
+        }
+        setState(() => _isLoadingIncomingRequests = false);
+      }
     }
   }
 
@@ -251,16 +274,30 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
     _loadIncomingRequestsCount();
   }
 
-  Future<void> _loadFactoryRating() async {
+  Future<void> _loadFactoryRating({bool showShimmer = false}) async {
+    final startTime = DateTime.now();
+    if (showShimmer) setState(() => _ratingLoading = true);
     final token = UserProfileStore.instance.authToken;
     if (token == null || token.isEmpty) {
       debugPrint('Warning: No token available for loading factory rating');
+      final elapsed = DateTime.now().difference(startTime);
+      if (elapsed < _minLoadDuration) {
+        await Future.delayed(_minLoadDuration - elapsed);
+      }
+      setState(() => _ratingLoading = false);
       return;
     }
 
     try {
       final profile = await FactoryApi.fetchCurrentFactoryProfile(token);
-      if (profile == null) return;
+      if (profile == null) {
+        final elapsed = DateTime.now().difference(startTime);
+        if (elapsed < _minLoadDuration) {
+          await Future.delayed(_minLoadDuration - elapsed);
+        }
+        setState(() => _ratingLoading = false);
+        return;
+      }
 
       final reviews = await FactoryApi.fetchFactoryReviews(profile.id, token);
       debugPrint('Reviews: ${reviews.length}');
@@ -282,10 +319,16 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
       debugPrint('Review notifs: $newReviews');
 
       if (mounted) {
+        final elapsed = DateTime.now().difference(startTime);
+        if (elapsed < _minLoadDuration) {
+          await Future.delayed(_minLoadDuration - elapsed);
+        }
         setState(() {
           _rating = average;
           _newReviewsCount = newReviews;
+          _ratingLoading = false;
         });
+        _ratingHasLoaded = true;
       }
 
       if (UserProfileStore.instance.current != null) {
@@ -294,6 +337,13 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
       }
     } catch (error) {
       debugPrint('Error loading factory rating: $error');
+      if (mounted) {
+        final elapsed = DateTime.now().difference(startTime);
+        if (elapsed < _minLoadDuration) {
+          await Future.delayed(_minLoadDuration - elapsed);
+        }
+        setState(() => _ratingLoading = false);
+      }
     }
   }
 
@@ -321,7 +371,12 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
                   const Divider(height: 1, color: Color(0xFFEEEEEE)),
                   Expanded(
                     child: RefreshIndicator(
-                      onRefresh: () async => _refreshProductOptions(),
+                      onRefresh: () async {
+                        await Future.wait([
+                          _refreshProductOptions(),
+                          _loadIncomingRequestsCount(showShimmer: true),
+                        ]);
+                      },
                       child: SingleChildScrollView(
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.fromLTRB(16, 16, 16, 140),
@@ -521,15 +576,17 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  isLoading ? 'Loading...' : '$count requests',
-                  style: const TextStyle(
-                    fontFamily: 'Crimson',
-                    fontWeight: FontWeight.w700,
-                    fontSize: 24,
-                    color: AppColors.navyBlue,
-                  ),
-                ),
+                isLoading
+                    ? _buildLoadingValuePlaceholder(width: 110, height: 28)
+                    : Text(
+                        '$count requests',
+                        style: const TextStyle(
+                          fontFamily: 'Crimson',
+                          fontWeight: FontWeight.w700,
+                          fontSize: 24,
+                          color: AppColors.navyBlue,
+                        ),
+                      ),
                 Icon(iconData, size: 42, color: iconColor),
               ],
             ),
@@ -550,6 +607,24 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
     );
   }
 
+  Widget _buildLoadingValuePlaceholder({
+    double width = 90,
+    double height = 26,
+  }) {
+    return Shimmer.fromColors(
+      baseColor: const Color(0xFFE8E8E8),
+      highlightColor: const Color(0xFFF5F5F5),
+      child: Container(
+        width: width,
+        height: height,
+        decoration: BoxDecoration(
+          color: const Color(0xFFE8E8E8),
+          borderRadius: BorderRadius.circular(8),
+        ),
+      ),
+    );
+  }
+
   Widget _buildIncomingOrderRequestsCard() {
     return _buildIncomingRequestCountCard(
       title: 'Incoming order requests',
@@ -564,17 +639,19 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
   Widget _buildRatingCard() {
     return _buildSmallCard(
       title: 'Rating',
-      valueWidget: Text(
-        _rating > 0 ? _rating.toStringAsFixed(1) : 'No rating yet',
-        style: const TextStyle(
-          fontSize: 20,
-          fontFamily: 'Crimson',
-          fontWeight: FontWeight.w700,
-          color: AppColors.navyBlue,
-        ),
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-      ),
+      valueWidget: _ratingLoading
+          ? _buildLoadingValuePlaceholder(width: 110, height: 30)
+          : Text(
+              _rating > 0 ? _rating.toStringAsFixed(1) : 'No rating yet',
+              style: const TextStyle(
+                fontSize: 23,
+                fontFamily: 'Crimson',
+                fontWeight: FontWeight.w700,
+                color: AppColors.navyBlue,
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
       trailing: SizedBox(
         width: 48,
         height: 48,
@@ -648,8 +725,14 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
           ),
           const SizedBox(height: 12),
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Expanded(child: valueWidget),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: valueWidget,
+                ),
+              ),
               const SizedBox(width: 8),
               trailing,
             ],
@@ -698,7 +781,9 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
             ),
           ),
           const SizedBox(height: 14),
-          if (_recentRequests.isEmpty)
+          if (_isLoadingIncomingRequests)
+            ...List.generate(3, (_) => _buildRecentRequestLoadingPlaceholder())
+          else if (_recentRequests.isEmpty)
             const Text(
               'No recent requests yet.',
               style: TextStyle(
@@ -710,6 +795,34 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
           else
             ..._recentRequests.map((req) => _requestItem(req)),
         ],
+      ),
+    );
+  }
+
+  Widget _buildRecentRequestLoadingPlaceholder() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Shimmer.fromColors(
+        baseColor: const Color(0xFFE8E8E8),
+        highlightColor: const Color(0xFFF5F5F5),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFE8E8E8),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(height: 16, width: 150, color: const Color(0xFFE8E8E8)),
+              const SizedBox(height: 7),
+              Container(height: 12, width: 100, color: const Color(0xFFE8E8E8)),
+              const SizedBox(height: 10),
+              Container(height: 20, width: 56, color: const Color(0xFFE8E8E8)),
+            ],
+          ),
+        ),
       ),
     );
   }
