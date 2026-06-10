@@ -347,13 +347,20 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
     }
   }
 
+  Future<void> _refreshFactoryHomeData() async {
+    await Future.wait([
+      _refreshProductOptions(),
+      _loadIncomingRequestsCount(showShimmer: true),
+    ]);
+  }
+
   Future<void> _navigateToProductSetup() async {
     await Navigator.pushNamed(context, FactoryProductSetupScreen.routeName);
-    _refreshProductOptions();
+    _refreshFactoryHomeData();
   }
 
   @override
-  void refreshOnResume() => _refreshProductOptions();
+  void refreshOnResume() => _refreshFactoryHomeData();
 
   @override
   Widget build(BuildContext context) {
