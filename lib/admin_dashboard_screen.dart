@@ -648,9 +648,11 @@ final showViewContract = ['Payment Issue', 'Delivery Problem', 'Contract Violati
       final showSuspend       = ['Fraud / Scam', 'Contract Violation'].contains(reason);
       final showContactFactory = reason != 'Other' ? true : true; // always shown
 
-      return Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        decoration: BoxDecoration(
+     return GestureDetector(
+  onTap: () => _showReportDetails(r),
+  child: Container(
+    margin: const EdgeInsets.only(bottom: 12),
+    decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
           boxShadow: const [BoxShadow(color: Color.fromRGBO(0, 0, 0, 0.06), blurRadius: 8, offset: Offset(0, 2))],
@@ -659,6 +661,7 @@ final showViewContract = ['Payment Issue', 'Delivery Problem', 'Contract Violati
             width: 1.5,
           ),
         ),
+       
         child: Column(
           children: [
             // ── Header ──────────────────────────────────────────
@@ -684,9 +687,11 @@ final showViewContract = ['Payment Issue', 'Delivery Problem', 'Contract Violati
                             style: const TextStyle(fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 15, color: AppColors.navyBlue)),
                         Text(r['reporterEmail'] ?? '',
                             style: const TextStyle(fontFamily: 'Crimson', fontSize: 12, color: Colors.black45)),
+                   
                       ],
                     ),
                   ),
+              
                   // Priority badge
                   _priorityBadge(reason),
                   const SizedBox(width: 8),
@@ -815,8 +820,10 @@ onTap: () => _viewPayment(orderId!),
             ),
           ],
         ),
-      );
+      ),
+    );
     },
+    
   );
 }
 
@@ -867,6 +874,68 @@ Future<void> _warnFactory(Map<String, dynamic> report) async {
   // TODO: implement warn logic (e.g. send notification or flag factory)
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(content: Text('Warning sent to ${report['factoryName'] ?? 'factory'}')),
+  );
+}
+void _showReportDetails(Map<String, dynamic> r) {
+  showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (_) => DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.7,
+      maxChildSize: 0.95,
+      builder: (_, scrollCtrl) => ListView(
+        controller: scrollCtrl,
+        padding: const EdgeInsets.all(20),
+        children: [
+          Center(
+            child: Container(
+              width: 40, height: 4,
+              margin: const EdgeInsets.only(bottom: 16),
+              decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(2)),
+            ),
+          ),
+          // العنوان
+          Text('Report Details', style: const TextStyle(
+            fontFamily: 'Crimson', fontWeight: FontWeight.w700,
+            fontSize: 20, color: AppColors.navyBlue)),
+          const SizedBox(height: 16),
+          // المعلومات
+          _contractSection('Reporter', Icons.person_outline, [
+            _contractRow('Name', r['reporterName'] ?? ''),
+            _contractRow('Email', r['reporterEmail'] ?? ''),
+          ]),
+          const SizedBox(height: 12),
+          _contractSection('Report Info', Icons.flag_outlined, [
+            _contractRow('Reason', r['reason'] ?? ''),
+            _contractRow('Factory', r['factoryName'] ?? '-'),
+            _contractRow('Status', r['status'] ?? ''),
+            if ((r['description'] ?? '').isNotEmpty)
+              _contractRow('Description', r['description']),
+          ]),
+          // الصورة
+          if ((r['screenshotUrl'] ?? '').isNotEmpty) ...[
+            const SizedBox(height: 12),
+            const Text('Screenshot', style: TextStyle(
+              fontFamily: 'Crimson', fontWeight: FontWeight.w700,
+              fontSize: 15, color: AppColors.navyBlue)),
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.network(
+                r['screenshotUrl'],
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => const Text('Failed to load image'),
+              ),
+            ),
+          ],
+          const SizedBox(height: 24),
+        ],
+      ),
+    ),
   );
 }
 
