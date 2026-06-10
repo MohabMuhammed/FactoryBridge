@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'constants/colors.dart';
 import 'profile_data_store.dart';
+import 'services/safe_state_mixin.dart';
 
 class PaymentScreen extends StatefulWidget {
   static const routeName = '/payment';
@@ -14,7 +15,7 @@ class PaymentScreen extends StatefulWidget {
 }
 
 class _PaymentScreenState extends State<PaymentScreen>
-    with SingleTickerProviderStateMixin {
+    with SafeStateMixin, SingleTickerProviderStateMixin {
   String _selectedMethod = 'card'; // 'card' or 'bank'
   bool _isSubmitting = false;
   bool _isDone = false;
@@ -69,7 +70,7 @@ class _PaymentScreenState extends State<PaymentScreen>
   Future<void> _submitPayment() async {
     if (_selectedMethod == 'card' && !_formKey.currentState!.validate()) return;
 
-    setState(() => _isSubmitting = true);
+    safeSetState(() => _isSubmitting = true);
 
     try {
       final token = UserProfileStore.instance.authToken ?? '';
@@ -104,13 +105,13 @@ class _PaymentScreenState extends State<PaymentScreen>
       //   body: jsonEncode(body),
       // );
 
-      setState(() {
+      safeSetState(() {
         _isSubmitting = false;
         _isDone = true;
       });
       _doneController.forward();
     } catch (e) {
-      setState(() => _isSubmitting = false);
+      safeSetState(() => _isSubmitting = false);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -351,7 +352,7 @@ class _PaymentScreenState extends State<PaymentScreen>
   Widget _methodOption(String value, IconData icon, String label) {
     final isSelected = _selectedMethod == value;
     return GestureDetector(
-      onTap: () => setState(() => _selectedMethod = value),
+      onTap: () => safeSetState(() => _selectedMethod = value),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),

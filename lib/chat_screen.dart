@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:factorybridge/constants/colors.dart';
 import 'package:socket_io_client/socket_io_client.dart' as IO;
+import 'services/safe_state_mixin.dart';
 
 const String kSocketUrl =
     'https://factorybridge-backend-production-5b48.up.railway.app';
@@ -13,7 +14,7 @@ class ChatScreen extends StatefulWidget {
   State<ChatScreen> createState() => _ChatScreenState();
 }
 
-class _ChatScreenState extends State<ChatScreen> {
+class _ChatScreenState extends State<ChatScreen> with SafeStateMixin {
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   late IO.Socket _socket;
@@ -38,19 +39,19 @@ class _ChatScreenState extends State<ChatScreen> {
     _socket.onConnect((_) {
       print('Socket connected');
       if (!mounted) return;
-      setState(() => _isConnected = true);
+      safeSetState(() => _isConnected = true);
       _socket.emit('join_room', widget.userId);
     });
 
     _socket.onDisconnect((_) {
       print('Socket disconnected');
       if (!mounted) return;
-      setState(() => _isConnected = false);
+      safeSetState(() => _isConnected = false);
     });
 
     _socket.on('receive_message', (data) {
       if (!mounted) return;
-      setState(() {
+      safeSetState(() {
         _messages.add({
           'text': data['message'],
           'isMe': data['senderId'] == widget.userId,
@@ -62,7 +63,7 @@ class _ChatScreenState extends State<ChatScreen> {
     // Server 'AI is typing...' indicator
     _socket.on('ai_typing', (data) {
       if (!mounted) return;
-      setState(() => _isAiTyping = data['typing'] == true);
+      safeSetState(() => _isAiTyping = data['typing'] == true);
       if (_isAiTyping) _scrollToBottom();
     });
 
@@ -76,7 +77,7 @@ class _ChatScreenState extends State<ChatScreen> {
     if (_socket.connected) {
       print('Socket already connected');
       if (!mounted) return;
-      setState(() => _isConnected = true);
+      safeSetState(() => _isConnected = true);
       _socket.emit('join_room', widget.userId);
     }
   }
@@ -281,7 +282,7 @@ class _TypingBubble extends StatefulWidget {
 }
 
 class _TypingBubbleState extends State<_TypingBubble>
-    with SingleTickerProviderStateMixin {
+    with SafeStateMixin, SingleTickerProviderStateMixin {
   late AnimationController _controller;
 
   @override

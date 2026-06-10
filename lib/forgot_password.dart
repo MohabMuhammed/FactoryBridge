@@ -5,6 +5,7 @@ import 'constants/colors.dart';
 import 'widgets/focused_input_field.dart';
 import 'api/api_config.dart';
 import 'reset_password.dart';
+import 'services/safe_state_mixin.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   static const routeName = '/forgot-password';
@@ -15,7 +16,7 @@ class ForgotPasswordScreen extends StatefulWidget {
   State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
 }
 
-class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
+class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> with SafeStateMixin {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _otpController = TextEditingController();
@@ -28,7 +29,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   // Connect to backend to send the OTP
   Future<void> _sendOtp() async {
     if (_formKey.currentState!.validate()) {
-      setState(() => _isLoading = true);
+      safeSetState(() => _isLoading = true);
 
       try {
         final url = apiUri('auth/forgot-password');
@@ -40,7 +41,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
         final data = jsonDecode(response.body);
 
-        setState(() => _isLoading = false);
+        safeSetState(() => _isLoading = false);
 
         if (response.statusCode == 200) {
           _showOtpDialog();
@@ -48,7 +49,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           _showSnackBar(data["message"] ?? "Error", Colors.red);
         }
       } catch (e) {
-        setState(() => _isLoading = false);
+        safeSetState(() => _isLoading = false);
         _showSnackBar("Connection error to server", Colors.red);
       }
     }

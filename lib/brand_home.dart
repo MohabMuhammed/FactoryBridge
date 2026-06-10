@@ -5,6 +5,7 @@ import 'services/route_observer.dart';
 import 'package:http/http.dart' as http;
 import 'package:shimmer/shimmer.dart';
 import 'constants/colors.dart';
+import 'services/safe_state_mixin.dart';
 import 'favorites_manager.dart';
 import 'models/factory_listing_model.dart';
 import 'category_result.dart';
@@ -67,7 +68,8 @@ class BrandHomeScreen extends StatefulWidget {
   State<BrandHomeScreen> createState() => _BrandHomeScreenState();
 }
 
-class _BrandHomeScreenState extends State<BrandHomeScreen> with RouteAware {
+class _BrandHomeScreenState extends State<BrandHomeScreen>
+    with RouteAware, SafeStateMixin {
   final TextEditingController _searchController = TextEditingController();
 
   List<FactoryListingModel> _searchResults = [];
@@ -128,7 +130,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> with RouteAware {
           .loadFavorites()
           .then((_) {
             if (!mounted) return;
-            setState(() {});
+            safeSetState(() {});
           })
           .catchError((e) {
             print('Error loading favorites: $e');
@@ -171,7 +173,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> with RouteAware {
       print('_fetchRecommended: Starting...');
 
       if (!mounted) return;
-      setState(() {
+      safeSetState(() {
         _isLoadingRecommended = true;
         _recommendedError = '';
       });
@@ -181,7 +183,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> with RouteAware {
 
       if (profile == null) {
         if (!mounted) return;
-        setState(() {
+        safeSetState(() {
           _recommendedError = 'Profile data not loaded. Please login again.';
           _isLoadingRecommended = false;
         });
@@ -193,7 +195,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> with RouteAware {
 
       if (brandCategory.isEmpty) {
         if (!mounted) return;
-        setState(() {
+        safeSetState(() {
           _recommendedFactories = [];
           _isLoadingRecommended = false;
         });
@@ -219,7 +221,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> with RouteAware {
         print('_fetchRecommended: data count = ${data.length}');
 
         if (!mounted) return;
-        setState(() {
+        safeSetState(() {
           _recommendedFactories = data
               .map((e) => FactoryListingModel.fromJson(e))
               .toList();
@@ -231,7 +233,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> with RouteAware {
         }
       } else {
         if (!mounted) return;
-        setState(() {
+        safeSetState(() {
           _recommendedError = 'Failed to load recommended factories.';
           _isLoadingRecommended = false;
         });
@@ -239,7 +241,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> with RouteAware {
     } catch (e) {
       print('Error fetching recommended: $e');
       if (!mounted) return;
-      setState(() {
+      safeSetState(() {
         _recommendedError = 'Connection error. Check your internet.';
         _isLoadingRecommended = false;
       });
@@ -251,7 +253,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> with RouteAware {
       print('_fetchTopDeals: Starting...');
 
       if (!mounted) return;
-      setState(() {
+      safeSetState(() {
         _isLoadingTopDeals = true;
         _topDealsError = '';
       });
@@ -261,7 +263,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> with RouteAware {
 
       if (profile == null) {
         if (!mounted) return;
-        setState(() {
+        safeSetState(() {
           _topDealsError = 'Profile data not loaded. Please login again.';
           _isLoadingTopDeals = false;
         });
@@ -290,7 +292,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> with RouteAware {
         print('_fetchTopDeals: data count = ${data.length}');
 
         if (!mounted) return;
-        setState(() {
+        safeSetState(() {
           _topDeals = data.map((e) => FactoryListingModel.fromJson(e)).toList();
           _isLoadingTopDeals = false;
         });
@@ -300,7 +302,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> with RouteAware {
         }
       } else {
         if (!mounted) return;
-        setState(() {
+        safeSetState(() {
           _topDealsError = 'Failed to load top rated factories.';
           _isLoadingTopDeals = false;
         });
@@ -308,7 +310,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> with RouteAware {
     } catch (e) {
       print('Error fetching top deals: $e');
       if (!mounted) return;
-      setState(() {
+      safeSetState(() {
         _topDealsError = 'Connection error. Check your internet.';
         _isLoadingTopDeals = false;
       });
@@ -404,7 +406,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> with RouteAware {
           });
         } catch (_) {
           if (!mounted) return;
-          setState(() {
+          safeSetState(() {
             _ratingLoaded[item.id] = true;
           });
         }
@@ -515,14 +517,14 @@ class _BrandHomeScreenState extends State<BrandHomeScreen> with RouteAware {
           _prefetchFactoryRatings(_searchResults);
         }
       } else {
-        setState(() {
+        safeSetState(() {
           _searchError = 'Search failed. Please try again.';
           _isLoadingSearch = false;
         });
       }
     } catch (e) {
       if (!mounted) return;
-      setState(() {
+      safeSetState(() {
         _searchError = 'Connection error. Check your internet.';
         _isLoadingSearch = false;
       });

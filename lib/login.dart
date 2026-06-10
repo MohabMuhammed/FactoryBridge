@@ -12,6 +12,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'admin_dashboard_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'services/safe_state_mixin.dart';
 
 class LoginScreen extends StatefulWidget {
   static const routeName = '/login';
@@ -23,7 +24,7 @@ class LoginScreen extends StatefulWidget {
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+class _LoginScreenState extends State<LoginScreen> with SafeStateMixin {
   late TapGestureRecognizer _typeTapRecognizer;
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
@@ -297,7 +298,7 @@ await prefs.setString('token', token);
                               showToggle: true,
                               isTextVisible: _showPassword,
                               onToggle: () {
-                                setState(() {
+                                safeSetState(() {
                                   _showPassword = !_showPassword;
                                 });
                               },

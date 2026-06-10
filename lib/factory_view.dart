@@ -14,6 +14,7 @@ import 'api/factory_product_api.dart';
 import 'profile_data_store.dart';
 import 'api/sample_request_api.dart';
 import 'api/api_config.dart';
+import 'services/safe_state_mixin.dart';
 
 class FactoryViewScreen extends StatefulWidget {
   final List<FactoryProductOption> factoryProducts;
@@ -30,7 +31,7 @@ class FactoryViewScreen extends StatefulWidget {
   State<FactoryViewScreen> createState() => _FactoryViewScreenState();
 }
 
-class _FactoryViewScreenState extends State<FactoryViewScreen> {
+class _FactoryViewScreenState extends State<FactoryViewScreen> with SafeStateMixin {
   int _activeTab = 0;
   FactoryDetailModel? _details;
   List<ReviewModel> _reviews = [];
@@ -70,26 +71,26 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
     try {
       final details = await detailsFuture;
       if (mounted) {
-        setState(() {
+        safeSetState(() {
           _details = details;
           _mediaUrls = details?.mediaUrls ?? [];
           _isLoadingDetails = false;
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _isLoadingDetails = false);
+      if (mounted) safeSetState(() => _isLoadingDetails = false);
     }
 
     try {
       final products = await productsFuture;
       if (mounted) {
-        setState(() {
+        safeSetState(() {
           _factoryProducts = products;
           _isLoadingProducts = false;
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _isLoadingProducts = false);
+      if (mounted) safeSetState(() => _isLoadingProducts = false);
     }
 
     try {
@@ -103,7 +104,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
           );
           avgRating = totalRating / reviews.length;
         }
-        setState(() {
+        safeSetState(() {
           _reviews = reviews;
           _totalReviews = reviews.length;
           _averageRating = avgRating;
@@ -111,7 +112,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _isLoadingReviews = false);
+      if (mounted) safeSetState(() => _isLoadingReviews = false);
     }
   }
 
@@ -814,7 +815,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
                     await FavoritesManager.instance.toggleFavorite(
                       widget.factory,
                     );
-                    setState(() {});
+                    safeSetState(() {});
                   },
                 ),
               ),
@@ -881,7 +882,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> {
     final isActive = _activeTab == index;
     return Expanded(
       child: GestureDetector(
-        onTap: () => setState(() => _activeTab = index),
+        onTap: () => safeSetState(() => _activeTab = index),
         child: Container(
           height: 50,
           alignment: Alignment.center,
@@ -1792,7 +1793,7 @@ class CreateOrderSheet extends StatefulWidget {
   State<CreateOrderSheet> createState() => _CreateOrderSheetState();
 }
 
-class _CreateOrderSheetState extends State<CreateOrderSheet> {
+class _CreateOrderSheetState extends State<CreateOrderSheet> with SafeStateMixin {
   final _formKey = GlobalKey<FormState>();
   bool _isSubmitting = false;
   List<String> materials = [];
@@ -1831,7 +1832,7 @@ final List<String> shippingOptions = [
       selectedProduct = _factoryProducts.first;
       selectedProductType = _factoryProducts.first.productName;
     }
-      _quantityController.addListener(() => setState(() {})); // ← أضيفي السطر ده
+      _quantityController.addListener(() => safeSetState(() {})); // ← أضيفي السطر ده
 
   }
 
@@ -1876,12 +1877,12 @@ final List<String> shippingOptions = [
         child: child!,
       ),
     );
-    if (picked != null) setState(() => selectedDeliveryDate = picked);
+    if (picked != null) safeSetState(() => selectedDeliveryDate = picked);
   }
 
   Future<void> _submitOrder() async {
     if (!_formKey.currentState!.validate()) return;
-    setState(() => _isSubmitting = true);
+    safeSetState(() => _isSubmitting = true);
 
     try {
       final token = UserProfileStore.instance.authToken ?? '';
@@ -1954,7 +1955,7 @@ final List<String> shippingOptions = [
         ),
       );
     } finally {
-      if (mounted) setState(() => _isSubmitting = false);
+      if (mounted) safeSetState(() => _isSubmitting = false);
     }
   }
 
@@ -2195,7 +2196,7 @@ final List<String> shippingOptions = [
                         },
                         onChanged: (product) {
                           if (product == null) return;
-                          setState(() {
+                          safeSetState(() {
                             selectedProduct = product;
                             selectedProductType = product.productName;
                             selectedSize = null;
@@ -2225,7 +2226,7 @@ final List<String> shippingOptions = [
                         value: selectedMaterial,
                         label: 'Material',
                         items: materials,
-                        onChanged: (v) => setState(() => selectedMaterial = v),
+                        onChanged: (v) => safeSetState(() => selectedMaterial = v),
                         isRequired: false,
                       ),
                     ),
@@ -2235,7 +2236,7 @@ final List<String> shippingOptions = [
                         value: selectedSize,
                         label: 'Size',
                         items: selectedProduct?.availableSizes ?? [],
-                        onChanged: (v) => setState(() => selectedSize = v),
+                        onChanged: (v) => safeSetState(() => selectedSize = v),
                         isRequired: false,
                       ),
                     ),
@@ -2247,7 +2248,7 @@ _buildDropdown(
   value: selectedShipping,
   label: 'Shipping',
   items: shippingOptions,
-  onChanged: (v) => setState(() => selectedShipping = v),
+  onChanged: (v) => safeSetState(() => selectedShipping = v),
   isRequired: false,
 ),
                  
@@ -2256,7 +2257,7 @@ _buildDropdown(
                   value: selectedUrgency,
                   label: 'Urgency Level',
                   items: urgencyLevels,
-                  onChanged: (v) => setState(() => selectedUrgency = v),
+                  onChanged: (v) => safeSetState(() => selectedUrgency = v),
                   isRequired: false,
                 ),
                 
@@ -2339,7 +2340,7 @@ _buildDropdown(
                       final isSelected = selectedColors.contains(colorName);
                       return GestureDetector(
                         onTap: () {
-                          setState(() {
+                          safeSetState(() {
                             if (isSelected) {
                               selectedColors.remove(colorName);
                             } else {

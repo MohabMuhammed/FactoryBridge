@@ -7,6 +7,7 @@ import 'api/user_profile_api.dart';
 import 'brand_home.dart';
 import 'factory_home.dart';
 import 'package:file_picker/file_picker.dart';
+import 'services/safe_state_mixin.dart';
 
 class UserProfileForm extends StatefulWidget {
   static const routeName = '/user-profile-form';
@@ -18,7 +19,7 @@ class UserProfileForm extends StatefulWidget {
   State<UserProfileForm> createState() => _UserProfileFormState();
 }
 
-class _UserProfileFormState extends State<UserProfileForm> {
+class _UserProfileFormState extends State<UserProfileForm> with SafeStateMixin {
   late final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   // Shared Fields
@@ -150,7 +151,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
       withData: true,
     );
     if (result != null) {
-      setState(() {
+      safeSetState(() {
         _logoBytes = result.files.single.bytes;
         _logoFileName = result.files.single.name;
         if (result.files.single.path != null) {
@@ -167,7 +168,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
       withData: true,
     );
     if (result != null) {
-      setState(() {
+      safeSetState(() {
         _mediaBytes = [];
         _mediaFileNames = [];
         _mediaFiles.clear();
@@ -187,7 +188,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
   Future<void> _submitForm() async {
     if (!_formKey.currentState!.validate()) return;
 
-    setState(() {
+    safeSetState(() {
       _isLoading = true;
       _errorMessage = null;
     });
@@ -227,7 +228,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
       Navigator.pushNamedAndRemoveUntil(context, _homeRoute, (route) => false);
     } catch (error) {
       if (!mounted) return;
-      setState(() {
+      safeSetState(() {
         _errorMessage = 'Unable to save profile. Please try again.';
       });
       ScaffoldMessenger.of(context).showSnackBar(
@@ -238,7 +239,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
       );
     } finally {
       if (!mounted) return;
-      setState(() {
+      safeSetState(() {
         _isLoading = false;
       });
     }
@@ -460,7 +461,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
           value: _selectedCategory,
           hint: 'Select your category',
           items: kCategoryNames,
-          onChanged: (value) => setState(() => _selectedCategory = value),
+          onChanged: (value) => safeSetState(() => _selectedCategory = value),
           validator: (value) {
             if (value == null || value.isEmpty)
               return 'Product category is required';
@@ -480,7 +481,7 @@ class _UserProfileFormState extends State<UserProfileForm> {
           value: _selectedIndustry,
           hint: 'Select your industry',
           items: _industryOptions,
-          onChanged: (value) => setState(() => _selectedIndustry = value),
+          onChanged: (value) => safeSetState(() => _selectedIndustry = value),
           validator: (value) {
             if (value == null || value.isEmpty) return 'Industry is required';
             return null;

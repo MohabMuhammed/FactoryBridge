@@ -5,6 +5,7 @@ import 'constants/colors.dart';
 import 'profile_data_store.dart';
 import 'api/user_profile_api.dart';
 import 'dart:typed_data';
+import 'services/safe_state_mixin.dart';
 
 class FactoryProductSetupScreen extends StatefulWidget {
   static const routeName = '/factory-product-setup';
@@ -15,7 +16,7 @@ class FactoryProductSetupScreen extends StatefulWidget {
       _FactoryProductSetupScreenState();
 }
 
-class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
+class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> with SafeStateMixin {
   final _formKey = GlobalKey<FormState>();
   late List<FactoryProductOption> _products;
   late String _factoryCategory;
@@ -74,7 +75,7 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
   Future<void> _pickMedia() async {
     final picked = await _picker.pickMultiImage(imageQuality: 80);
     if (picked.isEmpty) return;
-    setState(() {
+    safeSetState(() {
       for (final xfile in picked) {
         _selectedMediaFiles.add(File(xfile.path));
       }
@@ -87,20 +88,20 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
       imageQuality: 80,
     );
     if (picked == null) return;
-    setState(() => _selectedMediaFiles.add(File(picked.path)));
+    safeSetState(() => _selectedMediaFiles.add(File(picked.path)));
   }
 
   void _removeNewFile(int index) {
-    setState(() => _selectedMediaFiles.removeAt(index));
+    safeSetState(() => _selectedMediaFiles.removeAt(index));
   }
 
   void _removeExistingUrl(int index) {
-    setState(() => _existingMediaUrls.removeAt(index));
+    safeSetState(() => _existingMediaUrls.removeAt(index));
   }
 
   // ── Product rows ────────────────────────────────────────────────────────────
   void _addProductRow() {
-    setState(() {
+    safeSetState(() {
       _products.add(
         FactoryProductOption(
           productName: '',
@@ -113,7 +114,7 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
   }
 
   void _removeProductRow(int index) {
-    setState(() {
+    safeSetState(() {
       _products.removeAt(index);
       _productImageFiles.removeAt(index); // ← محتاجة تضيفيها هنا
 
@@ -146,7 +147,7 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
 
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
-    setState(() => _isSaving = true);
+    safeSetState(() => _isSaving = true);
     try {
       UserProfileStore.instance.updateFactoryProducts(validProducts);
       await UserProfileStore.instance.saveSession();
@@ -179,7 +180,7 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
         }
         await UserProfileStore.instance.saveSession();
 
-        setState(() {
+        safeSetState(() {
           _existingMediaUrls = List.from(updatedProfile.mediaUrls);
           _selectedMediaFiles.clear();
         });
@@ -203,7 +204,7 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
         );
       }
     } finally {
-      if (mounted) setState(() => _isSaving = false);
+      if (mounted) safeSetState(() => _isSaving = false);
     }
   }
 
@@ -702,7 +703,7 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
           .map((u) => DropdownMenuItem(value: u, child: Text(u)))
           .toList(),
       onChanged: (value) {
-        if (value != null) setState(() => product.unit = value);
+        if (value != null) safeSetState(() => product.unit = value);
       },
     );
   }
@@ -756,7 +757,7 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
                     label: Text(color, style: const TextStyle(fontSize: 12)),
                     deleteIcon: const Icon(Icons.close, size: 16),
                     onDeleted: () =>
-                        setState(() => product.availableColors.remove(color)),
+                        safeSetState(() => product.availableColors.remove(color)),
                     backgroundColor: AppColors.lightBackground.withAlpha(120),
                     side: BorderSide(
                       color: AppColors.buttonBlue.withValues(alpha: 0.3),
@@ -815,7 +816,7 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
             onPressed: () {
               final v = controller.text.trim();
               if (v.isNotEmpty && !product.availableColors.contains(v)) {
-                setState(() => product.availableColors.add(v));
+                safeSetState(() => product.availableColors.add(v));
                 Navigator.pop(context);
               }
             },
@@ -875,7 +876,7 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
                     label: Text(size, style: const TextStyle(fontSize: 12)),
                     deleteIcon: const Icon(Icons.close, size: 16),
                     onDeleted: () =>
-                        setState(() => product.availableSizes.remove(size)),
+                        safeSetState(() => product.availableSizes.remove(size)),
                     backgroundColor: AppColors.lightBackground.withAlpha(120),
                     side: BorderSide(
                       color: AppColors.buttonBlue.withValues(alpha: 0.3),
@@ -929,7 +930,7 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
             onPressed: () {
               final s = controller.text.trim();
               if (s.isNotEmpty && !product.availableSizes.contains(s)) {
-                setState(() => product.availableSizes.add(s));
+                safeSetState(() => product.availableSizes.add(s));
                 Navigator.pop(context);
               }
             },
@@ -962,7 +963,7 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> {
             );
             if (picked == null) return;
             final bytes = await picked.readAsBytes();
-            setState(() => _productImageFiles[index] = bytes);
+            safeSetState(() => _productImageFiles[index] = bytes);
           },
           child: Container(
             width: double.infinity,

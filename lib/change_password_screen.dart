@@ -3,6 +3,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 
+import 'services/safe_state_mixin.dart';
+
 class ChangePasswordScreen extends StatefulWidget {
   static const routeName = '/change-password';
   const ChangePasswordScreen({super.key});
@@ -11,18 +13,19 @@ class ChangePasswordScreen extends StatefulWidget {
   State<ChangePasswordScreen> createState() => _ChangePasswordScreenState();
 }
 
-class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
-  static const _navy  = Color(0xFF081B36);
+class _ChangePasswordScreenState extends State<ChangePasswordScreen>
+    with SafeStateMixin {
+  static const _navy = Color(0xFF081B36);
   static const _beige = Color(0xFFE8D8C4);
 
-  final _oldPassCtrl  = TextEditingController();
-  final _newPassCtrl  = TextEditingController();
+  final _oldPassCtrl = TextEditingController();
+  final _newPassCtrl = TextEditingController();
   final _confPassCtrl = TextEditingController();
 
-  bool _oldVisible  = false;
-  bool _newVisible  = false;
+  bool _oldVisible = false;
+  bool _newVisible = false;
   bool _confVisible = false;
-  bool _isLoading   = false;
+  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -33,7 +36,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   }
 
   Future<void> _changePassword() async {
-    final old  = _oldPassCtrl.text.trim();
+    final old = _oldPassCtrl.text.trim();
     final newP = _newPassCtrl.text.trim();
     final conf = _confPassCtrl.text.trim();
 
@@ -50,23 +53,22 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       return;
     }
 
-    setState(() => _isLoading = true);
+    safeSetState(() => _isLoading = true);
 
     try {
       final prefs = await SharedPreferences.getInstance();
-final token = prefs.getString('token') ?? '';
-print('TOKEN: $token');
+      final token = prefs.getString('token') ?? '';
+      print('TOKEN: $token');
 
       final res = await http.put(
-        Uri.parse('https://factorybridge-backend-production-5b48.up.railway.app/api/auth/change-password'),
+        Uri.parse(
+          'https://factorybridge-backend-production-5b48.up.railway.app/api/auth/change-password',
+        ),
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer $token',
         },
-        body: jsonEncode({
-          'oldPassword': old,
-          'newPassword': newP,
-        }),
+        body: jsonEncode({'oldPassword': old, 'newPassword': newP}),
       );
 
       final data = jsonDecode(res.body);
@@ -82,12 +84,14 @@ print('TOKEN: $token');
       _showSnack('Connection error');
     }
 
-    setState(() => _isLoading = false);
+    safeSetState(() => _isLoading = false);
   }
 
   void _showSnack(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg, style: const TextStyle(fontFamily: 'Crimson'))),
+      SnackBar(
+        content: Text(msg, style: const TextStyle(fontFamily: 'Crimson')),
+      ),
     );
   }
 
@@ -104,10 +108,17 @@ print('TOKEN: $token');
               child: GestureDetector(
                 onTap: () => Navigator.pop(context),
                 child: Container(
-                  width: 36, height: 36,
+                  width: 36,
+                  height: 36,
                   decoration: const BoxDecoration(
-                    color: Color(0x26081B36), shape: BoxShape.circle),
-                  child: const Icon(Icons.arrow_back_ios_new, size: 16, color: _navy),
+                    color: Color(0x26081B36),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.arrow_back_ios_new,
+                    size: 16,
+                    color: _navy,
+                  ),
                 ),
               ),
             ),
@@ -123,7 +134,11 @@ print('TOKEN: $token');
                 ),
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: const [
-                  BoxShadow(color: Color(0x33081B36), blurRadius: 12, offset: Offset(0, 4)),
+                  BoxShadow(
+                    color: Color(0x33081B36),
+                    blurRadius: 12,
+                    offset: Offset(0, 4),
+                  ),
                 ],
               ),
               child: Row(
@@ -132,22 +147,40 @@ print('TOKEN: $token');
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Change\nPassword',
-                          style: TextStyle(fontFamily: 'Crimson',
-                              fontWeight: FontWeight.w700,
-                              fontSize: 24, color: _beige, height: 1.2)),
+                        const Text(
+                          'Change\nPassword',
+                          style: TextStyle(
+                            fontFamily: 'Crimson',
+                            fontWeight: FontWeight.w700,
+                            fontSize: 24,
+                            color: _beige,
+                            height: 1.2,
+                          ),
+                        ),
                         const SizedBox(height: 6),
-                        Text('Update your password regularly\nto keep your account safe.',
-                          style: TextStyle(fontFamily: 'Crimson', fontSize: 13,
-                              color: _beige.withValues(alpha: 0.75))),
+                        Text(
+                          'Update your password regularly\nto keep your account safe.',
+                          style: TextStyle(
+                            fontFamily: 'Crimson',
+                            fontSize: 13,
+                            color: _beige.withValues(alpha: 0.75),
+                          ),
+                        ),
                       ],
                     ),
                   ),
                   Container(
-                    width: 64, height: 64,
+                    width: 64,
+                    height: 64,
                     decoration: const BoxDecoration(
-                        color: Color(0x26E8D8C4), shape: BoxShape.circle),
-                    child: const Icon(Icons.lock_reset_rounded, size: 36, color: _beige),
+                      color: Color(0x26E8D8C4),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.lock_reset_rounded,
+                      size: 36,
+                      color: _beige,
+                    ),
                   ),
                 ],
               ),
@@ -161,9 +194,16 @@ print('TOKEN: $token');
                   decoration: BoxDecoration(
                     color: const Color(0xFFFBF7F2),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0x33E8D8C4), width: 1.5),
+                    border: Border.all(
+                      color: const Color(0x33E8D8C4),
+                      width: 1.5,
+                    ),
                     boxShadow: const [
-                      BoxShadow(color: Color(0x12081B36), blurRadius: 10, offset: Offset(0, 3)),
+                      BoxShadow(
+                        color: Color(0x12081B36),
+                        blurRadius: 10,
+                        offset: Offset(0, 3),
+                      ),
                     ],
                   ),
                   child: Column(
@@ -172,21 +212,24 @@ print('TOKEN: $token');
                         controller: _oldPassCtrl,
                         label: 'Current Password',
                         visible: _oldVisible,
-                        onToggle: () => setState(() => _oldVisible = !_oldVisible),
+                        onToggle: () =>
+                            setState(() => _oldVisible = !_oldVisible),
                       ),
                       const SizedBox(height: 16),
                       _buildField(
                         controller: _newPassCtrl,
                         label: 'New Password',
                         visible: _newVisible,
-                        onToggle: () => setState(() => _newVisible = !_newVisible),
+                        onToggle: () =>
+                            setState(() => _newVisible = !_newVisible),
                       ),
                       const SizedBox(height: 16),
                       _buildField(
                         controller: _confPassCtrl,
                         label: 'Confirm New Password',
                         visible: _confVisible,
-                        onToggle: () => setState(() => _confVisible = !_confVisible),
+                        onToggle: () =>
+                            setState(() => _confVisible = !_confVisible),
                       ),
                       const SizedBox(height: 24),
                       SizedBox(
@@ -196,15 +239,24 @@ print('TOKEN: $token');
                           style: ElevatedButton.styleFrom(
                             backgroundColor: _navy,
                             shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12)),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                           ),
                           onPressed: _isLoading ? null : _changePassword,
                           child: _isLoading
-                              ? const CircularProgressIndicator(color: _beige, strokeWidth: 2)
-                              : const Text('Update Password',
-                                  style: TextStyle(fontFamily: 'Crimson',
-                                      fontSize: 16, color: _beige,
-                                      fontWeight: FontWeight.w700)),
+                              ? const CircularProgressIndicator(
+                                  color: _beige,
+                                  strokeWidth: 2,
+                                )
+                              : const Text(
+                                  'Update Password',
+                                  style: TextStyle(
+                                    fontFamily: 'Crimson',
+                                    fontSize: 16,
+                                    color: _beige,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
                         ),
                       ),
                     ],
@@ -227,10 +279,17 @@ print('TOKEN: $token');
     return TextField(
       controller: controller,
       obscureText: !visible,
-      style: const TextStyle(fontFamily: 'Crimson', fontSize: 15, color: Color(0xFF081B36)),
+      style: const TextStyle(
+        fontFamily: 'Crimson',
+        fontSize: 15,
+        color: Color(0xFF081B36),
+      ),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: const TextStyle(fontFamily: 'Crimson', color: Color(0x99081B36)),
+        labelStyle: const TextStyle(
+          fontFamily: 'Crimson',
+          color: Color(0x99081B36),
+        ),
         filled: true,
         fillColor: const Color(0xFFF0E8DE),
         border: OutlineInputBorder(
@@ -246,8 +305,11 @@ print('TOKEN: $token');
           borderSide: const BorderSide(color: Color(0xFF081B36), width: 1.5),
         ),
         suffixIcon: IconButton(
-          icon: Icon(visible ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-              color: const Color(0x99081B36), size: 20),
+          icon: Icon(
+            visible ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+            color: const Color(0x99081B36),
+            size: 20,
+          ),
           onPressed: onToggle,
         ),
       ),

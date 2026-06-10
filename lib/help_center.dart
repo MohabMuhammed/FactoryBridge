@@ -9,6 +9,7 @@ import 'profile_data_store.dart';
 // ⬇️ New: link with local articles
 import 'help_data.dart' as help_data;
 import 'articles_list_screen.dart';
+import 'services/safe_state_mixin.dart';
 
 // ── Model ──
 class HelpCategory {
@@ -42,7 +43,7 @@ class HelpCenterScreen extends StatefulWidget {
   State<HelpCenterScreen> createState() => _HelpCenterScreenState();
 }
 
-class _HelpCenterScreenState extends State<HelpCenterScreen> {
+class _HelpCenterScreenState extends State<HelpCenterScreen> with SafeStateMixin {
   final TextEditingController _searchController = TextEditingController();
 
   List<HelpCategory> _categories = [];
@@ -90,30 +91,30 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
 
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(response.body);
-        setState(() {
+        safeSetState(() {
           _categories = data.map((e) => HelpCategory.fromJson(e)).toList();
           _isLoadingCategories = false;
         });
       } else {
-        setState(() => _isLoadingCategories = false);
+        safeSetState(() => _isLoadingCategories = false);
       }
     } catch (e) {
       if (!mounted) return;
-      setState(() => _isLoadingCategories = false);
+      safeSetState(() => _isLoadingCategories = false);
     }
   }
 
   // ── Search ──
   Future<void> _performSearch(String query) async {
     if (query.trim().isEmpty) {
-      setState(() {
+      safeSetState(() {
         _isSearching = false;
         _searchResults = [];
       });
       return;
     }
 
-    setState(() {
+    safeSetState(() {
       _isSearching = true;
       _isLoadingSearch = true;
     });
@@ -129,16 +130,16 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
 
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(response.body);
-        setState(() {
+        safeSetState(() {
           _searchResults = data.map((e) => HelpCategory.fromJson(e)).toList();
           _isLoadingSearch = false;
         });
       } else {
-        setState(() => _isLoadingSearch = false);
+        safeSetState(() => _isLoadingSearch = false);
       }
     } catch (e) {
       if (!mounted) return;
-      setState(() => _isLoadingSearch = false);
+      safeSetState(() => _isLoadingSearch = false);
     }
   }
 
@@ -242,7 +243,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
               }
 
               Navigator.pop(ctx);
-              setState(() => _isSendingEmail = true);
+              safeSetState(() => _isSendingEmail = true);
 
               try {
                 final response = await http
@@ -258,7 +259,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                     .timeout(const Duration(seconds: 15));
 
                 if (!mounted) return;
-                setState(() => _isSendingEmail = false);
+                safeSetState(() => _isSendingEmail = false);
 
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
@@ -279,7 +280,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                 );
               } catch (e) {
                 if (!mounted) return;
-                setState(() => _isSendingEmail = false);
+                safeSetState(() => _isSendingEmail = false);
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
                     content: Text('Connection error. Please try again.'),
@@ -562,7 +563,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
               ? GestureDetector(
                   onTap: () {
                     _searchController.clear();
-                    setState(() {
+                    safeSetState(() {
                       _isSearching = false;
                       _searchResults = [];
                     });

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../constants/colors.dart';
+import '../services/safe_state_mixin.dart';
 
 class FocusedInputField extends StatefulWidget {
   final String label;
@@ -27,13 +28,14 @@ class FocusedInputField extends StatefulWidget {
   State<FocusedInputField> createState() => _FocusedInputFieldState();
 }
 
-class _FocusedInputFieldState extends State<FocusedInputField> {
+class _FocusedInputFieldState extends State<FocusedInputField>
+    with SafeStateMixin {
   late final FocusNode _focusNode;
 
   @override
   void initState() {
     super.initState();
-    _focusNode = FocusNode()..addListener(() => setState(() {}));
+    _focusNode = FocusNode()..addListener(() => safeSetState(() {}));
   }
 
   @override

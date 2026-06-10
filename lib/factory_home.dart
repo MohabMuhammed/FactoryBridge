@@ -15,6 +15,7 @@ import 'package:http/http.dart' as http;
 import 'api/api_config.dart';
 import 'api/notifications_api.dart';
 import 'profile_data_store.dart';
+import 'services/safe_state_mixin.dart';
 
 class ProductionJobModel {
   final String orderNumber;
@@ -53,7 +54,7 @@ class FactoryHomeScreen extends StatefulWidget {
 }
 
 class _FactoryHomeScreenState extends State<FactoryHomeScreen>
-    with AutoRefreshRouteAware {
+    with AutoRefreshRouteAware, SafeStateMixin {
   static const Duration _minLoadDuration = Duration(milliseconds: 800);
 
   double _rating = 0;
@@ -101,12 +102,12 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
   Future<void> _refreshProductOptions() async {
     _factoryProducts = UserProfileStore.instance.current?.factoryProducts ?? [];
     await _loadFactoryRating(showShimmer: true);
-    if (mounted) setState(() {});
+    safeSetState(() {});
   }
 
   Future<void> _loadIncomingRequestsCount({bool showShimmer = false}) async {
     final startTime = DateTime.now();
-    if (showShimmer) setState(() => _isLoadingIncomingRequests = true);
+    if (showShimmer) safeSetState(() => _isLoadingIncomingRequests = true);
     try {
       final token = UserProfileStore.instance.authToken;
       if (token == null || token.isEmpty) {
@@ -115,7 +116,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
           if (elapsed < _minLoadDuration) {
             await Future.delayed(_minLoadDuration - elapsed);
           }
-          setState(() => _isLoadingIncomingRequests = false);
+          safeSetState(() => _isLoadingIncomingRequests = false);
         }
         return;
       }
@@ -204,7 +205,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
         if (elapsed < _minLoadDuration) {
           await Future.delayed(_minLoadDuration - elapsed);
         }
-        setState(() {
+        safeSetState(() {
           _incomingSampleRequestsCount = sampleCount;
           _incomingOrderRequestsCount = orderCount;
           _recentRequests = recent;
@@ -219,7 +220,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
         if (elapsed < _minLoadDuration) {
           await Future.delayed(_minLoadDuration - elapsed);
         }
-        setState(() => _isLoadingIncomingRequests = false);
+        safeSetState(() => _isLoadingIncomingRequests = false);
       }
     }
   }
@@ -277,7 +278,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
 
   Future<void> _loadFactoryRating({bool showShimmer = false}) async {
     final startTime = DateTime.now();
-    if (showShimmer) setState(() => _ratingLoading = true);
+    if (showShimmer) safeSetState(() => _ratingLoading = true);
     final token = UserProfileStore.instance.authToken;
     if (token == null || token.isEmpty) {
       debugPrint('Warning: No token available for loading factory rating');
@@ -285,22 +286,21 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
       if (elapsed < _minLoadDuration) {
         await Future.delayed(_minLoadDuration - elapsed);
       }
-      setState(() => _ratingLoading = false);
+      safeSetState(() => _ratingLoading = false);
       return;
     }
 
     try {
-      final profile = await FactoryApi.fetchCurrentFactoryProfile(token);
+      final profile = UserProfileStore.instance.current;
       if (profile == null) {
-        final elapsed = DateTime.now().difference(startTime);
-        if (elapsed < _minLoadDuration) {
-          await Future.delayed(_minLoadDuration - elapsed);
-        }
-        setState(() => _ratingLoading = false);
+        safeSetState(() => _ratingLoading = false);
         return;
       }
 
-      final reviews = await FactoryApi.fetchFactoryReviews(profile.id, token);
+      final reviews = await FactoryApi.fetchFactoryReviews(
+        UserProfileStore.instance.userId ?? '',
+        token,
+      );
       debugPrint('Reviews: ${reviews.length}');
 
       final average = reviews.isNotEmpty
@@ -324,7 +324,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
         if (elapsed < _minLoadDuration) {
           await Future.delayed(_minLoadDuration - elapsed);
         }
-        setState(() {
+        safeSetState(() {
           _rating = average;
           _newReviewsCount = newReviews;
           _ratingLoading = false;
@@ -343,7 +343,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
         if (elapsed < _minLoadDuration) {
           await Future.delayed(_minLoadDuration - elapsed);
         }
-        setState(() => _ratingLoading = false);
+        safeSetState(() => _ratingLoading = false);
       }
     }
   }

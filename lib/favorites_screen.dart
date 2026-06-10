@@ -3,6 +3,7 @@ import 'constants/colors.dart';
 import 'favorites_manager.dart';
 import 'factory_view.dart';
 import 'models/factory_listing_model.dart';
+import 'services/safe_state_mixin.dart';
 
 class FavoritesScreen extends StatefulWidget {
   static const routeName = '/favorites';
@@ -13,7 +14,7 @@ class FavoritesScreen extends StatefulWidget {
   State<FavoritesScreen> createState() => _FavoritesScreenState();
 }
 
-class _FavoritesScreenState extends State<FavoritesScreen> {
+class _FavoritesScreenState extends State<FavoritesScreen> with SafeStateMixin {
   bool _isLoading = true;
 
   @override
@@ -21,7 +22,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     super.initState();
     FavoritesManager.instance.loadFavorites().whenComplete(() {
       if (!mounted) return;
-      setState(() {
+      safeSetState(() {
         _isLoading = false;
       });
     });
@@ -106,7 +107,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           context,
           FactoryViewScreen.routeName,
           arguments: factory,
-        ).then((_) => setState(() {}));
+        ).then((_) => safeSetState(() {}));
       },
       child: Container(
         decoration: BoxDecoration(
@@ -161,7 +162,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   child: GestureDetector(
                     onTap: () async {
                       await FavoritesManager.instance.toggleFavorite(factory);
-                      setState(() {});
+                      safeSetState(() {});
                     },
                     child: Container(
                       width: 30,

@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'constants/colors.dart';
 import 'api/api_config.dart';
 import 'services/auto_refresh_route_aware.dart';
+import 'services/safe_state_mixin.dart';
 
 class DealsScreen extends StatefulWidget {
   static const routeName = '/deals';
@@ -14,7 +15,7 @@ class DealsScreen extends StatefulWidget {
 }
 
 class _DealsScreenState extends State<DealsScreen>
-    with AutoRefreshRouteAware {
+    with AutoRefreshRouteAware, SafeStateMixin {
   List<Map<String, dynamic>> _factories = [];
   bool _isLoading = true;
 
@@ -25,7 +26,7 @@ class _DealsScreenState extends State<DealsScreen>
   }
 
   Future<void> _loadDeals() async {
-    setState(() => _isLoading = true);
+    safeSetState(() => _isLoading = true);
     try {
       final url = apiUri('factory/all-offers');
       final res = await http.get(url);
@@ -33,12 +34,12 @@ class _DealsScreenState extends State<DealsScreen>
         final body = jsonDecode(res.body);
         print('DEALS DATA: ${body}');
 
-        setState(() {
+        safeSetState(() {
           _factories = List<Map<String, dynamic>>.from(body['data'] ?? []);
         });
       }
     } catch (_) {}
-    setState(() => _isLoading = false);
+    safeSetState(() => _isLoading = false);
   }
 
   void _showOfferDetails(

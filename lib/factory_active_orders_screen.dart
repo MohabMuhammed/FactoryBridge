@@ -3,6 +3,7 @@ import 'constants/colors.dart';
 import 'widgets/role_aware_nav_bar.dart';
 import 'api/production_order_api.dart';
 import 'services/auto_refresh_route_aware.dart';
+import 'services/safe_state_mixin.dart';
 import 'models/production_order_model.dart';
 import 'profile_data_store.dart';
 
@@ -20,7 +21,7 @@ class FactoryActiveOrdersScreen extends StatefulWidget {
 }
 
 class _FactoryActiveOrdersScreenState extends State<FactoryActiveOrdersScreen>
-    with AutoRefreshRouteAware {
+    with AutoRefreshRouteAware, SafeStateMixin {
   List<ProductionOrderModel> _orders = [];
   bool _isLoading = false;
   String? _errorMessage;
@@ -32,18 +33,18 @@ class _FactoryActiveOrdersScreenState extends State<FactoryActiveOrdersScreen>
   }
 
   Future<void> _loadOrders() async {
-    setState(() {
+    safeSetState(() {
       _isLoading = true;
       _errorMessage = null;
     });
     try {
       final token = UserProfileStore.instance.authToken ?? '';
       final orders = await ProductionOrderApi.getAcceptedOrders(token);
-      setState(() => _orders = orders);
+      safeSetState(() => _orders = orders);
     } catch (e) {
-      setState(() => _errorMessage = 'Failed to load orders: $e');
+      safeSetState(() => _errorMessage = 'Failed to load orders: $e');
     } finally {
-      setState(() => _isLoading = false);
+      safeSetState(() => _isLoading = false);
     }
   }
 

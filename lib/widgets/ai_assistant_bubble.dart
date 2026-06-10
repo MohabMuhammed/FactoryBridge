@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../chat_screen.dart';
 import '../constants/colors.dart';
 import '../profile_data_store.dart';
+import '../services/safe_state_mixin.dart';
 
 class AiAssistantBubble extends StatefulWidget {
   const AiAssistantBubble({super.key});
@@ -13,7 +14,7 @@ class AiAssistantBubble extends StatefulWidget {
 }
 
 class _AiAssistantBubbleState extends State<AiAssistantBubble>
-    with SingleTickerProviderStateMixin {
+    with SafeStateMixin, SingleTickerProviderStateMixin {
   static bool _hasShownIntroMessage = false;
   bool _showIntroMessage = false;
   Timer? _hideTimer;
@@ -25,12 +26,12 @@ class _AiAssistantBubbleState extends State<AiAssistantBubble>
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         _hasShownIntroMessage = true;
-        setState(() {
+        safeSetState(() {
           _showIntroMessage = true;
         });
         _hideTimer = Timer(const Duration(seconds: 5), () {
           if (!mounted) return;
-          setState(() {
+          safeSetState(() {
             _showIntroMessage = false;
           });
         });

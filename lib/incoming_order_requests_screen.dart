@@ -4,6 +4,7 @@ import 'api/notifications_api.dart';
 import 'profile_data_store.dart';
 import 'api/order_api.dart';
 import 'services/auto_refresh_route_aware.dart';
+import 'services/safe_state_mixin.dart';
 
 class _IncomingOrder {
   final String? brandName;
@@ -83,7 +84,7 @@ class IncomingOrderRequestsScreen extends StatefulWidget {
 
 class _IncomingOrderRequestsScreenState
     extends State<IncomingOrderRequestsScreen>
-    with AutoRefreshRouteAware {
+    with SafeStateMixin, AutoRefreshRouteAware {
   List<_IncomingOrder> _orders = [];
   bool _isLoading = true;
   String? _error;
@@ -104,7 +105,7 @@ class _IncomingOrderRequestsScreenState
     if (_highlightedOrderId != null) {
       Future.delayed(const Duration(seconds: 3), () {
         if (!mounted) return;
-        setState(() => _highlightedOrderId = null);
+        safeSetState(() => _highlightedOrderId = null);
       });
     }
     _load();
@@ -112,7 +113,7 @@ class _IncomingOrderRequestsScreenState
 
   Future<void> _load() async {
     if (!mounted) return;
-    setState(() {
+    safeSetState(() {
       _isLoading = true;
       _error = null;
     });
@@ -133,13 +134,13 @@ class _IncomingOrderRequestsScreenState
           .whereType<_IncomingOrder>()
           .toList();
       if (!mounted) return;
-      setState(() {
+      safeSetState(() {
         _orders = orders;
         _isLoading = false;
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() {
+      safeSetState(() {
         _error = e.toString();
         _isLoading = false;
       });
@@ -152,7 +153,7 @@ class _IncomingOrderRequestsScreenState
       await OrderApi.updateOrderStatus(order.orderId, status, token);
       await NotificationsApi.markAsRead(order.notificationId, token);
       if (!mounted) return;
-      setState(() => _orders.removeWhere((o) => o.orderId == order.orderId));
+      safeSetState(() => _orders.removeWhere((o) => o.orderId == order.orderId));
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Row(

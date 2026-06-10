@@ -6,6 +6,7 @@ import 'profile_data_store.dart';
 import 'widgets/role_aware_nav_bar.dart';
 import 'chat_conversation_screen.dart';
 import 'services/chat_unread_notifier.dart';
+import 'services/safe_state_mixin.dart';
 
 class ChatListScreen extends StatefulWidget {
   static const routeName = '/chat-list';
@@ -17,7 +18,7 @@ class ChatListScreen extends StatefulWidget {
 }
 
 class _ChatListScreenState extends State<ChatListScreen>
-    with AutoRefreshRouteAware {
+    with SafeStateMixin, AutoRefreshRouteAware {
   bool _isLoading = true;
   String _error = '';
   List<ChatConversationModel> _conversations = [];
@@ -31,7 +32,7 @@ class _ChatListScreenState extends State<ChatListScreen>
   }
 
   Future<void> _loadConversations() async {
-    setState(() {
+    safeSetState(() {
       _isLoading = true;
       _error = '';
     });
@@ -41,7 +42,7 @@ class _ChatListScreenState extends State<ChatListScreen>
       final data = await ChatApi.fetchConversations(token);
       await ChatUnreadNotifier.instance.ensureInitialized();
       if (!mounted) return;
-      setState(() {
+      safeSetState(() {
         _conversations = data
             .where((c) => c.participantName != 'FactoryBridge Support')
             .map(ChatUnreadNotifier.instance.applyLocalReadOverrides)
@@ -50,7 +51,7 @@ class _ChatListScreenState extends State<ChatListScreen>
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() {
+      safeSetState(() {
         _error = 'Unable to load chats. Please try again.';
         _isLoading = false;
       });
@@ -203,7 +204,7 @@ class _ChatListScreenState extends State<ChatListScreen>
       ),
       child: GestureDetector(
         onTap: () async {
-          setState(() {
+          safeSetState(() {
             final idx = _conversations.indexOf(conversation);
             if (idx != -1) {
               _conversations[idx] = ChatConversationModel(
@@ -333,13 +334,13 @@ class _ChatListScreenState extends State<ChatListScreen>
     final removedIndex = _conversations.indexOf(conversation);
 
     if (removedIndex != -1) {
-      setState(() => _conversations.removeAt(removedIndex));
+      safeSetState(() => _conversations.removeAt(removedIndex));
     }
 
     final success = await ChatApi.deleteConversation(conversation.id, token);
     if (!success) {
       if (mounted) {
-        setState(() {
+        safeSetState(() {
           _conversations.insert(
             removedIndex.clamp(0, _conversations.length),
             conversation,

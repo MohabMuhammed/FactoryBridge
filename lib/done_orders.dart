@@ -3,6 +3,7 @@ import 'constants/colors.dart';
 import 'widgets/role_aware_nav_bar.dart';
 import 'api/production_order_api.dart';
 import 'services/auto_refresh_route_aware.dart';
+import 'services/safe_state_mixin.dart';
 import 'models/production_order_model.dart';
 import 'profile_data_store.dart';
 
@@ -25,7 +26,7 @@ class DoneOrdersScreen extends StatefulWidget {
 }
 
 class _DoneOrdersScreenState extends State<DoneOrdersScreen>
-    with SingleTickerProviderStateMixin, AutoRefreshRouteAware {
+    with SingleTickerProviderStateMixin, AutoRefreshRouteAware, SafeStateMixin {
   late TabController _tabController;
   List<ProductionOrderModel> _deliveringOrders = [];
   List<ProductionOrderModel> _completedOrders = [];
@@ -44,8 +45,7 @@ class _DoneOrdersScreenState extends State<DoneOrdersScreen>
     _highlightedOrderId = widget.highlightOrderId;
     if (_highlightedOrderId != null) {
       Future.delayed(const Duration(seconds: 3), () {
-        if (!mounted) return;
-        setState(() => _highlightedOrderId = null);
+        safeSetState(() => _highlightedOrderId = null);
       });
     }
     _loadOrders();
@@ -58,7 +58,7 @@ class _DoneOrdersScreenState extends State<DoneOrdersScreen>
   }
 
   Future<void> _loadOrders() async {
-    setState(() {
+    safeSetState(() {
       _isLoading = true;
       _errorMessage = null;
     });
@@ -66,14 +66,14 @@ class _DoneOrdersScreenState extends State<DoneOrdersScreen>
       final token = UserProfileStore.instance.authToken ?? '';
       final delivering = await ProductionOrderApi.getDeliveringOrders(token);
       final completed = await ProductionOrderApi.getCompletedOrders(token);
-      setState(() {
+      safeSetState(() {
         _deliveringOrders = delivering;
         _completedOrders = completed;
       });
     } catch (e) {
-      setState(() => _errorMessage = 'Failed to load orders: $e');
+      safeSetState(() => _errorMessage = 'Failed to load orders: $e');
     } finally {
-      setState(() => _isLoading = false);
+      safeSetState(() => _isLoading = false);
     }
   }
 

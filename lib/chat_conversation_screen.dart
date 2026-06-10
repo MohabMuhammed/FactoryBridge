@@ -10,6 +10,7 @@ import 'models/chat_models.dart';
 import 'profile_data_store.dart';
 import 'services/chat_unread_notifier.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'services/safe_state_mixin.dart';
 
 const String kSocketUrl =
     'https://factorybridge-backend-production-5b48.up.railway.app';
@@ -24,7 +25,7 @@ class ChatConversationScreen extends StatefulWidget {
   State<ChatConversationScreen> createState() => _ChatConversationScreenState();
 }
 
-class _ChatConversationScreenState extends State<ChatConversationScreen> {
+class _ChatConversationScreenState extends State<ChatConversationScreen> with SafeStateMixin {
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
 
@@ -94,7 +95,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         createdAt: DateTime.now(),
         isMe: senderId == myUserId,
       );
-      setState(() {
+      safeSetState(() {
         _messages.add(msg);
         _isOtherTyping = false;
       });
@@ -110,14 +111,14 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       final senderId = data['senderId']?.toString() ?? '';
       final myUserId = UserProfileStore.instance.userId ?? '';
       if (senderId != myUserId) {
-        setState(() => _isOtherTyping = true);
+        safeSetState(() => _isOtherTyping = true);
         _scrollToBottom();
       }
     });
 
     _socket.on('stop_typing', (data) {
       if (_isDisposed || !mounted) return;
-      setState(() => _isOtherTyping = false);
+      safeSetState(() => _isOtherTyping = false);
     });
   }
 
@@ -143,7 +144,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   }
 
   Future<void> _loadMessages() async {
-    setState(() {
+    safeSetState(() {
       _isLoading = true;
       _error = '';
     });
@@ -151,7 +152,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       final token = UserProfileStore.instance.authToken;
       final data = await ChatApi.fetchMessages(widget.conversation.id, token);
       if (!mounted) return;
-      setState(() {
+      safeSetState(() {
         _messages = data;
         _isLoading = false;
       });
@@ -166,7 +167,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     } catch (e) {
       if (!mounted) return;
       final is404 = e.toString().contains('404');
-      setState(() {
+      safeSetState(() {
         _messages = [];
         _isLoading = false;
         _error = is404 ? '' : 'Unable to load conversation. Please try again.';
@@ -193,7 +194,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       isMe: true,
     );
 
-    setState(() {
+    safeSetState(() {
       _messages.add(localMsg);
       _messageController.clear();
       _isSending = true;
@@ -214,7 +215,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     } catch (_) {}
 
     if (!mounted) return;
-    setState(() => _isSending = false);
+    safeSetState(() => _isSending = false);
   }
 
   // ============================================================
@@ -306,7 +307,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   }
 
   Future<void> _sendAttachment(PlatformFile file) async {
-    setState(() => _isSending = true);
+    safeSetState(() => _isSending = true);
     try {
       final token = UserProfileStore.instance.authToken;
       final newMessage = await ChatApi.sendAttachment(
@@ -315,14 +316,14 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         token,
       );
       if (!mounted) return;
-      setState(() {
+      safeSetState(() {
         _messages.add(newMessage);
         _isSending = false;
       });
       _scrollToBottom();
     } catch (e) {
       if (!mounted) return;
-      setState(() => _isSending = false);
+      safeSetState(() => _isSending = false);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Unable to send attachment.')),
       );
@@ -333,7 +334,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   // Location
   // ============================================================
   Future<void> _sendLocation() async {
-    setState(() => _isSending = true);
+    safeSetState(() => _isSending = true);
 
     try {
       // 1. تأكدي من الـ permission
@@ -346,7 +347,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
               const SnackBar(content: Text('Location permission denied.')),
             );
           }
-          setState(() => _isSending = false);
+          safeSetState(() => _isSending = false);
           return;
         }
       }
@@ -361,7 +362,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
             ),
           );
         }
-        setState(() => _isSending = false);
+        safeSetState(() => _isSending = false);
         return;
       }
 
@@ -390,7 +391,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         isMe: true,
       );
 
-      setState(() {
+      safeSetState(() {
         _messages.add(localMsg);
         _isSending = false;
       });
@@ -409,7 +410,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       }
     } catch (e) {
       if (!mounted) return;
-      setState(() => _isSending = false);
+      safeSetState(() => _isSending = false);
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Unable to get location.')));
@@ -778,7 +779,7 @@ class _TypingBubble extends StatefulWidget {
 }
 
 class _TypingBubbleState extends State<_TypingBubble>
-    with SingleTickerProviderStateMixin {
+    with SafeStateMixin, SingleTickerProviderStateMixin {
   late AnimationController _controller;
 
   @override

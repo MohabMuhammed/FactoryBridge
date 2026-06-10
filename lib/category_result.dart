@@ -6,6 +6,7 @@ import 'api/api_config.dart';
 import 'favorites_manager.dart';
 import 'factory_view.dart';
 import 'models/factory_listing_model.dart';
+import 'services/safe_state_mixin.dart';
 
 class CategoryResultsScreen extends StatefulWidget {
   static const routeName = '/category-results';
@@ -17,7 +18,7 @@ class CategoryResultsScreen extends StatefulWidget {
   State<CategoryResultsScreen> createState() => _CategoryResultsScreenState();
 }
 
-class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
+class _CategoryResultsScreenState extends State<CategoryResultsScreen> with SafeStateMixin {
   List<FactoryListingModel> _results = [];
   bool _isLoading = true;
   String _error = '';
@@ -27,13 +28,13 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
     super.initState();
     FavoritesManager.instance.loadFavorites().then((_) {
       if (!mounted) return;
-      setState(() {});
+      safeSetState(() {});
     });
     _fetchByCategory();
   }
 
   Future<void> _fetchByCategory() async {
-    setState(() {
+    safeSetState(() {
       _isLoading = true;
       _error = '';
     });
@@ -51,19 +52,19 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
 
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(response.body);
-        setState(() {
+        safeSetState(() {
           _results = data.map((e) => FactoryListingModel.fromJson(e)).toList();
           _isLoading = false;
         });
       } else {
-        setState(() {
+        safeSetState(() {
           _error = 'Failed to load results. Please try again.';
           _isLoading = false;
         });
       }
     } catch (e) {
       if (!mounted) return;
-      setState(() {
+      safeSetState(() {
         _error = 'Connection error. Check your internet.';
         _isLoading = false;
       });
@@ -301,7 +302,7 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> {
                   child: GestureDetector(
                     onTap: () async {
                       await FavoritesManager.instance.toggleFavorite(item);
-                      setState(() {});
+                      safeSetState(() {});
                     },
                     child: Container(
                       width: 30,

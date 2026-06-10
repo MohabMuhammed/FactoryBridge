@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'package:image_picker/image_picker.dart';
 import 'package:http_parser/http_parser.dart';
 import 'dart:typed_data';
+import 'services/safe_state_mixin.dart';
 
 class PrivacySecurityScreen extends StatefulWidget {
   static const routeName = '/privacy-security';
@@ -15,7 +16,7 @@ class PrivacySecurityScreen extends StatefulWidget {
   State<PrivacySecurityScreen> createState() => _PrivacySecurityScreenState();
 }
 
-class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
+class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> with SafeStateMixin {
   static const _navy = Color(0xFF081B36);
   static const _beige = Color(0xFFE8D8C4);
 
@@ -48,7 +49,7 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
       final emailData = results[0] as Map<String, dynamic>;
       final privacyData = results[1] as Map<String, dynamic>;
       if (mounted) {
-        setState(() {
+        safeSetState(() {
           _isEmailVerified = emailData['isEmailVerified'] ?? false;
           _hideContactInfo = privacyData['hideContactInfo'] ?? false;
           _profileVisibility = privacyData['profileVisibility'] ?? 'Everyone';
@@ -57,12 +58,12 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
         });
       }
     } catch (_) {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) safeSetState(() => _isLoading = false);
     }
   }
 
   Future<void> _toggleHideContact(bool val) async {
-    setState(() => _hideContactInfo = val);
+    safeSetState(() => _hideContactInfo = val);
     await _api!.updatePrivacySettings(hideContactInfo: val);
   }
 
@@ -104,7 +105,7 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
       ),
     );
     if (chosen == null || chosen == current) return;
-    setState(() {
+    safeSetState(() {
       if (field == 'profile')
         _profileVisibility = chosen;
       else

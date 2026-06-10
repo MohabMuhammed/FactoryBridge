@@ -8,6 +8,7 @@ import 'constants/colors.dart';
 import 'favorites_manager.dart';
 import 'factory_view.dart';
 import 'models/factory_listing_model.dart';
+import 'services/safe_state_mixin.dart';
 
 class AllFactoriesScreen extends StatefulWidget {
   static const routeName = '/all-factories';
@@ -19,7 +20,7 @@ class AllFactoriesScreen extends StatefulWidget {
 }
 
 class _AllFactoriesScreenState extends State<AllFactoriesScreen>
-    with AutoRefreshRouteAware {
+    with SafeStateMixin, AutoRefreshRouteAware {
   final TextEditingController _searchController = TextEditingController();
   Timer? _debounce;
   bool _isLoading = true;
@@ -44,7 +45,7 @@ class _AllFactoriesScreenState extends State<AllFactoriesScreen>
     super.initState();
     FavoritesManager.instance.loadFavorites().then((_) {
       if (!mounted) return;
-      setState(() {});
+      safeSetState(() {});
     });
     _fetchFactories();
   }
@@ -58,7 +59,7 @@ class _AllFactoriesScreenState extends State<AllFactoriesScreen>
 
   Future<void> _fetchFactories() async {
     if (!mounted) return;
-    setState(() {
+    safeSetState(() {
       _isLoading = true;
       _error = '';
       _searchError = '';
@@ -84,18 +85,18 @@ class _AllFactoriesScreenState extends State<AllFactoriesScreen>
         _currentIndex = 0;
         _visibleFactories = _allFactories.take(_initialLoadCount).toList();
         _currentIndex = _visibleFactories.length;
-        setState(() {
+        safeSetState(() {
           _isLoading = false;
         });
       } else {
-        setState(() {
+        safeSetState(() {
           _error = 'Failed to load factories. Please try again.';
           _isLoading = false;
         });
       }
     } catch (e) {
       if (!mounted) return;
-      setState(() {
+      safeSetState(() {
         _error = 'Connection error. Check your internet.';
         _isLoading = false;
       });
@@ -110,7 +111,7 @@ class _AllFactoriesScreenState extends State<AllFactoriesScreen>
     final trimmed = query.trim();
     if (trimmed.isEmpty) {
       if (!mounted) return;
-      setState(() {
+      safeSetState(() {
         _isSearching = false;
         _isLoadingSearch = false;
         _searchResults = [];
@@ -119,7 +120,7 @@ class _AllFactoriesScreenState extends State<AllFactoriesScreen>
       return;
     }
 
-    setState(() {
+    safeSetState(() {
       _isSearching = true;
       _isLoadingSearch = true;
       _searchError = '';
@@ -139,20 +140,20 @@ class _AllFactoriesScreenState extends State<AllFactoriesScreen>
         final results = data
             .map((e) => FactoryListingModel.fromJson(e as Map<String, dynamic>))
             .toList();
-        setState(() {
+        safeSetState(() {
           _searchResults = results;
           _isLoadingSearch = false;
           _searchError = '';
         });
       } else {
-        setState(() {
+        safeSetState(() {
           _searchError = 'Search failed. Please try again.';
           _isLoadingSearch = false;
         });
       }
     } catch (e) {
       if (!mounted) return;
-      setState(() {
+      safeSetState(() {
         _searchError = 'Connection error. Check your internet.';
         _isLoadingSearch = false;
       });
@@ -171,7 +172,7 @@ class _AllFactoriesScreenState extends State<AllFactoriesScreen>
     _searchController.clear();
     _debounce?.cancel();
     if (!mounted) return;
-    setState(() {
+    safeSetState(() {
       _isSearching = false;
       _searchResults = [];
       _searchError = '';
@@ -181,7 +182,7 @@ class _AllFactoriesScreenState extends State<AllFactoriesScreen>
 
   void _loadMore() {
     if (_isLoadingMore || !_hasMore) return;
-    setState(() {
+    safeSetState(() {
       _isLoadingMore = true;
     });
 
@@ -191,7 +192,7 @@ class _AllFactoriesScreenState extends State<AllFactoriesScreen>
       nextIndex > _allFactories.length ? _allFactories.length : nextIndex,
     );
 
-    setState(() {
+    safeSetState(() {
       _visibleFactories.addAll(nextItems);
       _currentIndex = _visibleFactories.length;
       _isLoadingMore = false;
@@ -529,7 +530,7 @@ class _AllFactoriesScreenState extends State<AllFactoriesScreen>
                   onTap: () async {
                     await FavoritesManager.instance.toggleFavorite(item);
                     if (!mounted) return;
-                    setState(() {});
+                    safeSetState(() {});
                   },
                   child: Container(
                     width: 32,

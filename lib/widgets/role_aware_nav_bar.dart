@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../constants/colors.dart';
 import '../profile_data_store.dart';
 import '../services/chat_unread_notifier.dart';
+import '../services/safe_state_mixin.dart';
 
 class RoleAwareNavBar extends StatefulWidget {
   final int selectedIndex;
@@ -11,7 +12,7 @@ class RoleAwareNavBar extends StatefulWidget {
   State<RoleAwareNavBar> createState() => _RoleAwareNavBarState();
 }
 
-class _RoleAwareNavBarState extends State<RoleAwareNavBar> {
+class _RoleAwareNavBarState extends State<RoleAwareNavBar> with SafeStateMixin {
   static const List<String?> _assetIcons = [
     'assets/Home Icon.png',
     null,
@@ -31,7 +32,7 @@ class _RoleAwareNavBarState extends State<RoleAwareNavBar> {
     _chatUnreadCount = ChatUnreadNotifier.instance.count.value;
     _chatListener = () {
       if (!mounted) return;
-      setState(() {
+      safeSetState(() {
         _chatUnreadCount = ChatUnreadNotifier.instance.count.value;
       });
     };
@@ -53,7 +54,7 @@ class _RoleAwareNavBarState extends State<RoleAwareNavBar> {
     try {
       await ChatUnreadNotifier.instance.refresh();
       if (!mounted) return;
-      setState(() {
+      safeSetState(() {
         _chatUnreadCount = ChatUnreadNotifier.instance.count.value;
       });
     } catch (_) {

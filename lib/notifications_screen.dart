@@ -9,6 +9,7 @@ import 'brand_home.dart';
 import 'contract.dart';
 import 'chat_conversation_screen.dart';
 import 'api/chat_api.dart';
+import 'services/safe_state_mixin.dart';
 
 class NotificationsScreen extends StatefulWidget {
   static const routeName = '/notifications';
@@ -20,7 +21,7 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen>
-    with AutoRefreshRouteAware {
+    with SafeStateMixin, AutoRefreshRouteAware {
   List<NotificationModel> _notifications = [];
 
   bool _isLoading = true;
@@ -38,7 +39,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
     try {
       if (!mounted) return;
 
-      setState(() {
+      safeSetState(() {
         _isLoading = true;
 
         _error = null;
@@ -50,7 +51,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
 
       if (!mounted) return;
 
-      setState(() {
+      safeSetState(() {
         _notifications = notifications;
 
         _isLoading = false;
@@ -58,7 +59,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
     } catch (e) {
       if (!mounted) return;
 
-      setState(() {
+      safeSetState(() {
         _error = e.toString();
 
         _isLoading = false;
@@ -79,7 +80,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
 
       if (!mounted) return;
 
-      setState(() {
+      safeSetState(() {
         final index = _notifications.indexWhere((n) => n.id == notificationId);
 
         if (index != -1) {
@@ -111,7 +112,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
 
       if (!mounted) return;
 
-      setState(() {
+      safeSetState(() {
         _notifications = _notifications
             .map(
               (n) => NotificationModel(
@@ -143,7 +144,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
 
       if (!mounted) return;
 
-      setState(() => _notifications.removeWhere((n) => n.id == notificationId));
+      safeSetState(() => _notifications.removeWhere((n) => n.id == notificationId));
     } catch (_) {}
   }
 
@@ -984,7 +985,7 @@ class _FactoryInfoSheet extends StatefulWidget {
   State<_FactoryInfoSheet> createState() => _FactoryInfoSheetState();
 }
 
-class _FactoryInfoSheetState extends State<_FactoryInfoSheet> {
+class _FactoryInfoSheetState extends State<_FactoryInfoSheet> with SafeStateMixin {
   FactoryDetailModel? _details;
 
   bool _isLoading = true;
@@ -1007,7 +1008,7 @@ class _FactoryInfoSheetState extends State<_FactoryInfoSheet> {
       );
 
       if (mounted) {
-        setState(() {
+        safeSetState(() {
           _details = details;
 
           _isLoading = false;
@@ -1015,7 +1016,7 @@ class _FactoryInfoSheetState extends State<_FactoryInfoSheet> {
       }
     } catch (_) {
       if (mounted) {
-        setState(() => _isLoading = false);
+        safeSetState(() => _isLoading = false);
       }
     }
   }

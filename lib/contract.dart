@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../api/contract_api.dart';
 import 'profile_data_store.dart';
 import 'constants/colors.dart';
+import 'services/safe_state_mixin.dart';
 
 class ContractPage extends StatefulWidget {
   final String orderId;
@@ -11,7 +12,7 @@ class ContractPage extends StatefulWidget {
   State<ContractPage> createState() => _ContractPageState();
 }
 
-class _ContractPageState extends State<ContractPage> {
+class _ContractPageState extends State<ContractPage> with SafeStateMixin {
   Map<String, dynamic>? _contract;
   bool _isLoading = true;
   String? _error;
@@ -26,12 +27,12 @@ class _ContractPageState extends State<ContractPage> {
     try {
       final token = UserProfileStore.instance.authToken ?? '';
       final data = await ContractApi.getContractByOrder(widget.orderId, token);
-      setState(() {
+      safeSetState(() {
         _contract = data;
         _isLoading = false;
       });
     } catch (e) {
-      setState(() {
+      safeSetState(() {
         _error = e.toString();
         _isLoading = false;
       });

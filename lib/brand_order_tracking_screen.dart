@@ -6,6 +6,7 @@ import 'widgets/ai_assistant_bubble.dart';
 import 'models/production_order_model.dart';
 import 'profile_data_store.dart';
 import 'widgets/role_aware_nav_bar.dart';
+import 'services/safe_state_mixin.dart';
 
 class BrandOrderTrackingScreen extends StatefulWidget {
   static const routeName = '/brand-orders';
@@ -18,7 +19,7 @@ class BrandOrderTrackingScreen extends StatefulWidget {
 }
 
 class _BrandOrderTrackingScreenState extends State<BrandOrderTrackingScreen>
-    with AutoRefreshRouteAware {
+    with SafeStateMixin, AutoRefreshRouteAware {
   bool _isLoading = true;
   String _error = '';
   List<ProductionOrderModel> _orders = [];
@@ -30,7 +31,7 @@ class _BrandOrderTrackingScreenState extends State<BrandOrderTrackingScreen>
   }
 
   Future<void> _loadOrders() async {
-    setState(() {
+    safeSetState(() {
       _isLoading = true;
       _error = '';
     });
@@ -48,19 +49,19 @@ class _BrandOrderTrackingScreenState extends State<BrandOrderTrackingScreen>
       ordered.sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
       if (mounted) {
-        setState(() {
+        safeSetState(() {
           _orders = ordered;
         });
       }
     } catch (error) {
       if (mounted) {
-        setState(() {
+        safeSetState(() {
           _error = error.toString();
         });
       }
     } finally {
       if (mounted) {
-        setState(() {
+        safeSetState(() {
           _isLoading = false;
         });
       }

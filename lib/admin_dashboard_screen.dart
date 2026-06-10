@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'constants/colors.dart';
 import 'api/api_config.dart';
 import 'profile_data_store.dart';
+import 'services/safe_state_mixin.dart';
 
 //        ****Admin Credentials****
 // Email: basmala21102004@gmail.com
@@ -18,7 +19,7 @@ class AdminDashboardScreen extends StatefulWidget {
 }
 
 class _AdminDashboardScreenState extends State<AdminDashboardScreen>
-    with SingleTickerProviderStateMixin {
+    with SafeStateMixin, SingleTickerProviderStateMixin {
   late TabController _tabController;
 
   List<Map<String, dynamic>> _users = [];
@@ -123,55 +124,55 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
   }
 
   Future<void> _loadUsers() async {
-    setState(() => _loadingUsers = true);
+    safeSetState(() => _loadingUsers = true);
     try {
       final res = await http.get(apiUri('auth/admin/users'));
       if (res.statusCode == 200) {
         final body = jsonDecode(res.body);
-        setState(() => _users = List<Map<String, dynamic>>.from(body['data'] ?? []));
+        safeSetState(() => _users = List<Map<String, dynamic>>.from(body['data'] ?? []));
       }
     } catch (_) {}
-    setState(() => _loadingUsers = false);
+    safeSetState(() => _loadingUsers = false);
   }
 
   Future<void> _loadFactories() async {
-    setState(() => _loadingFactories = true);
+    safeSetState(() => _loadingFactories = true);
     try {
       final res = await http.get(apiUri('factory/admin/all'));
       if (res.statusCode == 200) {
         final body = jsonDecode(res.body);
-        setState(() => _factories = List<Map<String, dynamic>>.from(body['data'] ?? []));
+        safeSetState(() => _factories = List<Map<String, dynamic>>.from(body['data'] ?? []));
       }
     } catch (_) {}
-    setState(() => _loadingFactories = false);
+    safeSetState(() => _loadingFactories = false);
   }
 
   Future<void> _loadBrands() async {
-    setState(() => _loadingBrands = true);
+    safeSetState(() => _loadingBrands = true);
     try {
       final res = await http.get(apiUri('brand/admin/all'));
       if (res.statusCode == 200) {
         final body = jsonDecode(res.body);
-        setState(() => _brands = List<Map<String, dynamic>>.from(body['data'] ?? []));
+        safeSetState(() => _brands = List<Map<String, dynamic>>.from(body['data'] ?? []));
       }
     } catch (_) {}
-    setState(() => _loadingBrands = false);
+    safeSetState(() => _loadingBrands = false);
   }
 
   Future<void> _loadRequests() async {
-    setState(() => _loadingRequests = true);
+    safeSetState(() => _loadingRequests = true);
     try {
       final res = await http.get(apiUri('sampleRequests/admin/all'));
       if (res.statusCode == 200) {
         final body = jsonDecode(res.body);
-        setState(() => _requests = List<Map<String, dynamic>>.from(body['data'] ?? []));
+        safeSetState(() => _requests = List<Map<String, dynamic>>.from(body['data'] ?? []));
       }
     } catch (_) {}
-    setState(() => _loadingRequests = false);
+    safeSetState(() => _loadingRequests = false);
   }
 
   Future<void> _loadReports() async {
-    setState(() => _loadingReports = true);
+    safeSetState(() => _loadingReports = true);
     try {
       final token = UserProfileStore.instance.authToken ?? '';
       final res = await http.get(
@@ -183,10 +184,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       );
       if (res.statusCode == 200) {
         final body = jsonDecode(res.body);
-        setState(() => _reports = List<Map<String, dynamic>>.from(body['reports'] ?? []));
+        safeSetState(() => _reports = List<Map<String, dynamic>>.from(body['reports'] ?? []));
       }
     } catch (_) {}
-    setState(() => _loadingReports = false);
+    safeSetState(() => _loadingReports = false);
   }
 
   Future<void> _deleteUser(String userId) async {
@@ -588,7 +589,7 @@ void _showPaymentSheet(Map<String, dynamic> order) {
                       ),
                       child: TextField(
                         controller: _searchController,
-                        onChanged: (v) => setState(() => _searchQuery = v.toLowerCase().trim()),
+                        onChanged: (v) => safeSetState(() => _searchQuery = v.toLowerCase().trim()),
                         decoration: InputDecoration(
                           hintText: 'Search by name, email, location...',
                           hintStyle: const TextStyle(fontFamily: 'Crimson', fontSize: 14, color: Colors.black38),
@@ -596,7 +597,7 @@ void _showPaymentSheet(Map<String, dynamic> order) {
                           suffixIcon: _searchQuery.isNotEmpty
                               ? IconButton(
                                   icon: const Icon(Icons.close, size: 18, color: Colors.black38),
-                                  onPressed: () { _searchController.clear(); setState(() => _searchQuery = ''); })
+                                  onPressed: () { _searchController.clear(); safeSetState(() => _searchQuery = ''); })
                               : null,
                           border: InputBorder.none,
                           contentPadding: const EdgeInsets.symmetric(vertical: 12),

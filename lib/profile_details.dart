@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'constants/colors.dart';
 import 'profile_data_store.dart';
 import 'user_profile_form.dart';
+import 'services/safe_state_mixin.dart';
 
 class ProfileDetails extends StatefulWidget {
   static const routeName = '/profile-details';
@@ -12,7 +13,7 @@ class ProfileDetails extends StatefulWidget {
   State<ProfileDetails> createState() => _ProfileDetailsState();
 }
 
-class _ProfileDetailsState extends State<ProfileDetails> {
+class _ProfileDetailsState extends State<ProfileDetails> with SafeStateMixin {
   @override
   Widget build(BuildContext context) {
     final profile = UserProfileStore.instance.current;
@@ -50,7 +51,7 @@ class _ProfileDetailsState extends State<ProfileDetails> {
                               UserProfileForm.routeName,
                               arguments: profile.userType,
                             );
-                            if (mounted) setState(() {});
+                            if (mounted) safeSetState(() {});
                           },
                           child: const Text(
                             'Edit Profile',

@@ -6,6 +6,7 @@ import 'user_profile_form.dart';
 import 'selectusr.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'services/safe_state_mixin.dart';
 
 class SignupScreen extends StatefulWidget {
   static const routeName = '/signup';
@@ -17,7 +18,7 @@ class SignupScreen extends StatefulWidget {
   State<SignupScreen> createState() => _SignupScreenState();
 }
 
-class _SignupScreenState extends State<SignupScreen> {
+class _SignupScreenState extends State<SignupScreen> with SafeStateMixin {
   static const _navy = Color(0xFF081B36);
   static const _beige = Color(0xFFE8D8C4);
 
@@ -344,7 +345,7 @@ class _SignupScreenState extends State<SignupScreen> {
                               obscureText: !_showPassword,
                               showToggle: true,
                               isVisible: _showPassword,
-                              onToggle: () => setState(
+                              onToggle: () => safeSetState(
                                 () => _showPassword = !_showPassword,
                               ),
                               validator: (v) {
@@ -364,7 +365,7 @@ class _SignupScreenState extends State<SignupScreen> {
                               obscureText: !_showConfirmPassword,
                               showToggle: true,
                               isVisible: _showConfirmPassword,
-                              onToggle: () => setState(
+                              onToggle: () => safeSetState(
                                 () => _showConfirmPassword =
                                     !_showConfirmPassword,
                               ),

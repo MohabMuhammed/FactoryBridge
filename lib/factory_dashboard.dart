@@ -8,6 +8,7 @@ import 'factory_active_orders_screen.dart';
 import 'done_orders.dart';
 import 'active_requests_screen.dart';
 import 'services/auto_refresh_route_aware.dart';
+import 'services/safe_state_mixin.dart';
 
 import 'dart:convert';
 import 'package:http/http.dart' as http;
@@ -66,7 +67,7 @@ class FactoryDashboardScreen extends StatefulWidget {
 }
 
 class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
-    with AutoRefreshRouteAware {
+    with AutoRefreshRouteAware, SafeStateMixin {
   static const Duration _minLoadDuration = Duration(milliseconds: 800);
 
   int _activeOrders = 0;
@@ -76,11 +77,6 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
   bool _offersLoading = false;
   bool _ordersLoading = false;
 
-  void _safeSetState(VoidCallback fn) {
-    if (!mounted) return;
-    setState(fn);
-  }
-
   @override
   void initState() {
     super.initState();
@@ -89,14 +85,14 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
   }
 
   Future<void> _loadOrders() async {
-    _safeSetState(() => _ordersLoading = true);
+    safeSetState(() => _ordersLoading = true);
     try {
       final token = UserProfileStore.instance.authToken ?? '';
       final accepted = await ProductionOrderApi.getAcceptedOrders(token);
       final completed = await ProductionOrderApi.getCompletedOrders(token);
       final delivering = await ProductionOrderApi.getDeliveringOrders(token);
       final recent = await _fetchRecentRequests(token);
-      _safeSetState(() {
+      safeSetState(() {
         _activeOrders = accepted.length;
         _completedOrders = completed.length + delivering.length;
         _recentJobs = recent;
@@ -105,11 +101,11 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
       debugPrint('Failed to load active orders data: $e');
     }
     await Future.delayed(_minLoadDuration);
-    _safeSetState(() => _ordersLoading = false);
+    safeSetState(() => _ordersLoading = false);
   }
 
   Future<void> _loadOffers() async {
-    _safeSetState(() => _offersLoading = true);
+    safeSetState(() => _offersLoading = true);
     try {
       final token = UserProfileStore.instance.authToken;
       final url = apiUri('factory/offers');
@@ -119,13 +115,13 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
       );
       if (res.statusCode == 200) {
         final body = jsonDecode(res.body);
-        _safeSetState(() {
+        safeSetState(() {
           _offers = List<Map<String, dynamic>>.from(body['data'] ?? []);
         });
       }
     } catch (_) {}
     await Future.delayed(_minLoadDuration);
-    _safeSetState(() => _offersLoading = false);
+    safeSetState(() => _offersLoading = false);
   }
 
   Future<List<RecentRequestModel>> _fetchRecentRequests(String? token) async {

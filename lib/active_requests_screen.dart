@@ -4,6 +4,7 @@ import 'api/notifications_api.dart';
 import 'profile_data_store.dart';
 import 'api/order_api.dart';
 import 'services/auto_refresh_route_aware.dart';
+import 'services/safe_state_mixin.dart';
 
 class _IncomingRequest {
   final String? brandName;
@@ -100,7 +101,7 @@ class IncomingRequestsScreen extends StatefulWidget {
 }
 
 class _IncomingRequestsScreenState extends State<IncomingRequestsScreen>
-    with AutoRefreshRouteAware {
+    with SafeStateMixin, AutoRefreshRouteAware {
   List<_IncomingRequest> _requests = [];
   bool _isLoading = true;
   String? _error;
@@ -121,7 +122,7 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen>
     if (_highlightedRequestId != null) {
       Future.delayed(const Duration(seconds: 3), () {
         if (!mounted) return;
-        setState(() => _highlightedRequestId = null);
+        safeSetState(() => _highlightedRequestId = null);
       });
     }
     _load();
@@ -129,7 +130,7 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen>
 
   Future<void> _load() async {
     if (!mounted) return;
-    setState(() {
+    safeSetState(() {
       _isLoading = true;
       _error = null;
     });
@@ -150,13 +151,13 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen>
           .whereType<_IncomingRequest>()
           .toList();
       if (!mounted) return;
-      setState(() {
+      safeSetState(() {
         _requests = requests;
         _isLoading = false;
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() {
+      safeSetState(() {
         _error = e.toString();
         _isLoading = false;
       });
@@ -178,7 +179,7 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen>
       }
       await NotificationsApi.markAsRead(req.notificationId, token);
       if (!mounted) return;
-      setState(
+      safeSetState(
         () => _requests.removeWhere((r) => r.requestId == req.requestId),
       );
       ScaffoldMessenger.of(context).showSnackBar(

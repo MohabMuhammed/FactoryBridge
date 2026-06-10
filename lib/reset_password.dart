@@ -5,6 +5,7 @@ import 'constants/colors.dart';
 import 'widgets/focused_input_field.dart';
 import 'api/api_config.dart';
 import 'login.dart';
+import 'services/safe_state_mixin.dart';
 
 class ResetPasswordScreen extends StatefulWidget {
   static const routeName = '/reset-password';
@@ -15,7 +16,7 @@ class ResetPasswordScreen extends StatefulWidget {
   State<ResetPasswordScreen> createState() => _ResetPasswordScreenState();
 }
 
-class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
+class _ResetPasswordScreenState extends State<ResetPasswordScreen> with SafeStateMixin {
   final _formKey = GlobalKey<FormState>();
   final _newPasswordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
@@ -32,7 +33,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
   Future<void> _resetPassword(String email, String otp) async {
     if (_formKey.currentState!.validate()) {
-      setState(() => _isLoading = true);
+      safeSetState(() => _isLoading = true);
 
       try {
         final url = apiUri('auth/reset-password');
@@ -48,7 +49,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         );
 
         final data = jsonDecode(response.body);
-        setState(() => _isLoading = false);
+        safeSetState(() => _isLoading = false);
 
         if (response.statusCode == 200) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -66,7 +67,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
           _showErrorSnackBar(data["message"] ?? "Reset failed");
         }
       } catch (e) {
-        setState(() => _isLoading = false);
+        safeSetState(() => _isLoading = false);
         _showErrorSnackBar("Connection error");
       }
     }
@@ -133,7 +134,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 showToggle: true,
                 isTextVisible: _showNewPassword,
                 onToggle: () =>
-                    setState(() => _showNewPassword = !_showNewPassword),
+                    safeSetState(() => _showNewPassword = !_showNewPassword),
                 validator: (value) => (value == null || value.length < 6)
                     ? 'Password must be at least 6 characters'
                     : null,
@@ -150,7 +151,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 obscureText: !_showConfirmPassword,
                 showToggle: true,
                 isTextVisible: _showConfirmPassword,
-                onToggle: () => setState(
+                onToggle: () => safeSetState(
                   () => _showConfirmPassword = !_showConfirmPassword,
                 ),
                 validator: (value) => (value != _newPasswordController.text)
