@@ -400,13 +400,14 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> with Safe
                               overflow: TextOverflow.ellipsis,
                             ),
                           )).toList(),
-                          onChanged: (f) {
-                            setStateDialog(() => _selectedFactory = f);
-                            if (f != null) {
-                              final id = f['_id']?.toString() ?? f['id']?.toString() ?? '';
-                              if (id.isNotEmpty) fetchOrders(id);
-                            }
-                          },
+                     onChanged: (f) {
+  setStateDialog(() => _selectedFactory = f);
+  if (f != null) {
+    print('🏭 Factory object: $f'); // ← ضيف السطر ده
+    final id = f['_id']?.toString() ?? f['id']?.toString() ?? '';
+    if (id.isNotEmpty) fetchOrders(id);
+  }
+},
                         ),
                 ],
 
