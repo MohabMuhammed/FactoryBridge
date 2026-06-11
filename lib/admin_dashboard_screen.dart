@@ -250,7 +250,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       );
       if (!mounted) return;
       if (res.statusCode == 200) {
-        final contract = jsonDecode(res.body)['contract'];
+final contract = jsonDecode(res.body);
         _showContractSheet(contract);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -323,15 +323,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             ]),
             const SizedBox(height: 20),
             _contractSection('Parties', Icons.handshake_outlined, [
-              _contractRow('Brand', c['brand'] ?? '-'),
-              _contractRow('Factory', c['factory'] ?? '-'),
+       _contractRow('Brand', c['brandInfo']?['name'] ?? c['brand'] ?? '-'),
+_contractRow('Factory', c['factoryInfo']?['name'] ?? c['factory'] ?? '-'),
             ]),
             const SizedBox(height: 14),
             _contractSection('Order Details', Icons.receipt_outlined, [
-              _contractRow('Product', order['productType'] ?? '-'),
-              _contractRow('Quantity', '${order['quantity'] ?? '-'}'),
-              _contractRow('Delivery Date', order['deliveryDate']?.toString().substring(0, 10) ?? '-'),
-              _contractRow('Urgency', order['urgencyLevel'] ?? '-'),
+            _contractRow('Product', order['productName'] ?? '-'),
+_contractRow('Quantity', '${order['quantity'] ?? '-'}'),
+_contractRow('Delivery Date', order['deliveryDate']?.toString().substring(0, 10) ?? '-'),
+_contractRow('Shipping', order['shippingMethod'] ?? '-'),
             ]),
             const SizedBox(height: 14),
             _contractSection('Approvals', Icons.verified_outlined, [
@@ -643,11 +643,11 @@ void _showPaymentSheet(Map<String, dynamic> order) {
       final r = _reports[i];
       final isResolved = r['status'] == 'resolved';
       final reason = r['reason'] ?? '';
-      final orderId = r['orderId']?.toString();
+final orderId = (r['orderId'] ?? r['order'])?. toString();
       final factoryName = r['factoryName']?.toString() ?? '';
 
       // ── Action visibility map ──────────────────────────────────
-final showViewContract = ['Payment Issue', 'Delivery Problem', 'Contract Violation'].contains(reason);   
+final showViewContract = orderId != null && orderId.isNotEmpty;
    final showWarnFactory   = ['Product Quality', 'Delivery Problem'].contains(reason);
       final showSuspend       = ['Fraud / Scam', 'Contract Violation'].contains(reason);
       final showContactFactory = reason != 'Other' ? true : true; // always shown
@@ -781,7 +781,7 @@ final showViewContract = ['Payment Issue', 'Delivery Problem', 'Contract Violati
         label: 'View Payment',
         icon: Icons.payment_outlined,
         color: Colors.indigo,
-onTap: () => _viewPayment(orderId!),
+onTap: () { if (orderId != null) _viewPayment(orderId); },
       ),
                         if (showViewContract && orderId != null && orderId.isNotEmpty)
                           _actionButton(
