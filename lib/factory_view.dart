@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shimmer/shimmer.dart';
@@ -32,7 +33,8 @@ class FactoryViewScreen extends StatefulWidget {
   State<FactoryViewScreen> createState() => _FactoryViewScreenState();
 }
 
-class _FactoryViewScreenState extends State<FactoryViewScreen> with SafeStateMixin {
+class _FactoryViewScreenState extends State<FactoryViewScreen>
+    with SafeStateMixin {
   int _activeTab = 0;
   FactoryDetailModel? _details;
   List<ReviewModel> _reviews = [];
@@ -578,54 +580,48 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> with SafeStateMix
             Expanded(
               child: Container(
                 width: double.infinity,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFF5F0E8),
-                  borderRadius: BorderRadius.only(
-                    topLeft: Radius.circular(30),
-                    topRight: Radius.circular(30),
-                  ),
-                ),
+                decoration: const BoxDecoration(color: Color(0xFFF5F0E8)),
                 child: Column(
                   children: [
                     const SizedBox(height: 20),
                     _buildActionRow(),
-//                     const SizedBox(height: 20),
-//                     Padding(
-//   padding: const EdgeInsets.symmetric(horizontal: 20),
-//   child: SizedBox(
-//     width: double.infinity,
-//     child: OutlinedButton.icon(
-//       style: OutlinedButton.styleFrom(
-//         side: const BorderSide(color: AppColors.primaryBlue, width: 1.5),
-//         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-//         padding: const EdgeInsets.symmetric(vertical: 13),
-//         backgroundColor: Colors.white,
-//       ),
-//       onPressed: () {
-//         Navigator.push(
-//           context,
-//           MaterialPageRoute(
-//             builder: (_) => FactoryProductsScreen(
-//               factoryId: widget.factory.id,
-//               factoryName: _details?.name ?? widget.factory.factoryName,
-//               initialProducts: _factoryProducts,
-//             ),
-//           ),
-//         );
-//       },
-//       icon: const Icon(Icons.grid_view_rounded, color: AppColors.primaryBlue, size: 18),
-//       label: const Text(
-//         'View All Products',
-//         style: TextStyle(
-//           color: AppColors.primaryBlue,
-//           fontFamily: 'Crimson',
-//           fontWeight: FontWeight.w700,
-//           fontSize: 14,
-//         ),
-//       ),
-//     ),
-//   ),
-// ),
+                    //                     const SizedBox(height: 20),
+                    //                     Padding(
+                    //   padding: const EdgeInsets.symmetric(horizontal: 20),
+                    //   child: SizedBox(
+                    //     width: double.infinity,
+                    //     child: OutlinedButton.icon(
+                    //       style: OutlinedButton.styleFrom(
+                    //         side: const BorderSide(color: AppColors.primaryBlue, width: 1.5),
+                    //         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    //         padding: const EdgeInsets.symmetric(vertical: 13),
+                    //         backgroundColor: Colors.white,
+                    //       ),
+                    //       onPressed: () {
+                    //         Navigator.push(
+                    //           context,
+                    //           MaterialPageRoute(
+                    //             builder: (_) => FactoryProductsScreen(
+                    //               factoryId: widget.factory.id,
+                    //               factoryName: _details?.name ?? widget.factory.factoryName,
+                    //               initialProducts: _factoryProducts,
+                    //             ),
+                    //           ),
+                    //         );
+                    //       },
+                    //       icon: const Icon(Icons.grid_view_rounded, color: AppColors.primaryBlue, size: 18),
+                    //       label: const Text(
+                    //         'View All Products',
+                    //         style: TextStyle(
+                    //           color: AppColors.primaryBlue,
+                    //           fontFamily: 'Crimson',
+                    //           fontWeight: FontWeight.w700,
+                    //           fontSize: 14,
+                    //         ),
+                    //       ),
+                    //     ),
+                    //   ),
+                    // ),
                     _buildTabSwitcher(),
                     const SizedBox(height: 16),
                     Expanded(child: _buildTabContent()),
@@ -640,142 +636,150 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> with SafeStateMix
   }
 
   Widget _buildCover(BuildContext context) {
-    return Stack(
-      children: [
-        SizedBox(
-          height: 260,
-          width: double.infinity,
-          child: (_details?.imageUrl.isNotEmpty ?? false)
-              ? _details!.imageUrl.startsWith('http')
-                    ? Image.network(_details!.imageUrl, fit: BoxFit.cover)
-                    : Image.asset(_details!.imageUrl, fit: BoxFit.cover)
-              : widget.factory.imageUrl.isEmpty
-              ? Container(color: AppColors.primaryBlue)
-              : widget.factory.imageUrl.startsWith('http')
-              ? Image.network(widget.factory.imageUrl, fit: BoxFit.cover)
-              : Image.asset(widget.factory.imageUrl, fit: BoxFit.cover),
-        ),
-        Container(
-          height: 260,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Colors.black.withValues(alpha: 0.24),
-                Colors.black.withValues(alpha: 0.04),
-              ],
+    return SizedBox(
+      height: 230,
+      width: double.infinity,
+      child: Stack(
+        children: [
+          SizedBox(
+            height: 230,
+            width: double.infinity,
+            child: (_details?.imageUrl.isNotEmpty ?? false)
+                ? _details!.imageUrl.startsWith('http')
+                      ? Image.network(_details!.imageUrl, fit: BoxFit.cover)
+                      : Image.asset(_details!.imageUrl, fit: BoxFit.cover)
+                : widget.factory.imageUrl.isEmpty
+                ? Container(color: AppColors.primaryBlue)
+                : widget.factory.imageUrl.startsWith('http')
+                ? Image.network(widget.factory.imageUrl, fit: BoxFit.cover)
+                : Image.asset(widget.factory.imageUrl, fit: BoxFit.cover),
+          ),
+          // Blur backdrop filter
+          SizedBox(
+            height: 230,
+            width: double.infinity,
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 1.5, sigmaY: 1.5),
+              child: Container(color: Colors.transparent),
             ),
           ),
-        ),
-        Positioned(
-          top: 16,
-          left: 16,
-          child: CircleAvatar(
-            radius: 20,
-            backgroundColor: Colors.white.withValues(alpha: 0.92),
-            child: IconButton(
-              icon: const Icon(Icons.arrow_back, color: Colors.black87),
-              onPressed: () => Navigator.pop(context),
+          // Gradient overlay
+          Container(
+            height: 230,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.black.withValues(alpha: 0.50),
+                  Colors.black.withValues(alpha: 0.24),
+                ],
+              ),
             ),
           ),
-        ),
-        Positioned(
-          left: 20,
-          right: 20,
-          bottom: 24,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                _details?.name ?? widget.factory.factoryName,
-                style: const TextStyle(
-                  fontFamily: 'Crimson',
-                  color: AppColors.accentBeige,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 28,
-                  shadows: [
-                    Shadow(
-                      color: Colors.black54,
-                      blurRadius: 8,
-                      offset: Offset(0, 2),
+          Positioned(
+            top: 16,
+            left: 16,
+            child: Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.black.withValues(alpha: 0.35),
+              ),
+              child: IconButton(
+                icon: const Icon(Icons.arrow_back, color: Colors.white),
+                onPressed: () => Navigator.pop(context),
+                iconSize: 18,
+                padding: EdgeInsets.zero,
+              ),
+            ),
+          ),
+          Positioned(
+            left: 20,
+            right: 20,
+            bottom: 24,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _details?.name ?? widget.factory.factoryName,
+                  style: const TextStyle(
+                    fontFamily: 'Crimson',
+                    color: AppColors.accentBeige,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 28,
+                    shadows: [
+                      Shadow(
+                        color: Colors.black54,
+                        blurRadius: 8,
+                        offset: Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            ((_totalReviews > 0
+                                        ? _averageRating
+                                        : _details?.rating) ??
+                                    widget.factory.rating)
+                                .toStringAsFixed(1),
+                            style: const TextStyle(
+                              color: AppColors.accentBeige,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          const Icon(
+                            Icons.star,
+                            size: 14,
+                            color: Color(0xFFFFC107),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Text(
+                        'Verified Supplier',
+                        style: TextStyle(
+                          color: AppColors.accentBeige,
+                          fontSize: 12,
+                          fontFamily: 'Crimson',
+                        ),
+                      ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                _details?.description ?? widget.factory.description,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontFamily: 'Crimson',
-                  color: AppColors.accentBeige,
-                  fontSize: 14,
-                  shadows: [Shadow(color: Colors.black54, blurRadius: 6)],
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          ((_totalReviews > 0
-                                      ? _averageRating
-                                      : _details?.rating) ??
-                                  widget.factory.rating)
-                              .toStringAsFixed(1),
-                          style: const TextStyle(
-                            color: AppColors.accentBeige,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        const Icon(
-                          Icons.star,
-                          size: 14,
-                          color: Color(0xFFFFC107),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: const Text(
-                      'Verified Supplier',
-                      style: TextStyle(
-                        color: AppColors.accentBeige,
-                        fontSize: 12,
-                        fontFamily: 'Crimson',
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -797,7 +801,8 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> with SafeStateMix
                       myId: myId,
                       otherId: widget.factory.userId,
                       otherName: _details?.name ?? widget.factory.factoryName,
-                      otherImageUrl: _details?.imageUrl ?? widget.factory.imageUrl,
+                      otherImageUrl:
+                          _details?.imageUrl ?? widget.factory.imageUrl,
                     );
                     Navigator.pushNamed(
                       context,
@@ -808,28 +813,29 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> with SafeStateMix
                 ),
               ),
               const SizedBox(width: 12),
-             Expanded(
-  child: _buildActionButton(
-    icon: Icons.grid_view_rounded,
-    label: 'View available Products',
-    color: AppColors.buttonBlue,
-    onPressed: () {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => FactoryProductsScreen(
-            factoryId: widget.factory.id,
-            factoryName: _details?.name ?? widget.factory.factoryName,
-            initialProducts: _factoryProducts,
-          ),
-        ),
-      );
-    },
-  ),
-),
+              Expanded(
+                child: _buildActionButton(
+                  icon: Icons.grid_view_rounded,
+                  label: 'View Products',
+                  color: AppColors.buttonBlue,
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => FactoryProductsScreen(
+                          factoryId: widget.factory.id,
+                          factoryName:
+                              _details?.name ?? widget.factory.factoryName,
+                          initialProducts: _factoryProducts,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 5),
           Row(
             children: [
               Expanded(
@@ -853,18 +859,22 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> with SafeStateMix
                     FavoritesManager.instance.isFavorite(widget.factory.id)
                         ? Icons.favorite
                         : Icons.favorite_border,
-                    color: FavoritesManager.instance.isFavorite(widget.factory.id)
+                    color:
+                        FavoritesManager.instance.isFavorite(widget.factory.id)
                         ? Colors.red
                         : AppColors.navyBlue,
                   ),
                   onPressed: () async {
-                    await FavoritesManager.instance.toggleFavorite(widget.factory);
+                    await FavoritesManager.instance.toggleFavorite(
+                      widget.factory,
+                    );
                     safeSetState(() {});
                   },
                 ),
               ),
             ],
           ),
+          const SizedBox(height: 5),
         ],
       ),
     );
@@ -1460,15 +1470,15 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> with SafeStateMix
         review.userId == myId;
   }
 
- bool _canEditReview(ReviewModel review) {
-  final myId = UserProfileStore.instance.userId;
-  print('myId: $myId');
-  print('review.userId: ${review.userId}');
-  return myId != null &&
-      myId.isNotEmpty &&
-      review.userId.isNotEmpty &&
-      review.userId == myId;
-}
+  bool _canEditReview(ReviewModel review) {
+    final myId = UserProfileStore.instance.userId;
+    print('myId: $myId');
+    print('review.userId: ${review.userId}');
+    return myId != null &&
+        myId.isNotEmpty &&
+        review.userId.isNotEmpty &&
+        review.userId == myId;
+  }
 
   Future<void> _deleteReview(String reviewId) async {
     final token = UserProfileStore.instance.authToken ?? '';
@@ -1837,7 +1847,8 @@ class CreateOrderSheet extends StatefulWidget {
   State<CreateOrderSheet> createState() => _CreateOrderSheetState();
 }
 
-class _CreateOrderSheetState extends State<CreateOrderSheet> with SafeStateMixin {
+class _CreateOrderSheetState extends State<CreateOrderSheet>
+    with SafeStateMixin {
   final _formKey = GlobalKey<FormState>();
   bool _isSubmitting = false;
   List<String> materials = [];
@@ -1863,9 +1874,7 @@ class _CreateOrderSheetState extends State<CreateOrderSheet> with SafeStateMixin
   bool _isLoadingProducts = true;
 
   final List<String> urgencyLevels = ['Normal', 'Urgent', 'Very Urgent'];
-final List<String> shippingOptions = [
-  'Standard', 'Express', 'Same Day',
-];
+  final List<String> shippingOptions = ['Standard', 'Express', 'Same Day'];
 
   @override
   void initState() {
@@ -1876,8 +1885,9 @@ final List<String> shippingOptions = [
       selectedProduct = _factoryProducts.first;
       selectedProductType = _factoryProducts.first.productName;
     }
-      _quantityController.addListener(() => safeSetState(() {})); // ← أضيفي السطر ده
-
+    _quantityController.addListener(
+      () => safeSetState(() {}),
+    ); // ← أضيفي السطر ده
   }
 
   @override
@@ -1892,7 +1902,8 @@ final List<String> shippingOptions = [
     _specificationsController.dispose();
     super.dispose();
   }
-    double get totalPrice {
+
+  double get totalPrice {
     if (selectedProduct == null) return 0;
     final priceStr = selectedProduct!.price.replaceAll(RegExp(r'[^\d.]'), '');
     final unitPrice = double.tryParse(priceStr) ?? 0;
@@ -1940,14 +1951,14 @@ final List<String> shippingOptions = [
         'notes': '',
         'materials': selectedMaterial ?? '',
         'manufacturingTime': selectedUrgency ?? 'Normal',
-        'totalPrice': totalPrice,      // ✅ اللي بيحسبه من unit price × quantity
-  'deposit': deposit,            // ✅ مثلاً totalPrice * 0.30
-  'paymentMethod': paymentMethod,
-'currency': 'EGP',  // ✅ غيري USD لـ EGP
-
+        'totalPrice': totalPrice, // ✅ اللي بيحسبه من unit price × quantity
+        'deposit': deposit, // ✅ مثلاً totalPrice * 0.30
+        'paymentMethod': paymentMethod,
+        'currency': 'EGP', // ✅ غيري USD لـ EGP
 
         'deliveryDate': selectedDeliveryDate?.toIso8601String(),
-'shippingMethod': selectedShipping ?? '',        'productData': {
+        'shippingMethod': selectedShipping ?? '',
+        'productData': {
           'fullName': _fullNameController.text.trim(),
           'phone': _phoneController.text.trim(),
           'anotherPhone': _anotherPhoneController.text.trim(),
@@ -2270,7 +2281,8 @@ final List<String> shippingOptions = [
                         value: selectedMaterial,
                         label: 'Material',
                         items: materials,
-                        onChanged: (v) => safeSetState(() => selectedMaterial = v),
+                        onChanged: (v) =>
+                            safeSetState(() => selectedMaterial = v),
                         isRequired: false,
                       ),
                     ),
@@ -2286,17 +2298,17 @@ final List<String> shippingOptions = [
                     ),
                   ],
                 ),
-          
-          const SizedBox(height: 12),
-_buildDropdown(
-  value: selectedShipping,
-  label: 'Shipping',
-  items: shippingOptions,
-  onChanged: (v) => safeSetState(() => selectedShipping = v),
-  isRequired: false,
-),
-                 
-        const SizedBox(height: 12),
+
+                const SizedBox(height: 12),
+                _buildDropdown(
+                  value: selectedShipping,
+                  label: 'Shipping',
+                  items: shippingOptions,
+                  onChanged: (v) => safeSetState(() => selectedShipping = v),
+                  isRequired: false,
+                ),
+
+                const SizedBox(height: 12),
                 _buildDropdown(
                   value: selectedUrgency,
                   label: 'Urgency Level',
@@ -2304,7 +2316,7 @@ _buildDropdown(
                   onChanged: (v) => safeSetState(() => selectedUrgency = v),
                   isRequired: false,
                 ),
-                
+
                 const SizedBox(height: 12),
                 Row(
                   children: [
@@ -2469,7 +2481,7 @@ _buildDropdown(
                   ),
                 ),
                 _buildOrderSummary(),
-const SizedBox(height: 32),
+                const SizedBox(height: 32),
 
                 // ── Submit Button ────────────────────────────────────────────
                 SizedBox(
@@ -2651,55 +2663,85 @@ const SizedBox(height: 32),
       ),
     );
   }
+
   Widget _buildOrderSummary() {
-  if (selectedProduct == null) return const SizedBox.shrink();
-  
-  final priceStr = selectedProduct!.price.replaceAll(RegExp(r'[^\d.]'), '');
-  final unitPrice = double.tryParse(priceStr) ?? 0;
-  final qty = int.tryParse(_quantityController.text.trim()) ?? 0;
-  final total = unitPrice * qty;
-  final deposit = total * 0.3;
-  final remaining = total - deposit;
+    if (selectedProduct == null) return const SizedBox.shrink();
 
-  if (total == 0) return const SizedBox.shrink();
+    final priceStr = selectedProduct!.price.replaceAll(RegExp(r'[^\d.]'), '');
+    final unitPrice = double.tryParse(priceStr) ?? 0;
+    final qty = int.tryParse(_quantityController.text.trim()) ?? 0;
+    final total = unitPrice * qty;
+    final deposit = total * 0.3;
+    final remaining = total - deposit;
 
-  return Container(
-    width: double.infinity,
-    margin: const EdgeInsets.only(bottom: 24),
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: AppColors.primaryBlue.withAlpha(15),
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: AppColors.primaryBlue.withAlpha(60)),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(children: [
-          const Icon(Icons.calculate_outlined, color: AppColors.primaryBlue, size: 18),
-          const SizedBox(width: 8),
-          const Text('Order Summary', style: TextStyle(fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 16, color: AppColors.primaryBlue)),
-        ]),
-        const Divider(height: 20),
-        _summaryRow('Unit Price', '\$$unitPrice × $qty'),
-        _summaryRow('Total Price', '\$${total.toStringAsFixed(2)}'),
-        _summaryRow('Deposit (30%)', '\$${deposit.toStringAsFixed(2)}'),
-        _summaryRow('Remaining', '\$${remaining.toStringAsFixed(2)}'),
-      ],
-    ),
-  );
-}
+    if (total == 0) return const SizedBox.shrink();
 
-Widget _summaryRow(String label, String value) {
-  return Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(label, style: const TextStyle(fontFamily: 'Crimson', fontSize: 13, color: Colors.black54)),
-        Text(value, style: const TextStyle(fontFamily: 'Crimson', fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primaryBlue)),
-      ],
-    ),
-  );
-}
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.primaryBlue.withAlpha(15),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.primaryBlue.withAlpha(60)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.calculate_outlined,
+                color: AppColors.primaryBlue,
+                size: 18,
+              ),
+              const SizedBox(width: 8),
+              const Text(
+                'Order Summary',
+                style: TextStyle(
+                  fontFamily: 'Crimson',
+                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                  color: AppColors.primaryBlue,
+                ),
+              ),
+            ],
+          ),
+          const Divider(height: 20),
+          _summaryRow('Unit Price', '\$$unitPrice × $qty'),
+          _summaryRow('Total Price', '\$${total.toStringAsFixed(2)}'),
+          _summaryRow('Deposit (30%)', '\$${deposit.toStringAsFixed(2)}'),
+          _summaryRow('Remaining', '\$${remaining.toStringAsFixed(2)}'),
+        ],
+      ),
+    );
+  }
+
+  Widget _summaryRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              fontFamily: 'Crimson',
+              fontSize: 13,
+              color: Colors.black54,
+            ),
+          ),
+          Text(
+            value,
+            style: const TextStyle(
+              fontFamily: 'Crimson',
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: AppColors.primaryBlue,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
