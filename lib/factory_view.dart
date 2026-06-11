@@ -15,6 +15,7 @@ import 'profile_data_store.dart';
 import 'api/sample_request_api.dart';
 import 'api/api_config.dart';
 import 'services/safe_state_mixin.dart';
+import 'factory_products_screen.dart';
 
 class FactoryViewScreen extends StatefulWidget {
   final List<FactoryProductOption> factoryProducts;
@@ -588,7 +589,43 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> with SafeStateMix
                   children: [
                     const SizedBox(height: 20),
                     _buildActionRow(),
-                    const SizedBox(height: 20),
+//                     const SizedBox(height: 20),
+//                     Padding(
+//   padding: const EdgeInsets.symmetric(horizontal: 20),
+//   child: SizedBox(
+//     width: double.infinity,
+//     child: OutlinedButton.icon(
+//       style: OutlinedButton.styleFrom(
+//         side: const BorderSide(color: AppColors.primaryBlue, width: 1.5),
+//         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+//         padding: const EdgeInsets.symmetric(vertical: 13),
+//         backgroundColor: Colors.white,
+//       ),
+//       onPressed: () {
+//         Navigator.push(
+//           context,
+//           MaterialPageRoute(
+//             builder: (_) => FactoryProductsScreen(
+//               factoryId: widget.factory.id,
+//               factoryName: _details?.name ?? widget.factory.factoryName,
+//               initialProducts: _factoryProducts,
+//             ),
+//           ),
+//         );
+//       },
+//       icon: const Icon(Icons.grid_view_rounded, color: AppColors.primaryBlue, size: 18),
+//       label: const Text(
+//         'View All Products',
+//         style: TextStyle(
+//           color: AppColors.primaryBlue,
+//           fontFamily: 'Crimson',
+//           fontWeight: FontWeight.w700,
+//           fontSize: 14,
+//         ),
+//       ),
+//     ),
+//   ),
+// ),
                     _buildTabSwitcher(),
                     const SizedBox(height: 16),
                     Expanded(child: _buildTabContent()),
@@ -760,8 +797,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> with SafeStateMix
                       myId: myId,
                       otherId: widget.factory.userId,
                       otherName: _details?.name ?? widget.factory.factoryName,
-                      otherImageUrl:
-                          _details?.imageUrl ?? widget.factory.imageUrl,
+                      otherImageUrl: _details?.imageUrl ?? widget.factory.imageUrl,
                     );
                     Navigator.pushNamed(
                       context,
@@ -772,14 +808,25 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> with SafeStateMix
                 ),
               ),
               const SizedBox(width: 12),
-              Expanded(
-                child: _buildActionButton(
-                  icon: Icons.inventory_2,
-                  label: 'Request sample',
-                  color: AppColors.buttonBlue,
-                  onPressed: _showRequestSampleDialog,
-                ),
-              ),
+             Expanded(
+  child: _buildActionButton(
+    icon: Icons.grid_view_rounded,
+    label: 'View available Products',
+    color: AppColors.buttonBlue,
+    onPressed: () {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => FactoryProductsScreen(
+            factoryId: widget.factory.id,
+            factoryName: _details?.name ?? widget.factory.factoryName,
+            initialProducts: _factoryProducts,
+          ),
+        ),
+      );
+    },
+  ),
+),
             ],
           ),
           const SizedBox(height: 12),
@@ -806,15 +853,12 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> with SafeStateMix
                     FavoritesManager.instance.isFavorite(widget.factory.id)
                         ? Icons.favorite
                         : Icons.favorite_border,
-                    color:
-                        FavoritesManager.instance.isFavorite(widget.factory.id)
+                    color: FavoritesManager.instance.isFavorite(widget.factory.id)
                         ? Colors.red
                         : AppColors.navyBlue,
                   ),
                   onPressed: () async {
-                    await FavoritesManager.instance.toggleFavorite(
-                      widget.factory,
-                    );
+                    await FavoritesManager.instance.toggleFavorite(widget.factory);
                     safeSetState(() {});
                   },
                 ),
