@@ -4,6 +4,8 @@
 
     <uses-sdk tools:overrideLibrary="com.google.crypto.tink" />
 
+<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <application
         android:label="FactoryBridge"
         android:name="${applicationName}"
