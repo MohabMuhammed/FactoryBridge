@@ -5,6 +5,8 @@ import 'constants/colors.dart';
 import 'api/api_config.dart';
 import 'profile_data_store.dart';
 import 'services/safe_state_mixin.dart';
+import 'chat_conversation_screen.dart';
+import 'models/chat_models.dart';
 
 //        ****Admin Credentials****
 // Email: basmala21102004@gmail.com
@@ -645,7 +647,8 @@ void _showPaymentSheet(Map<String, dynamic> order) {
       final factoryName = r['factoryName']?.toString() ?? '';
 
       // ── Action visibility map ──────────────────────────────────
-final showViewContract = ['Payment Issue', 'Delivery Problem', 'Contract Violation'].contains(reason);      final showWarnFactory   = ['Product Quality', 'Delivery Problem'].contains(reason);
+final showViewContract = ['Payment Issue', 'Delivery Problem', 'Contract Violation'].contains(reason);   
+   final showWarnFactory   = ['Product Quality', 'Delivery Problem'].contains(reason);
       final showSuspend       = ['Fraud / Scam', 'Contract Violation'].contains(reason);
       final showContactFactory = reason != 'Other' ? true : true; // always shown
 
@@ -805,7 +808,7 @@ onTap: () => _viewPayment(orderId!),
                           label: 'Contact Factory',
                           icon: Icons.contact_mail_outlined,
                           color: Colors.teal,
-                          onTap: () {/* open email / chat */},
+                          onTap: () => _contactFactory(r),  // ← غيري هنا
                         ),
                         _actionButton(
                           label: 'Resolved',
@@ -877,6 +880,68 @@ Future<void> _warnFactory(Map<String, dynamic> report) async {
     SnackBar(content: Text('Warning sent to ${report['factoryName'] ?? 'factory'}')),
   );
 }
+
+
+Future<void> _contactFactory(Map<String, dynamic> report) async {
+  final factoryName = report['factoryName']?.toString().trim() ?? '';
+  if (factoryName.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('No factory name in this report')),
+    );
+    return;
+  }
+
+  final token = UserProfileStore.instance.authToken ?? '';
+  final adminId = UserProfileStore.instance.userId ?? '';
+
+  try {
+    final encodedName = Uri.encodeComponent(factoryName);
+    final res = await http.get(
+      Uri.parse('https://factorybridge-backend-production-5b48.up.railway.app/api/privacy/factory-owner-by-name/$encodedName'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    if (!mounted) return;
+
+    if (res.statusCode == 200) {
+      final data = jsonDecode(res.body);
+      final factoryUserId = data['userId'] as String;
+
+      // الـ conversation ID = الـ userId بتاع الادمن + userId بتاع الفاكتوري مرتبين
+      final ids = [adminId, factoryUserId]..sort();
+
+     final conversation = ChatConversationModel(
+        id: ids.join('_'),
+        title: data['factoryName'] ?? factoryName,
+        participantName: data['factoryName'] ?? factoryName,
+        participantImageUrl: '',
+        unreadCount: 0,
+        lastMessage: '',
+        lastUpdated: DateTime.now(),
+      );
+
+      Navigator.pushNamed(
+        context,
+        ChatConversationScreen.routeName,
+        arguments: conversation,
+      );
+    } else if (res.statusCode == 404) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Factory "$factoryName" not found in system')),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not find factory contact')),
+      );
+    }
+  } catch (_) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Failed to open chat')),
+    );
+  }
+}
+
+
 void _showReportDetails(Map<String, dynamic> r) {
   showModalBottomSheet(
     context: context,
