@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 import 'constants/colors.dart';
-import 'models/factory_listing_model.dart';
 import 'api/factory_product_api.dart';
 import 'profile_data_store.dart';
 import 'api/sample_request_api.dart';
@@ -71,10 +70,12 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
   void _applyFilters() {
     setState(() {
       _filtered = _products.where((p) {
-        final matchSearch = _searchQuery.isEmpty ||
+        final matchSearch =
+            _searchQuery.isEmpty ||
             p.productName.toLowerCase().contains(_searchQuery.toLowerCase()) ||
             p.details.toLowerCase().contains(_searchQuery.toLowerCase());
-        final matchCat = _selectedCategory == 'All' ||
+        final matchCat =
+            _selectedCategory == 'All' ||
             p.productName.startsWith(_selectedCategory);
         return matchSearch && matchCat;
       }).toList();
@@ -110,88 +111,88 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
   Widget _buildHeroBanner() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-      child: Stack(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // الكارد الـ navy
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(20, 22, 80, 22),
-            decoration: BoxDecoration(
-              color: AppColors.primaryBlue,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  widget.factoryName,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontFamily: 'Crimson',
-                    fontWeight: FontWeight.w800,
-                    fontSize: 22,
-                    color: AppColors.accentBeige,
-                    height: 1.2,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Browse and request product samples\nfrom this factory.',
-                  style: TextStyle(
-                    fontFamily: 'Crimson',
-                    fontSize: 13,
-                    color: AppColors.accentBeige.withOpacity(0.75),
-                    height: 1.4,
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // أيقونة يمين
-          Positioned(
-            right: 16,
-            top: 0,
-            bottom: 0,
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: AppColors.accentBeige.withOpacity(0.15),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.factory_outlined,
-                  color: AppColors.accentBeige,
-                  size: 28,
-                ),
+          GestureDetector(
+            onTap: () => Navigator.pop(context),
+            child: Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: AppColors.navyBlue.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(
+                Icons.arrow_back,
+                color: AppColors.navyBlue,
+                size: 18,
               ),
             ),
           ),
-
-          // زرار Back فوق الكارد
-          Positioned(
-            top: 12,
-            left: 12,
-            child: GestureDetector(
-              onTap: () => Navigator.pop(context),
-              child: Container(
-                width: 34,
-                height: 34,
+          const SizedBox(height: 12),
+          Stack(
+            children: [
+              // الكارد الـ navy
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(20, 22, 80, 22),
                 decoration: BoxDecoration(
-                  color: AppColors.accentBeige.withOpacity(0.18),
-                  borderRadius: BorderRadius.circular(10),
+                  color: AppColors.primaryBlue,
+                  borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Icon(
-                  Icons.arrow_back,
-                  color: AppColors.accentBeige,
-                  size: 18,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.factoryName,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'Crimson',
+                        fontWeight: FontWeight.w800,
+                        fontSize: 22,
+                        color: AppColors.accentBeige,
+                        height: 1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Browse and request product samples\nfrom this factory.',
+                      style: TextStyle(
+                        fontFamily: 'Crimson',
+                        fontSize: 13,
+                        color: AppColors.accentBeige.withOpacity(0.75),
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
+
+              // أيقونة يمين
+              Positioned(
+                right: 16,
+                top: 0,
+                bottom: 0,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: AppColors.accentBeige.withOpacity(0.15),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.factory_outlined,
+                      color: AppColors.accentBeige,
+                      size: 28,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -204,9 +205,16 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
       child: Container(
         decoration: BoxDecoration(
-          color: AppColors.lightBackground,
+          color: Colors.white,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: AppColors.borderGray.withOpacity(0.5)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.03),
+              blurRadius: 10,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
         child: TextField(
           controller: _searchController,
@@ -226,12 +234,18 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
               color: AppColors.secondaryText,
               fontSize: 14,
             ),
-            prefixIcon:
-                const Icon(Icons.search, color: AppColors.secondaryText, size: 20),
+            prefixIcon: const Icon(
+              Icons.search,
+              color: AppColors.secondaryText,
+              size: 20,
+            ),
             suffixIcon: _searchQuery.isNotEmpty
                 ? IconButton(
-                    icon: const Icon(Icons.close,
-                        color: AppColors.secondaryText, size: 18),
+                    icon: const Icon(
+                      Icons.close,
+                      color: AppColors.secondaryText,
+                      size: 18,
+                    ),
                     onPressed: () {
                       _searchController.clear();
                       _searchQuery = '';
@@ -268,10 +282,14 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
               },
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
-                  color: isActive ? AppColors.primaryBlue : AppColors.lightBackground,
+                  color: isActive
+                      ? AppColors.primaryBlue
+                      : AppColors.lightBackground,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     color: isActive
@@ -305,8 +323,11 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.inventory_2_outlined,
-                size: 60, color: AppColors.borderGray),
+            Icon(
+              Icons.inventory_2_outlined,
+              size: 60,
+              color: AppColors.borderGray,
+            ),
             const SizedBox(height: 16),
             const Text(
               'No products found',
@@ -327,13 +348,12 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
         padding: const EdgeInsets.only(bottom: 24),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 2,
-          childAspectRatio: 0.72,
+          childAspectRatio: 0.62,
           crossAxisSpacing: 12,
           mainAxisSpacing: 12,
         ),
         itemCount: _filtered.length,
-        itemBuilder: (context, index) =>
-            _buildProductCard(_filtered[index]),
+        itemBuilder: (context, index) => _buildProductCard(_filtered[index]),
       ),
     );
   }
@@ -343,116 +363,141 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
     return GestureDetector(
       onTap: () => _showProductDetail(product),
       child: Container(
-      decoration: BoxDecoration(
-        color: AppColors.lightBackground,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderGray.withOpacity(0.5)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // صورة المنتج
-          GestureDetector(
-            onTap: product.imageUrl.isNotEmpty
-                ? () => _openImageViewer(product.imageUrl, product.productName)
-                : null,
-            child: ClipRRect(
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(16)),
-              child: AspectRatio(
-                aspectRatio: 1.1,
-                child: product.imageUrl.isNotEmpty
-                    ? Hero(
-                        tag: 'product-img-${product.productName}',
-                        child: Image.network(
-                          product.imageUrl,
-                          fit: BoxFit.cover,
-                          loadingBuilder: (_, child, progress) {
-                            if (progress == null) return child;
-                            return Container(
-                              color: AppColors.lightBackground,
-                              child: const Center(
-                                child: CircularProgressIndicator(
-                                  color: AppColors.primaryBlue,
-                                  strokeWidth: 2,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.borderGray.withOpacity(0.5)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.02),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // صورة المنتج
+            GestureDetector(
+              onTap: product.imageUrl.isNotEmpty
+                  ? () =>
+                        _openImageViewer(product.imageUrl, product.productName)
+                  : null,
+              child: ClipRRect(
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(16),
+                ),
+                child: AspectRatio(
+                  aspectRatio: 1.1,
+                  child: product.imageUrl.isNotEmpty
+                      ? Hero(
+                          tag: 'product-img-${product.productName}',
+                          child: Image.network(
+                            product.imageUrl,
+                            fit: BoxFit.cover,
+                            loadingBuilder: (_, child, progress) {
+                              if (progress == null) return child;
+                              return Container(
+                                color: AppColors.lightBackground,
+                                child: const Center(
+                                  child: CircularProgressIndicator(
+                                    color: AppColors.primaryBlue,
+                                    strokeWidth: 2,
+                                  ),
                                 ),
-                              ),
-                            );
-                          },
-                          errorBuilder: (_, __, ___) => _imagePlaceholder(),
-                        ),
-                      )
-                    : _imagePlaceholder(),
+                              );
+                            },
+                            errorBuilder: (_, __, ___) => _imagePlaceholder(),
+                          ),
+                        )
+                      : _imagePlaceholder(),
+                ),
               ),
             ),
-          ),
 
-          // معلومات المنتج
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    product.productName,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontFamily: 'Crimson',
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
-                      color: AppColors.primaryBlue,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  if (product.price.isNotEmpty)
+            // معلومات المنتج
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      'Starts from ${product.price} / ${product.unit}',
-                      maxLines: 1,
+                      product.productName,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontFamily: 'Crimson',
-                        fontSize: 12,
-                        color: AppColors.secondaryText,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                        color: AppColors.primaryBlue,
                       ),
                     ),
-                  const Spacer(),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      onPressed: () => _onRequestSample(product),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primaryBlue,
-                        elevation: 0,
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      icon: const Icon(
-                        Icons.science_outlined,
-                        color: AppColors.accentBeige,
-                        size: 14,
-                      ),
-                      label: const Text(
-                        'Request Sample',
-                        style: TextStyle(
+                    const SizedBox(height: 4),
+                    if (product.price.isNotEmpty)
+                      Text(
+                        'Starts from ${product.price} / ${product.unit}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
                           fontFamily: 'Crimson',
-                          fontWeight: FontWeight.w700,
                           fontSize: 12,
-                          color: AppColors.accentBeige,
+                          color: AppColors.secondaryText,
+                        ),
+                      ),
+                    const Spacer(),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 36,
+                      child: ElevatedButton(
+                        onPressed: () => _onRequestSample(product),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primaryBlue,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 8,
+                            horizontal: 10,
+                          ),
+                          minimumSize: const Size.fromHeight(34),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(
+                              Icons.science_outlined,
+                              color: AppColors.accentBeige,
+                              size: 16,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                'Request Sample',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontFamily: 'Crimson',
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12,
+                                  color: AppColors.accentBeige,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
-      ),
-    ), // Container
+          ],
+        ),
+      ), // Container
     ); // GestureDetector
   }
 
@@ -468,7 +513,6 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
       ),
     );
   }
-
 
   void _showProductDetail(FactoryProductOption product) {
     showModalBottomSheet(
@@ -556,7 +600,9 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
                   Expanded(
                     child: _detailTile(
                       label: 'Price',
-                      value: product.price.isNotEmpty ? '${product.price} EGP' : '—',
+                      value: product.price.isNotEmpty
+                          ? '${product.price} EGP'
+                          : '—',
                       icon: Icons.payments_outlined,
                     ),
                   ),
@@ -564,12 +610,17 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
               ),
               if (product.availableColors.isNotEmpty) ...[
                 const SizedBox(height: 16),
-                _sectionLabel('Available Colors / Finishes', product.availableColors.length),
+                _sectionLabel(
+                  'Available Colors / Finishes',
+                  product.availableColors.length,
+                ),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
-                  children: product.availableColors.map((c) => _chip(c)).toList(),
+                  children: product.availableColors
+                      .map((c) => _chip(c))
+                      .toList(),
                 ),
               ],
               if (product.availableSizes.isNotEmpty) ...[
@@ -579,7 +630,9 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
-                  children: product.availableSizes.map((s) => _chip(s)).toList(),
+                  children: product.availableSizes
+                      .map((s) => _chip(s))
+                      .toList(),
                 ),
               ],
               if (product.details.isNotEmpty) ...[
@@ -592,7 +645,9 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
                   decoration: BoxDecoration(
                     color: Colors.white.withOpacity(0.6),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.borderGray.withOpacity(0.5)),
+                    border: Border.all(
+                      color: AppColors.borderGray.withOpacity(0.5),
+                    ),
                   ),
                   child: Text(
                     product.details,
@@ -617,9 +672,15 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
                     backgroundColor: AppColors.primaryBlue,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
-                  icon: const Icon(Icons.science_outlined, color: AppColors.accentBeige, size: 16),
+                  icon: const Icon(
+                    Icons.science_outlined,
+                    color: AppColors.accentBeige,
+                    size: 16,
+                  ),
                   label: const Text(
                     'Request Sample',
                     style: TextStyle(
@@ -638,7 +699,11 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
     );
   }
 
-  Widget _detailTile({required String label, required String value, required IconData icon}) {
+  Widget _detailTile({
+    required String label,
+    required String value,
+    required IconData icon,
+  }) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -654,8 +719,23 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: const TextStyle(fontFamily: 'Crimson', fontSize: 11, color: AppColors.secondaryText)),
-                Text(value, style: const TextStyle(fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 14, color: AppColors.primaryBlue)),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontFamily: 'Crimson',
+                    fontSize: 11,
+                    color: AppColors.secondaryText,
+                  ),
+                ),
+                Text(
+                  value,
+                  style: const TextStyle(
+                    fontFamily: 'Crimson',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                    color: AppColors.primaryBlue,
+                  ),
+                ),
               ],
             ),
           ),
@@ -668,7 +748,15 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(title, style: const TextStyle(fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 15, color: AppColors.primaryBlue)),
+        Text(
+          title,
+          style: const TextStyle(
+            fontFamily: 'Crimson',
+            fontWeight: FontWeight.w700,
+            fontSize: 15,
+            color: AppColors.primaryBlue,
+          ),
+        ),
         if (count != null)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -676,7 +764,15 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
               color: AppColors.primaryBlue.withOpacity(0.1),
               borderRadius: BorderRadius.circular(20),
             ),
-            child: Text('$count', style: const TextStyle(fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 12, color: AppColors.primaryBlue)),
+            child: Text(
+              '$count',
+              style: const TextStyle(
+                fontFamily: 'Crimson',
+                fontWeight: FontWeight.w700,
+                fontSize: 12,
+                color: AppColors.primaryBlue,
+              ),
+            ),
           ),
       ],
     );
@@ -690,7 +786,14 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.borderGray.withOpacity(0.6)),
       ),
-      child: Text(label, style: const TextStyle(fontFamily: 'Crimson', fontSize: 13, color: AppColors.primaryBlue)),
+      child: Text(
+        label,
+        style: const TextStyle(
+          fontFamily: 'Crimson',
+          fontSize: 13,
+          color: AppColors.primaryBlue,
+        ),
+      ),
     );
   }
 
@@ -717,8 +820,9 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
   }
 
   // ── Request sample bottom sheet ────────────────────────────────────────────
-  Future<void> _showRequestSampleDialog(
-      {FactoryProductOption? preselectedProduct}) async {
+  Future<void> _showRequestSampleDialog({
+    FactoryProductOption? preselectedProduct,
+  }) async {
     final notesController = TextEditingController();
     FactoryProductOption? selectedOption = preselectedProduct;
     String? selectedSize;
@@ -757,32 +861,32 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
                 value: selectedOption,
                 decoration: InputDecoration(
                   labelText: 'Choose product',
-                  labelStyle:
-                      const TextStyle(color: AppColors.primaryBlue),
+                  labelStyle: const TextStyle(color: AppColors.primaryBlue),
                   filled: true,
                   fillColor: AppColors.lightBackground,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide:
-                        const BorderSide(color: AppColors.borderGray),
+                    borderSide: const BorderSide(color: AppColors.borderGray),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide:
-                        const BorderSide(color: AppColors.borderGray),
+                    borderSide: const BorderSide(color: AppColors.borderGray),
                   ),
                 ),
                 items: _products
-                    .map((p) => DropdownMenuItem(
-                          value: p,
-                          child: Text(
-                            '${p.productName} • ${p.unit}',
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontFamily: 'Crimson',
-                                color: AppColors.primaryBlue),
+                    .map(
+                      (p) => DropdownMenuItem(
+                        value: p,
+                        child: Text(
+                          '${p.productName} • ${p.unit}',
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontFamily: 'Crimson',
+                            color: AppColors.primaryBlue,
                           ),
-                        ))
+                        ),
+                      ),
+                    )
                     .toList(),
                 onChanged: (value) => setModalState(() {
                   selectedOption = value;
@@ -798,31 +902,30 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
                   isExpanded: true,
                   decoration: InputDecoration(
                     labelText: 'Select size',
-                    labelStyle:
-                        const TextStyle(color: AppColors.primaryBlue),
+                    labelStyle: const TextStyle(color: AppColors.primaryBlue),
                     filled: true,
                     fillColor: AppColors.lightBackground,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide:
-                          const BorderSide(color: AppColors.borderGray),
+                      borderSide: const BorderSide(color: AppColors.borderGray),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide:
-                          const BorderSide(color: AppColors.borderGray),
+                      borderSide: const BorderSide(color: AppColors.borderGray),
                     ),
                   ),
                   items: selectedOption!.availableSizes
-                      .map((s) => DropdownMenuItem(
-                            value: s,
-                            child: Text(s,
-                                style: const TextStyle(
-                                    fontFamily: 'Crimson')),
-                          ))
+                      .map(
+                        (s) => DropdownMenuItem(
+                          value: s,
+                          child: Text(
+                            s,
+                            style: const TextStyle(fontFamily: 'Crimson'),
+                          ),
+                        ),
+                      )
                       .toList(),
-                  onChanged: (v) =>
-                      setModalState(() => selectedSize = v),
+                  onChanged: (v) => setModalState(() => selectedSize = v),
                 ),
                 const SizedBox(height: 12),
               ],
@@ -833,31 +936,30 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
                   isExpanded: true,
                   decoration: InputDecoration(
                     labelText: 'Select color / finish',
-                    labelStyle:
-                        const TextStyle(color: AppColors.primaryBlue),
+                    labelStyle: const TextStyle(color: AppColors.primaryBlue),
                     filled: true,
                     fillColor: AppColors.lightBackground,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide:
-                          const BorderSide(color: AppColors.borderGray),
+                      borderSide: const BorderSide(color: AppColors.borderGray),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide:
-                          const BorderSide(color: AppColors.borderGray),
+                      borderSide: const BorderSide(color: AppColors.borderGray),
                     ),
                   ),
                   items: selectedOption!.availableColors
-                      .map((c) => DropdownMenuItem(
-                            value: c,
-                            child: Text(c,
-                                style: const TextStyle(
-                                    fontFamily: 'Crimson')),
-                          ))
+                      .map(
+                        (c) => DropdownMenuItem(
+                          value: c,
+                          child: Text(
+                            c,
+                            style: const TextStyle(fontFamily: 'Crimson'),
+                          ),
+                        ),
+                      )
                       .toList(),
-                  onChanged: (v) =>
-                      setModalState(() => selectedColor = v),
+                  onChanged: (v) => setModalState(() => selectedColor = v),
                 ),
                 const SizedBox(height: 12),
               ],
@@ -865,29 +967,28 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
                 controller: notesController,
                 maxLines: 3,
                 style: const TextStyle(
-                    fontFamily: 'Crimson',
-                    color: AppColors.primaryBlue),
+                  fontFamily: 'Crimson',
+                  color: AppColors.primaryBlue,
+                ),
                 decoration: InputDecoration(
                   hintText: 'Additional notes (optional)',
                   hintStyle: const TextStyle(
-                      fontFamily: 'Crimson',
-                      color: AppColors.secondaryText),
+                    fontFamily: 'Crimson',
+                    color: AppColors.secondaryText,
+                  ),
                   filled: true,
                   fillColor: AppColors.lightBackground,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide:
-                        const BorderSide(color: AppColors.borderGray),
+                    borderSide: const BorderSide(color: AppColors.borderGray),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide:
-                        const BorderSide(color: AppColors.borderGray),
+                    borderSide: const BorderSide(color: AppColors.borderGray),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide:
-                        const BorderSide(color: AppColors.primaryBlue),
+                    borderSide: const BorderSide(color: AppColors.primaryBlue),
                   ),
                 ),
               ),
@@ -898,9 +999,9 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primaryBlue,
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
-                    padding:
-                        const EdgeInsets.symmetric(vertical: 14),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
                     elevation: 0,
                   ),
                   onPressed: selectedOption == null
@@ -908,12 +1009,10 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
                       : () async {
                           try {
                             final token =
-                                UserProfileStore.instance.authToken ??
-                                    '';
+                                UserProfileStore.instance.authToken ?? '';
                             await SampleRequestApi.createRequest(
                               factoryId: widget.factoryId,
-                              productName:
-                                  selectedOption!.productName,
+                              productName: selectedOption!.productName,
                               quantity: 1,
                               notes: notesController.text.trim(),
                               productOption: {
@@ -926,21 +1025,17 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
                               token: token,
                             );
                             Navigator.pop(context);
-                            ScaffoldMessenger.of(context)
-                                .showSnackBar(
+                            ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
-                                content:
-                                    Text('Sample request sent!'),
-                                backgroundColor:
-                                    AppColors.primaryBlue,
+                                content: Text('Sample request sent!'),
+                                backgroundColor: AppColors.primaryBlue,
                               ),
                             );
                           } catch (_) {
-                            ScaffoldMessenger.of(context)
-                                .showSnackBar(
+                            ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
-                                  content: Text(
-                                      'Failed to send request')),
+                                content: Text('Failed to send request'),
+                              ),
                             );
                           }
                         },
@@ -1050,7 +1145,10 @@ class _ImageViewerPage extends StatelessWidget {
             right: 0,
             child: SafeArea(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 child: Row(
                   children: [
                     GestureDetector(
@@ -1062,7 +1160,11 @@ class _ImageViewerPage extends StatelessWidget {
                           color: Colors.white.withOpacity(0.15),
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: const Icon(Icons.close, color: Colors.white, size: 18),
+                        child: const Icon(
+                          Icons.close,
+                          color: Colors.white,
+                          size: 18,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 12),
