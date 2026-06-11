@@ -260,12 +260,10 @@ Future<void> _notifyBrand() async {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _infoRow('Total Price', totalPrice != null ? '\$$totalPrice' : '-'),
-                          _infoRow('Deposit', deposit != null ? '\$$deposit' : '-'),
-                          _infoRow('Remaining', remaining != null ? '\$$remaining' : '-'),
-                          _infoRow('Method', order['paymentMethod'] ?? '-'),
-                          _infoRow('Currency', order['currency'] ?? 'EGP'),
-                        ],
+                      _infoRow('Total Price', totalPrice != null ? '$totalPrice EGP' : '-'),
+                     _infoRow('Deposit', deposit != null ? '$deposit EGP' : '-'),
+                     _infoRow('Remaining', remaining != null ? '$remaining EGP' : '-'),
+                         ],
                       ),
                     ),
                   ),
