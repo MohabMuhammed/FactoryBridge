@@ -104,4 +104,14 @@ class OrderApi {
       throw Exception('Failed to update order status: ${response.statusCode}');
     }
   }
+  static Future<void> confirmDelivery(String orderId, String token) async {
+  final res = await http.put(
+    apiUri('orders/$orderId/confirm-delivery'),
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer $token',
+    },
+  );
+  if (res.statusCode != 200) throw Exception('Failed to confirm delivery');
+}
 }

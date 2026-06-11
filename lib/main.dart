@@ -109,12 +109,16 @@ class MyApp extends StatelessWidget {
         BrandOrderTrackingScreen.routeName: (_) =>
             const BrandOrderTrackingScreen(),
         '/deals': (_) => const DealsScreen(),
-        '/payment': (context) {
-          final contract =
-              ModalRoute.of(context)!.settings.arguments
-                  as Map<String, dynamic>;
-          return PaymentScreen(contract: contract);
-        },
+'/payment': (context) {
+  final args = ModalRoute.of(context)!.settings.arguments;
+  if (args is Map<String, dynamic> && args.containsKey('isRemaining')) {
+    return PaymentScreen(
+      contract: args['contract'] as Map<String, dynamic>,
+      isRemaining: args['isRemaining'] as bool,
+    );
+  }
+  return PaymentScreen(contract: args as Map<String, dynamic>);
+},
         '/change-password': (context) => const ChangePasswordScreen(),
       },
     );

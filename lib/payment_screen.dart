@@ -3,12 +3,17 @@ import 'package:flutter/services.dart';
 import 'constants/colors.dart';
 import 'profile_data_store.dart';
 import 'services/safe_state_mixin.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'api/api_config.dart';
+
 
 class PaymentScreen extends StatefulWidget {
   static const routeName = '/payment';
   final Map<String, dynamic> contract;
+  final bool isRemaining; // ← أضيفي دي
 
-  const PaymentScreen({super.key, required this.contract});
+  const PaymentScreen({super.key, required this.contract, this.isRemaining = false});
 
   @override
   State<PaymentScreen> createState() => _PaymentScreenState();
@@ -57,10 +62,9 @@ class _PaymentScreenState extends State<PaymentScreen>
       widget.contract['order'] as Map<String, dynamic>? ?? {};
 
   double get _totalPrice => (_order['totalPrice'] as num?)?.toDouble() ?? 0;
-
-  double get _deposit => _totalPrice * 0.3;
-
-  double get _remaining => _totalPrice - _deposit;
+double get _deposit => (_order['deposit'] as num?)?.toDouble() ?? _totalPrice * 0.3;
+double get _remaining => _totalPrice - _deposit;
+double get _amountToPay => widget.isRemaining ? _remaining : _deposit;
 
   String get _productName => _order['productName'] ?? '-';
 
@@ -74,27 +78,20 @@ class _PaymentScreenState extends State<PaymentScreen>
 
     try {
       final token = UserProfileStore.instance.authToken ?? '';
-      final contractId = widget.contract['_id']?.toString() ?? '';
 
-      final body = {
-        'contractId': contractId,
-        'amount': _deposit,
-        'method': _selectedMethod,
-        'currency': _currency,
-        if (_selectedMethod == 'card') ...{
-          'cardName': _cardNameController.text.trim(),
-          'cardNumber': _cardNumberController.text.replaceAll(' ', ''),
-          'expiry': _expiryController.text.trim(),
-        },
-      };
-      assert(() {
-        token.toString();
-        body.toString();
-        return true;
-      }());
 
-      // TODO: استبدلي بـ endpoint الـ payment الحقيقي
-      await Future.delayed(const Duration(seconds: 2)); // simulate API call
+
+final orderId = _order['_id']?.toString() ?? '';
+final endpoint = widget.isRemaining ? 'orders/$orderId/pay-remaining' : 'orders/$orderId/pay-deposit';
+final response = await http.put(
+  apiUri(endpoint),
+  headers: {
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer $token',
+  },
+  body: jsonEncode({'method': _selectedMethod}),
+);
+if (response.statusCode != 200) throw Exception('Payment failed');
 
       // final response = await http.post(
       //   apiUri('payments/pay'),
@@ -200,7 +197,9 @@ class _PaymentScreenState extends State<PaymentScreen>
                           strokeWidth: 2,
                         )
                       : Text(
-                          'Pay Deposit $_currency ${_deposit.toStringAsFixed(0)}',
+                       'Pay ${widget.isRemaining ? 'Remaining' : 'Deposit'} $_currency ${_amountToPay.toStringAsFixed(0)}',
+
+
                           style: const TextStyle(
                             fontSize: 18,
                             fontFamily: 'Crimson',
@@ -788,8 +787,7 @@ class _PaymentScreenState extends State<PaymentScreen>
               ),
               const SizedBox(height: 12),
               Text(
-                'Your deposit of $_currency ${_deposit.toStringAsFixed(0)} has been received.\nThe factory will start production soon.',
-                textAlign: TextAlign.center,
+'Your ${widget.isRemaining ? 'remaining payment' : 'deposit'} of $_currency ${_amountToPay.toStringAsFixed(0)} has been received.\n${widget.isRemaining ? 'Order will be marked as complete.' : 'The factory will start production soon.'}',                textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontFamily: 'Crimson',
                   fontSize: 15,

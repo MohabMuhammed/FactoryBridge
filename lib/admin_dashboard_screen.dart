@@ -323,8 +323,8 @@ final contract = jsonDecode(res.body);
             ]),
             const SizedBox(height: 20),
             _contractSection('Parties', Icons.handshake_outlined, [
-       _contractRow('Brand', c['brandInfo']?['name'] ?? c['brand'] ?? '-'),
-_contractRow('Factory', c['factoryInfo']?['name'] ?? c['factory'] ?? '-'),
+_contractRow('Brand', c['brandInfo']?['name']?.toString() ?? '-'),
+_contractRow('Factory', c['factoryInfo']?['name']?.toString() ?? '-'),
             ]),
             const SizedBox(height: 14),
             _contractSection('Order Details', Icons.receipt_outlined, [
@@ -790,14 +790,23 @@ onTap: () { if (orderId != null) _viewPayment(orderId); },
                             color: AppColors.primaryBlue,
                             onTap: () => _viewContract(orderId),
                           ),
-                        if (showSuspend)
-                          _actionButton(
-                            label: 'Suspend Account',
-                            icon: Icons.block_outlined,
-                            color: Colors.red,
-                            onTap: () => _deleteUserFromReport(r['reporterId']?.toString()),
-                          ),
-                        if (showWarnFactory)
+                          if (['Fraud / Scam', 'Contract Violation', 'Payment Issue'].contains(reason) && orderId != null && orderId.isNotEmpty)
+  _actionButton(
+    label: 'Refund Brand',
+    icon: Icons.replay_outlined,
+    color: Colors.purple,
+    onTap: () => _refundBrand(orderId, r['_id']?.toString()),
+  ),
+     if (showSuspend)
+  _actionButton(
+    label: 'Suspend Account',
+    icon: Icons.block_outlined,
+    color: Colors.red,
+    onTap: () => _suspendUser(
+      r['factoryName']?.toString(),  // ← ده الصح
+      reason,
+    ),
+  ),                   if (showWarnFactory)
                           _actionButton(
                             label: 'Warn Factory',
                             icon: Icons.warning_amber_outlined,
@@ -873,12 +882,116 @@ Widget _actionButton({
     label: Text(label, style: const TextStyle(fontFamily: 'Crimson', fontSize: 13, color: Colors.white)),
   );
 }
+Future<void> _refundBrand(String orderId, String? reportId) async {
+  final confirm = await _showConfirmDialog('Refund Brand', 'Are you sure you want to refund the brand?');
+  if (!confirm) return;
+  final token = UserProfileStore.instance.authToken ?? '';
+  // جيب الـ reason من الـ report
+  final report = _reports.firstWhere(
+    (r) => r['_id']?.toString() == reportId,
+    orElse: () => {},
+  );
+  final reason = report['reason'] ?? '';
+  try {
+    final res = await http.put(
+      apiUri('orders/$orderId/refund'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({'reason': reason}),  // ← ضيف الـ reason
+    );
+    if (res.statusCode == 200) {
+      if (reportId != null) await _markReportResolved(reportId);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Refund processed successfully'), backgroundColor: Colors.green),
+        );
+      }
+      _loadReports();
+    }
+  } catch (_) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Failed to process refund'), backgroundColor: Colors.red),
+      );
+    }
+  }
+}
 
 Future<void> _warnFactory(Map<String, dynamic> report) async {
-  // TODO: implement warn logic (e.g. send notification or flag factory)
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text('Warning sent to ${report['factoryName'] ?? 'factory'}')),
+  final factoryName = report['factoryName']?.toString().trim() ?? '';
+  if (factoryName.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('No factory info in this report')),
+    );
+    return;
+  }
+
+  final confirm = await _showConfirmDialog(
+    'Warn Factory',
+    'Send a warning to "$factoryName" about this report?',
   );
+  if (!confirm) return;
+
+  final token = UserProfileStore.instance.authToken ?? '';
+  final reason = report['reason'] ?? '';
+
+  try {
+    // أولاً: جيب الـ userId من الـ factoryName
+    final encodedName = Uri.encodeComponent(factoryName);
+    final lookupRes = await http.get(
+      Uri.parse('https://factorybridge-backend-production-5b48.up.railway.app/api/privacy/factory-owner-by-name/$encodedName'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    if (!mounted) return;
+
+    if (lookupRes.statusCode != 200) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Factory "$factoryName" not found')),
+      );
+      return;
+    }
+
+    final factoryUserId = jsonDecode(lookupRes.body)['userId'] as String;
+
+    // ثانياً: ابعت الـ notification للفاكتوري
+    final res = await http.post(
+      Uri.parse('https://factorybridge-backend-production-5b48.up.railway.app/api/notifications'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({
+        'userId': factoryUserId,
+        'title': '⚠️ Official Warning',
+        'message': 'You have received a warning from admin due to: $reason. Please review your activity to avoid further action.',
+        'type': 'warning',
+        'data': {
+          'reason': reason,
+          'reportId': report['_id']?.toString(),
+        },
+      }),
+    );
+
+    if (res.statusCode == 201) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Warning sent to $factoryName'),
+            backgroundColor: Colors.amber.shade700,
+          ),
+        );
+      }
+    }
+  } catch (_) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Failed to send warning')),
+      );
+    }
+  }
 }
 
 
@@ -1004,7 +1117,83 @@ void _showReportDetails(Map<String, dynamic> r) {
     ),
   );
 }
+Future<void> _suspendUser(String? factoryName, String reason) async {
+  if (factoryName == null || factoryName.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('No factory info in this report')),
+    );
+    return;
+  }
 
+  final confirm = await _showConfirmDialog(
+    'Suspend Account',
+    'Are you sure you want to suspend "$factoryName"?',
+  );
+  if (!confirm) return;
+
+  final token = UserProfileStore.instance.authToken ?? '';
+  try {
+    // أولاً: جيب الـ userId من الـ factoryName
+    final encodedName = Uri.encodeComponent(factoryName);
+    final lookupRes = await http.get(
+      Uri.parse('https://factorybridge-backend-production-5b48.up.railway.app/api/privacy/factory-owner-by-name/$encodedName'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    if (!mounted) return;
+
+    if (lookupRes.statusCode != 200) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Factory "$factoryName" not found')),
+      );
+      return;
+    }
+
+final userId = jsonDecode(lookupRes.body)['userId']?.toString() ?? '';
+if (userId.isEmpty) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(content: Text('Could not get factory user ID')),
+  );
+  return;
+}print('=== SUSPEND DEBUG ===');
+print('lookupRes status: ${lookupRes.statusCode}');
+print('lookupRes body: ${lookupRes.body}');
+print('userId: $userId');
+
+
+    // ثانياً: suspend الـ user
+    final res = await http.patch(
+      Uri.parse('https://factorybridge-backend-production-5b48.up.railway.app/api/auth/admin/users/$userId/suspend'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({'reason': reason}),
+    );
+    print('suspendRes status: ${res.statusCode}');
+print('suspendRes body: ${res.body}');
+
+    if (res.statusCode == 200) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('$factoryName has been suspended'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+      }
+      _loadReports();
+      _loadUsers();
+    }
+  } 
+  catch (_) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Failed to suspend account')),
+      );
+    }
+  }
+}
   Widget _buildAnalyticsTab() {
     final isLoading = _loadingRequests || _loadingUsers || _loadingFactories || _loadingBrands;
     if (isLoading) return const Center(child: CircularProgressIndicator(color: AppColors.primaryBlue));

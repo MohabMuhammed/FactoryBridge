@@ -317,27 +317,39 @@ class _FactoryActiveOrdersScreenState extends State<FactoryActiveOrdersScreen>
               ),
             ],
             // Payment status
-            if (order.status == 'pending_payment') ...[
-              const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFF9800).withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: const Color(0xFFFF9800).withValues(alpha: 0.3),
-                  ),
-                ),
-                child: const Text(
-                  'Waiting for brand payment before proceeding',
-                  style: TextStyle(
-                    fontFamily: 'Crimson',
-                    fontSize: 12,
-                    color: Color(0xFFFF9800),
-                  ),
-                ),
-              ),
-            ],
+    // Deposit status
+if (order.isPaidByBrand) ...[
+  const SizedBox(height: 10),
+  Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    decoration: BoxDecoration(
+      color: Colors.green.withValues(alpha: 0.1),
+      borderRadius: BorderRadius.circular(8),
+      border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
+    ),
+    child: const Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.check_circle, size: 14, color: Colors.green),
+        SizedBox(width: 6),
+        Text('Deposit Paid',
+            style: TextStyle(fontFamily: 'Crimson', fontSize: 12, color: Colors.green, fontWeight: FontWeight.w700)),
+      ],
+    ),
+  ),
+] else ...[
+  const SizedBox(height: 10),
+  Container(
+    padding: const EdgeInsets.all(10),
+    decoration: BoxDecoration(
+      color: const Color(0xFFFF9800).withValues(alpha: 0.1),
+      borderRadius: BorderRadius.circular(8),
+      border: Border.all(color: const Color(0xFFFF9800).withValues(alpha: 0.3)),
+    ),
+    child: const Text('Waiting for deposit payment',
+        style: TextStyle(fontFamily: 'Crimson', fontSize: 12, color: Color(0xFFFF9800))),
+  ),
+],
             // Action button
             const SizedBox(height: 12),
             SizedBox(
@@ -573,7 +585,41 @@ class _OrderDetailsBottomSheetState extends State<_OrderDetailsBottomSheet> {
                     '${widget.order.dueDate!.day}/${widget.order.dueDate!.month}/${widget.order.dueDate!.year}',
                   ),
               ]),
-              const SizedBox(height: 20),
+             const SizedBox(height: 20),
+Container(
+  padding: const EdgeInsets.all(14),
+  decoration: BoxDecoration(
+    color: widget.order.isPaidByBrand ? Colors.green.shade50 : Colors.orange.shade50,
+    borderRadius: BorderRadius.circular(12),
+    border: Border.all(
+      color: widget.order.isPaidByBrand ? Colors.green.shade200 : Colors.orange.shade200,
+    ),
+  ),
+  child: Row(
+    children: [
+      Icon(
+        widget.order.isPaidByBrand ? Icons.check_circle : Icons.hourglass_empty,
+        color: widget.order.isPaidByBrand ? Colors.green : Colors.orange,
+      ),
+      const SizedBox(width: 10),
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            widget.order.isPaidByBrand ? 'Deposit Paid ✅' : 'Deposit Pending',
+            style: TextStyle(
+              fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 15,
+              color: widget.order.isPaidByBrand ? Colors.green.shade700 : Colors.orange.shade700,
+            ),
+          ),
+          if (widget.order.isPaidByBrand)
+            const Text('You can start production now',
+                style: TextStyle(fontFamily: 'Crimson', fontSize: 12, color: Colors.black45)),
+        ],
+      ),
+    ],
+  ),
+),
               // Status update section
               _infoSection('Update Status', []),
               const SizedBox(height: 12),

@@ -7,6 +7,7 @@ import 'models/production_order_model.dart';
 import 'profile_data_store.dart';
 import 'widgets/role_aware_nav_bar.dart';
 import 'services/safe_state_mixin.dart';
+import 'payment_screen.dart';
 
 class BrandOrderTrackingScreen extends StatefulWidget {
   static const routeName = '/brand-orders';
@@ -560,14 +561,72 @@ class _BrandOrderTrackingScreenState extends State<BrandOrderTrackingScreen>
                         'Order ID',
                         orderData['orderId'].toString(),
                       ),
-                    const SizedBox(height: 24),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        child: const Text('Close'),
-                      ),
-                    ),
+                      if (orderData['status'] == 'out_for_delivery' && orderData['isPaidByBrand'] == true) ...[
+  SizedBox(
+    width: double.infinity,
+    child: ElevatedButton.icon(
+      style: ElevatedButton.styleFrom(
+        backgroundColor: AppColors.primaryBlue,
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      icon: const Icon(Icons.payment, color: Colors.white),
+      label: const Text('Pay Remaining',
+          style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700)),
+      onPressed: () {
+        Navigator.pop(context);
+        Navigator.pushNamed(
+          context,
+          PaymentScreen.routeName,
+          arguments: {'contract': orderData, 'isRemaining': true},
+        );
+      },
+    ),
+  ),
+  const SizedBox(height: 10),
+],
+                if (orderData['status'] == 'in_progress') ...[
+  SizedBox(
+    width: double.infinity,
+    child: ElevatedButton.icon(
+      style: ElevatedButton.styleFrom(
+        backgroundColor: Colors.green,
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      icon: const Icon(Icons.check_circle_outline, color: Colors.white),
+      label: const Text('Confirm Delivery',
+          style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700)),
+      onPressed: () async {
+        final token = UserProfileStore.instance.authToken ?? '';
+        try {
+          await OrderApi.confirmDelivery(order.id, token);
+          if (context.mounted) {
+            Navigator.of(context).pop();
+            _loadOrders();
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Delivery confirmed!')),
+            );
+          }
+        } catch (_) {
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Failed to confirm delivery')),
+            );
+          }
+        }
+      },
+    ),
+  ),
+  const SizedBox(height: 10),
+],
+SizedBox(
+  width: double.infinity,
+  child: OutlinedButton(
+    onPressed: () => Navigator.of(context).pop(),
+    child: const Text('Close'),
+  ),
+),
                     const SizedBox(height: 20),
                   ],
                 ),
