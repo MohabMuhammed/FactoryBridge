@@ -1,5 +1,4 @@
 import 'dart:async';
-
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
@@ -25,7 +24,8 @@ class ChatConversationScreen extends StatefulWidget {
   State<ChatConversationScreen> createState() => _ChatConversationScreenState();
 }
 
-class _ChatConversationScreenState extends State<ChatConversationScreen> with SafeStateMixin {
+class _ChatConversationScreenState extends State<ChatConversationScreen>
+    with SafeStateMixin {
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
 
@@ -39,6 +39,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> with Sa
   int _initialUnreadCount = 0;
   bool _socketConnected = false;
   Completer<void>? _socketConnectedCompleter;
+
+  // Pending attachment
+  PlatformFile? _pendingAttachment;
 
   late io.Socket _socket;
 
@@ -177,7 +180,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> with Sa
 
   Future<void> _sendMessage() async {
     final text = _messageController.text.trim();
-    if (text.isEmpty || _isSending) return;
+    final hasAttachment = _pendingAttachment != null;
+
+    if ((text.isEmpty && !hasAttachment) || _isSending) return;
 
     final myId = UserProfileStore.instance.userId ?? '';
     final chatIdParts = widget.conversation.id.split('_');
@@ -185,37 +190,68 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> with Sa
         ? (chatIdParts[0] == myId ? chatIdParts[1] : chatIdParts[0])
         : 'ai';
 
-    final localMsg = ChatMessageModel(
-      id: DateTime.now().toString(),
-      senderId: myId,
-      senderName: 'Me',
-      text: text,
-      createdAt: DateTime.now(),
-      isMe: true,
-    );
-
     safeSetState(() {
-      _messages.add(localMsg);
-      _messageController.clear();
       _isSending = true;
     });
-    _scrollToBottom();
 
     try {
-      if (await _waitForSocketConnection()) {
-        _socket.emit('send_message', {
-          'senderId': myId,
-          'receiverId': receiverId,
-          'message': text,
-        });
-      } else {
+      // Send attachment first if exists
+      if (hasAttachment) {
         final token = UserProfileStore.instance.authToken;
-        await ChatApi.sendMessage(widget.conversation.id, text, token);
+        final newMessage = await ChatApi.sendAttachment(
+          widget.conversation.id,
+          _pendingAttachment!,
+          token,
+        );
+        if (!mounted) return;
+        safeSetState(() {
+          _messages.add(newMessage);
+        });
+        _scrollToBottom();
       }
-    } catch (_) {}
 
-    if (!mounted) return;
-    safeSetState(() => _isSending = false);
+      // Send text message if not empty
+      if (text.isNotEmpty) {
+        final localMsg = ChatMessageModel(
+          id: DateTime.now().toString(),
+          senderId: myId,
+          senderName: 'Me',
+          text: text,
+          createdAt: DateTime.now(),
+          isMe: true,
+        );
+
+        safeSetState(() {
+          _messages.add(localMsg);
+          _messageController.clear();
+        });
+        _scrollToBottom();
+
+        if (await _waitForSocketConnection()) {
+          _socket.emit('send_message', {
+            'senderId': myId,
+            'receiverId': receiverId,
+            'message': text,
+          });
+        } else {
+          final token = UserProfileStore.instance.authToken;
+          await ChatApi.sendMessage(widget.conversation.id, text, token);
+        }
+      }
+
+      // Clear pending attachment
+      safeSetState(() {
+        _pendingAttachment = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Unable to send message.')));
+    } finally {
+      if (!mounted) return;
+      safeSetState(() => _isSending = false);
+    }
   }
 
   // ============================================================
@@ -250,7 +286,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> with Sa
                   final result = await FilePicker.platform.pickFiles(
                     type: FileType.image,
                     allowMultiple: false,
-                    withData: true, // ✅
+                    withData: true,
                   );
                   if (result != null && result.files.isNotEmpty) {
                     await _sendAttachment(result.files.first);
@@ -307,35 +343,22 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> with Sa
   }
 
   Future<void> _sendAttachment(PlatformFile file) async {
-    safeSetState(() => _isSending = true);
-    try {
-      final token = UserProfileStore.instance.authToken;
-      final newMessage = await ChatApi.sendAttachment(
-        widget.conversation.id,
-        file,
-        token,
-      );
-      if (!mounted) return;
-      safeSetState(() {
-        _messages.add(newMessage);
-        _isSending = false;
-      });
-      _scrollToBottom();
-    } catch (e) {
-      if (!mounted) return;
-      safeSetState(() => _isSending = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Unable to send attachment.')),
-      );
-    }
+    // Store attachment to be sent with message (verification step)
+    safeSetState(() {
+      _pendingAttachment = file;
+    });
+  }
+
+  void _clearPendingAttachment() {
+    safeSetState(() {
+      _pendingAttachment = null;
+    });
   }
 
   // ============================================================
   // Location
   // ============================================================
   Future<void> _sendLocation() async {
-    safeSetState(() => _isSending = true);
-
     try {
       // 1. تأكدي من الـ permission
       LocationPermission permission = await Geolocator.checkPermission();
@@ -347,7 +370,6 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> with Sa
               const SnackBar(content: Text('Location permission denied.')),
             );
           }
-          safeSetState(() => _isSending = false);
           return;
         }
       }
@@ -362,7 +384,6 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> with Sa
             ),
           );
         }
-        safeSetState(() => _isSending = false);
         return;
       }
 
@@ -375,42 +396,12 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> with Sa
       final lng = position.longitude;
       final locationText = '📍 Location: https://maps.google.com/?q=$lat,$lng';
 
-      // 3. ابعتي الـ location كـ message نصي
-      final myId = UserProfileStore.instance.userId ?? '';
-      final chatIdParts = widget.conversation.id.split('_');
-      final receiverId = chatIdParts.length == 2
-          ? (chatIdParts[0] == myId ? chatIdParts[1] : chatIdParts[0])
-          : 'ai';
-
-      final localMsg = ChatMessageModel(
-        id: DateTime.now().toString(),
-        senderId: myId,
-        senderName: 'Me',
-        text: locationText,
-        createdAt: DateTime.now(),
-        isMe: true,
-      );
-
+      // Show location preview in UI before sending (verification step)
       safeSetState(() {
-        _messages.add(localMsg);
-        _isSending = false;
+        _messageController.text = locationText;
       });
-      _scrollToBottom();
-
-      // 4. ابعتيه عن طريق socket
-      if (await _waitForSocketConnection()) {
-        _socket.emit('send_message', {
-          'senderId': myId,
-          'receiverId': receiverId,
-          'message': locationText,
-        });
-      } else {
-        final token = UserProfileStore.instance.authToken;
-        await ChatApi.sendMessage(widget.conversation.id, locationText, token);
-      }
     } catch (e) {
       if (!mounted) return;
-      safeSetState(() => _isSending = false);
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Unable to get location.')));
@@ -645,10 +636,12 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> with Sa
     final attachmentUrl = message.attachmentUrl;
     return Container(
       width: 220,
-      padding: const EdgeInsets.all(10),
+      padding: isImage ? const EdgeInsets.all(0) : const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: isMe ? Colors.white24 : Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        color: isImage
+            ? Colors.transparent
+            : (isMe ? Colors.white24 : Colors.white),
+        borderRadius: BorderRadius.circular(isImage ? 12 : 14),
       ),
       child: Column(
         crossAxisAlignment: isMe
@@ -667,13 +660,18 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> with Sa
                 borderRadius: BorderRadius.circular(12),
                 child: Image.network(
                   attachmentUrl,
-                  height: 120,
-                  width: 200,
+                  height: 200,
+                  width: 220,
                   fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => const Icon(
-                    Icons.broken_image,
-                    size: 40,
-                    color: Colors.black38,
+                  errorBuilder: (context, error, stackTrace) => Container(
+                    height: 200,
+                    width: 220,
+                    color: Colors.grey.shade200,
+                    child: const Icon(
+                      Icons.broken_image,
+                      size: 40,
+                      color: Colors.black38,
+                    ),
                   ),
                 ),
               ),
@@ -701,69 +699,176 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> with Sa
                 ),
               ],
             ),
-          const SizedBox(height: 6),
-          Text(
-            message.attachmentType ?? 'File',
-            style: const TextStyle(
-              fontFamily: 'Crimson',
-              fontSize: 11,
-              color: Colors.black54,
+          if (!isImage) ...[
+            const SizedBox(height: 6),
+            Text(
+              message.attachmentType ?? 'File',
+              style: const TextStyle(
+                fontFamily: 'Crimson',
+                fontSize: 11,
+                color: Colors.black54,
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
   }
 
   Widget _buildMessageInput() {
-    return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      child: Row(
-        children: [
-          IconButton(
-            onPressed: _pickAttachment,
-            icon: const Icon(Icons.attach_file, color: AppColors.iconBlue),
-          ),
-          Expanded(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 18),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF5F5F5),
-                borderRadius: BorderRadius.circular(30),
-              ),
-              child: TextField(
-                controller: _messageController,
-                textInputAction: TextInputAction.send,
-                onSubmitted: (_) => _sendMessage(),
-                decoration: const InputDecoration(
-                  hintText: 'Type your message...',
-                  hintStyle: TextStyle(fontFamily: 'Crimson'),
-                  border: InputBorder.none,
+    final hasAttachment = _pendingAttachment != null;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // Pending attachment preview
+        if (hasAttachment)
+          Container(
+            color: Colors.white,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              children: [
+                Expanded(child: _buildPendingAttachmentPreview()),
+                const SizedBox(width: 8),
+                GestureDetector(
+                  onTap: _clearPendingAttachment,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.red.shade100,
+                      shape: BoxShape.circle,
+                    ),
+                    padding: const EdgeInsets.all(6),
+                    child: Icon(
+                      Icons.close,
+                      size: 18,
+                      color: Colors.red.shade700,
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
-          const SizedBox(width: 12),
-          GestureDetector(
-            onTap: _sendMessage,
-            child: CircleAvatar(
-              radius: 24,
-              backgroundColor: AppColors.buttonBlue,
-              child: _isSending
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        color: Colors.white,
-                        strokeWidth: 2,
-                      ),
-                    )
-                  : const Icon(
-                      Icons.send_rounded,
-                      color: Colors.white,
-                      size: 22,
+        Container(
+          color: Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            children: [
+              IconButton(
+                onPressed: _isSending ? null : _pickAttachment,
+                icon: const Icon(Icons.attach_file, color: AppColors.iconBlue),
+              ),
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF5F5F5),
+                    borderRadius: BorderRadius.circular(30),
+                  ),
+                  child: TextField(
+                    controller: _messageController,
+                    textInputAction: TextInputAction.send,
+                    onSubmitted: (_) => _sendMessage(),
+                    decoration: const InputDecoration(
+                      hintText: 'Type your message...',
+                      hintStyle: TextStyle(fontFamily: 'Crimson'),
+                      border: InputBorder.none,
                     ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              GestureDetector(
+                onTap: _isSending ? null : _sendMessage,
+                child: CircleAvatar(
+                  radius: 24,
+                  backgroundColor: _isSending
+                      ? Colors.grey
+                      : AppColors.buttonBlue,
+                  child: _isSending
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Icon(
+                          Icons.send_rounded,
+                          color: Colors.white,
+                          size: 22,
+                        ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPendingAttachmentPreview() {
+    if (_pendingAttachment == null) return const SizedBox.shrink();
+
+    final file = _pendingAttachment!;
+    final isImage = RegExp(
+      r'\.(jpg|jpeg|png|gif)$',
+    ).hasMatch(file.name.toLowerCase());
+
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade100,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey.shade300),
+      ),
+      child: Row(
+        children: [
+          if (isImage && file.bytes != null)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.memory(
+                file.bytes!,
+                width: 50,
+                height: 50,
+                fit: BoxFit.cover,
+              ),
+            )
+          else
+            Container(
+              width: 50,
+              height: 50,
+              decoration: BoxDecoration(
+                color: Colors.blue.shade100,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(Icons.attach_file, color: Colors.blue.shade600),
+            ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  file.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontFamily: 'Crimson',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  isImage ? 'Image' : 'File',
+                  style: TextStyle(
+                    fontFamily: 'Crimson',
+                    fontSize: 11,
+                    color: Colors.grey.shade600,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
