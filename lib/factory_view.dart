@@ -789,7 +789,7 @@ class _FactoryViewScreenState extends State<FactoryViewScreen> with SafeStateMix
               Expanded(
                 child: _buildActionButton(
                   icon: Icons.chat_bubble,
-                  label: 'Contact',
+                  label: 'Chat with factory',
                   color: AppColors.primaryBlue,
                   onPressed: () {
                     final myId = UserProfileStore.instance.userId ?? '';
