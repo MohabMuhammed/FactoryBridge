@@ -204,16 +204,9 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.lightBackground,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.borderGray),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.shadowColor,
-              blurRadius: 6,
-              offset: const Offset(0, 2),
-            ),
-          ],
+          border: Border.all(color: AppColors.borderGray.withOpacity(0.5)),
         ),
         child: TextField(
           controller: _searchController,
@@ -278,7 +271,7 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 decoration: BoxDecoration(
-                  color: isActive ? AppColors.primaryBlue : Colors.white,
+                  color: isActive ? AppColors.primaryBlue : AppColors.lightBackground,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     color: isActive
@@ -347,47 +340,50 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
 
   // ── Product card ───────────────────────────────────────────────────────────
   Widget _buildProductCard(FactoryProductOption product) {
-    return Container(
+    return GestureDetector(
+      onTap: () => _showProductDetail(product),
+      child: Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.lightBackground,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderGray),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.shadowColor,
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        border: Border.all(color: AppColors.borderGray.withOpacity(0.5)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // صورة المنتج
-          ClipRRect(
-            borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(16)),
-            child: AspectRatio(
-              aspectRatio: 1.1,
-              child: product.imageUrl.isNotEmpty
-                  ? Image.network(
-                      product.imageUrl,
-                      fit: BoxFit.cover,
-                      loadingBuilder: (_, child, progress) {
-                        if (progress == null) return child;
-                        return Container(
-                          color: AppColors.lightBackground,
-                          child: const Center(
-                            child: CircularProgressIndicator(
-                              color: AppColors.primaryBlue,
-                              strokeWidth: 2,
-                            ),
-                          ),
-                        );
-                      },
-                      errorBuilder: (_, __, ___) => _imagePlaceholder(),
-                    )
-                  : _imagePlaceholder(),
+          GestureDetector(
+            onTap: product.imageUrl.isNotEmpty
+                ? () => _openImageViewer(product.imageUrl, product.productName)
+                : null,
+            child: ClipRRect(
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(16)),
+              child: AspectRatio(
+                aspectRatio: 1.1,
+                child: product.imageUrl.isNotEmpty
+                    ? Hero(
+                        tag: 'product-img-${product.productName}',
+                        child: Image.network(
+                          product.imageUrl,
+                          fit: BoxFit.cover,
+                          loadingBuilder: (_, child, progress) {
+                            if (progress == null) return child;
+                            return Container(
+                              color: AppColors.lightBackground,
+                              child: const Center(
+                                child: CircularProgressIndicator(
+                                  color: AppColors.primaryBlue,
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                            );
+                          },
+                          errorBuilder: (_, __, ___) => _imagePlaceholder(),
+                        ),
+                      )
+                    : _imagePlaceholder(),
+              ),
             ),
           ),
 
@@ -456,7 +452,8 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
           ),
         ],
       ),
-    );
+    ), // Container
+    ); // GestureDetector
   }
 
   Widget _imagePlaceholder() {
@@ -467,6 +464,249 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
           Icons.inventory_2_outlined,
           color: AppColors.borderGray,
           size: 40,
+        ),
+      ),
+    );
+  }
+
+
+  void _showProductDetail(FactoryProductOption product) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => DraggableScrollableSheet(
+        initialChildSize: 0.85,
+        minChildSize: 0.5,
+        maxChildSize: 0.95,
+        expand: false,
+        builder: (_, scrollController) => Container(
+          decoration: const BoxDecoration(
+            color: AppColors.lightBackground,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: ListView(
+            controller: scrollController,
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+            children: [
+              Center(
+                child: Container(
+                  margin: const EdgeInsets.symmetric(vertical: 12),
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.borderGray,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              Text(
+                product.productName,
+                style: const TextStyle(
+                  fontFamily: 'Crimson',
+                  fontWeight: FontWeight.w800,
+                  fontSize: 22,
+                  color: AppColors.primaryBlue,
+                ),
+              ),
+              const SizedBox(height: 16),
+              if (product.imageUrl.isNotEmpty)
+                GestureDetector(
+                  onTap: () {
+                    Navigator.pop(context);
+                    _openImageViewer(product.imageUrl, product.productName);
+                  },
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: AspectRatio(
+                      aspectRatio: 2.0,
+                      child: Hero(
+                        tag: 'product-img-\${product.productName}',
+                        child: Image.network(
+                          product.imageUrl,
+                          fit: BoxFit.cover,
+                          loadingBuilder: (_, child, progress) {
+                            if (progress == null) return child;
+                            return Container(
+                              color: AppColors.borderGray.withOpacity(0.3),
+                              child: const Center(
+                                child: CircularProgressIndicator(
+                                  color: AppColors.primaryBlue,
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: _detailTile(
+                      label: 'Unit',
+                      value: product.unit,
+                      icon: Icons.straighten_outlined,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _detailTile(
+                      label: 'Price',
+                      value: product.price.isNotEmpty ? '${product.price} EGP' : '—',
+                      icon: Icons.payments_outlined,
+                    ),
+                  ),
+                ],
+              ),
+              if (product.availableColors.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                _sectionLabel('Available Colors / Finishes', product.availableColors.length),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: product.availableColors.map((c) => _chip(c)).toList(),
+                ),
+              ],
+              if (product.availableSizes.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                _sectionLabel('Available Sizes', product.availableSizes.length),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: product.availableSizes.map((s) => _chip(s)).toList(),
+                ),
+              ],
+              if (product.details.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                _sectionLabel('Notes / Details', null),
+                const SizedBox(height: 8),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.6),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.borderGray.withOpacity(0.5)),
+                  ),
+                  child: Text(
+                    product.details,
+                    style: const TextStyle(
+                      fontFamily: 'Crimson',
+                      fontSize: 14,
+                      color: AppColors.primaryBlue,
+                      height: 1.5,
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    _showRequestSampleDialog(preselectedProduct: product);
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primaryBlue,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  icon: const Icon(Icons.science_outlined, color: AppColors.accentBeige, size: 16),
+                  label: const Text(
+                    'Request Sample',
+                    style: TextStyle(
+                      fontFamily: 'Crimson',
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                      color: AppColors.accentBeige,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _detailTile({required String label, required String value, required IconData icon}) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.6),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.borderGray.withOpacity(0.5)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: AppColors.primaryBlue, size: 18),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: const TextStyle(fontFamily: 'Crimson', fontSize: 11, color: AppColors.secondaryText)),
+                Text(value, style: const TextStyle(fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 14, color: AppColors.primaryBlue)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sectionLabel(String title, int? count) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(title, style: const TextStyle(fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 15, color: AppColors.primaryBlue)),
+        if (count != null)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(
+              color: AppColors.primaryBlue.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text('$count', style: const TextStyle(fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 12, color: AppColors.primaryBlue)),
+          ),
+      ],
+    );
+  }
+
+  Widget _chip(String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.7),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.borderGray.withOpacity(0.6)),
+      ),
+      child: Text(label, style: const TextStyle(fontFamily: 'Crimson', fontSize: 13, color: AppColors.primaryBlue)),
+    );
+  }
+
+  void _openImageViewer(String imageUrl, String productName) {
+    Navigator.push(
+      context,
+      PageRouteBuilder(
+        opaque: false,
+        barrierColor: Colors.black87,
+        pageBuilder: (_, animation, __) => FadeTransition(
+          opacity: animation,
+          child: _ImageViewerPage(
+            imageUrl: imageUrl,
+            heroTag: 'product-img-$productName',
+            productName: productName,
+          ),
         ),
       ),
     );
@@ -745,6 +985,106 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+// ── Full-screen image viewer ─────────────────────────────────────────────────
+class _ImageViewerPage extends StatelessWidget {
+  final String imageUrl;
+  final String heroTag;
+  final String productName;
+
+  const _ImageViewerPage({
+    required this.imageUrl,
+    required this.heroTag,
+    required this.productName,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: Stack(
+        children: [
+          // خلفية سوداء شفافة — دوس عليها للرجوع
+          GestureDetector(
+            onTap: () => Navigator.pop(context),
+            child: Container(color: Colors.black87),
+          ),
+
+          // الصورة في المنتصف
+          Center(
+            child: Hero(
+              tag: heroTag,
+              child: InteractiveViewer(
+                minScale: 0.8,
+                maxScale: 4.0,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Image.network(
+                    imageUrl,
+                    fit: BoxFit.contain,
+                    loadingBuilder: (_, child, progress) {
+                      if (progress == null) return child;
+                      return const SizedBox(
+                        width: 60,
+                        height: 60,
+                        child: CircularProgressIndicator(
+                          color: AppColors.accentBeige,
+                          strokeWidth: 2,
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          // اسم المنتج فوق + زرار X
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: Row(
+                  children: [
+                    GestureDetector(
+                      onTap: () => Navigator.pop(context),
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.15),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(Icons.close, color: Colors.white, size: 18),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        productName,
+                        style: const TextStyle(
+                          fontFamily: 'Crimson',
+                          fontWeight: FontWeight.w700,
+                          fontSize: 18,
+                          color: Colors.white,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
