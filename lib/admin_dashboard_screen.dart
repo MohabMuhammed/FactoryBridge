@@ -29,12 +29,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
   List<Map<String, dynamic>> _brands = [];
   List<Map<String, dynamic>> _requests = [];
   List<Map<String, dynamic>> _reports = [];
+  List<Map<String, dynamic>> _suspendedUsers = [];
+
 
   bool _loadingUsers = true;
   bool _loadingFactories = true;
   bool _loadingBrands = true;
   bool _loadingRequests = true;
   bool _loadingReports = true;
+  bool _loadingSuspended = true;
+
 
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
@@ -113,7 +117,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 5, vsync: this);
+    _tabController = TabController(length: 6, vsync: this);
     _loadAll();
   }
 
@@ -123,6 +127,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     _loadBrands();
     _loadRequests();
     _loadReports();
+    _loadSuspendedUsers(); // ← ضيفي هنا ✅
+
   }
 
   Future<void> _loadUsers() async {
@@ -192,6 +198,27 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     safeSetState(() => _loadingReports = false);
   }
 
+Future<void> _loadSuspendedUsers() async {
+  safeSetState(() => _loadingSuspended = true);
+  try {
+    final res = await http.get(apiUri('auth/admin/users'));
+    if (res.statusCode == 200) {
+      final body = jsonDecode(res.body);
+      final all = List<Map<String, dynamic>>.from(body['data'] ?? []);
+      safeSetState(() => _suspendedUsers = all.where((u) => u['isSuspended'] == true).toList());
+    }
+  } catch (_) {}
+  safeSetState(() => _loadingSuspended = false);
+}
+Future<void> _unsuspendUser(String userId) async {
+  final token = UserProfileStore.instance.authToken ?? '';
+  await http.patch(
+    Uri.parse('https://factorybridge-backend-production-5b48.up.railway.app/api/auth/admin/users/$userId/unsuspend'),
+    headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer $token'},
+  );
+  _loadSuspendedUsers();
+  _loadUsers();
+}
   Future<void> _deleteUser(String userId) async {
     final confirm = await _showConfirmDialog('Delete User', 'Are you sure you want to delete this user?');
     if (!confirm) return;
@@ -558,6 +585,8 @@ void _showPaymentSheet(Map<String, dynamic> order) {
             Tab(text: 'Brands (${_brands.length})'),
             const Tab(text: '📊 Analytics'),
             Tab(text: '🚨 Reports (${_reports.length})'),
+            Tab(text: '🚫 Suspended (${_suspendedUsers.length})'),
+
           ],
         ),
       ),
@@ -620,6 +649,8 @@ void _showPaymentSheet(Map<String, dynamic> order) {
                 _buildBrandsList(),
                 _buildAnalyticsTab(),
                 _buildReportsList(),
+                _buildSuspendedList(), // ← ضيفي هنا ✅
+
               ],
             ),
           ),
@@ -646,6 +677,7 @@ void _showPaymentSheet(Map<String, dynamic> order) {
 final orderId = (r['orderId'] ?? r['order'])?. toString();
       final factoryName = r['factoryName']?.toString() ?? '';
 
+    
       // ── Action visibility map ──────────────────────────────────
 final showViewContract = orderId != null && orderId.isNotEmpty;
    final showWarnFactory   = ['Product Quality', 'Delivery Problem'].contains(reason);
@@ -1194,6 +1226,61 @@ print('suspendRes body: ${res.body}');
     }
   }
 }
+
+
+Widget _buildSuspendedList() {
+  if (_loadingSuspended) return const Center(child: CircularProgressIndicator(color: AppColors.primaryBlue));
+  if (_suspendedUsers.isEmpty) return const Center(child: Text('No suspended accounts', style: TextStyle(fontFamily: 'Crimson', fontSize: 16, color: Colors.black45)));
+  
+  return ListView.builder(
+    padding: const EdgeInsets.all(16),
+    itemCount: _suspendedUsers.length,
+    itemBuilder: (_, i) {
+      final u = _suspendedUsers[i];
+      return Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.red.shade100),
+          boxShadow: const [BoxShadow(color: Color.fromRGBO(0, 0, 0, 0.06), blurRadius: 8, offset: Offset(0, 2))],
+        ),
+        child: Row(
+          children: [
+            CircleAvatar(
+              backgroundColor: Colors.red.shade50,
+              child: Icon(Icons.block, color: Colors.red.shade400, size: 20),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(u['name'] ?? '', style: const TextStyle(fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 15, color: AppColors.navyBlue)),
+                Text(u['email'] ?? '', style: const TextStyle(fontFamily: 'Crimson', fontSize: 13, color: Colors.black54)),
+                if ((u['suspendReason'] ?? '').isNotEmpty)
+                  Text('Reason: ${u['suspendReason']}', style: TextStyle(fontFamily: 'Crimson', fontSize: 12, color: Colors.red.shade400)),
+              ]),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.green, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+              onPressed: () => _unsuspendUser(u['_id']),
+              child: const Text('Unsuspend', style: TextStyle(color: Colors.white, fontFamily: 'Crimson', fontSize: 13)),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+
+
+
+
+
+
+
+
   Widget _buildAnalyticsTab() {
     final isLoading = _loadingRequests || _loadingUsers || _loadingFactories || _loadingBrands;
     if (isLoading) return const Center(child: CircularProgressIndicator(color: AppColors.primaryBlue));
