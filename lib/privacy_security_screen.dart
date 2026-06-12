@@ -222,6 +222,7 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> with Safe
   }
 
  Future<void> _showReportDialog() async {
+final role = UserProfileStore.instance.current?.userType ?? 'brand';
   final descCtrl = TextEditingController();
 
   String? _selectedReason;
@@ -240,7 +241,9 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> with Safe
   // ① جيبي المصانع
   try {
     final uri = Uri.parse(
-      'https://factorybridge-backend-production-5b48.up.railway.app/api/factory/search-factories?q=',
+role == 'factory'
+  ? 'https://factorybridge-backend-production-5b48.up.railway.app/api/brand/search-brands?q='
+  : 'https://factorybridge-backend-production-5b48.up.railway.app/api/factory/search-factories?q='
     );
     final res = await http.get(uri, headers: {'Content-Type': 'application/json'});
     if (res.statusCode == 200) {
@@ -250,29 +253,17 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> with Safe
   } catch (_) {}
   _loadingFactories = false;
 
-  final reasons = [
-    'Fraud / Scam',
-    'Payment Issue',
-    'Product Quality',
-    'Delivery Problem',
-    'Contract Violation',
-    'Other',
-  ];
+final reasons = role == 'factory'
+    ? ['Payment Delay', 'Order Cancellation', 'Unresponsive Brand', 'False Information', 'Fraud / Scam', 'Other']
+    : ['Fraud / Scam', 'Payment Issue', 'Product Quality', 'Delivery Problem', 'Contract Violation', 'Other'];
 
-  const orderReasons = [
-    'Payment Issue',
-    'Product Quality',
-    'Delivery Problem',
-    'Contract Violation',
-  ];
+final orderReasons = role == 'factory'
+    ? ['Payment Delay', 'Order Cancellation']
+    : ['Payment Issue', 'Product Quality', 'Delivery Problem', 'Contract Violation'];
 
-  const needsFactory = [
-    'Fraud / Scam',
-    'Payment Issue',
-    'Product Quality',
-    'Delivery Problem',
-    'Contract Violation',
-  ];
+final needsFactory = role == 'factory'
+    ? ['Payment Delay', 'Order Cancellation', 'Unresponsive Brand', 'False Information', 'Fraud / Scam']
+    : ['Fraud / Scam', 'Payment Issue', 'Product Quality', 'Delivery Problem', 'Contract Violation'];
 
   await showDialog(
     context: context,
@@ -380,7 +371,8 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> with Safe
                       : DropdownButtonFormField<Map<String, dynamic>>(
                           value: _selectedFactory,
                           decoration: InputDecoration(
-                            labelText: 'Factory Name *',
+labelText: role == 'factory' ? 'Brand Name *' : 'Factory Name *',
+
                             border: const OutlineInputBorder(),
                             prefixIcon: const Icon(Icons.factory_outlined),
                             enabledBorder: factoryMissing
@@ -394,8 +386,10 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> with Safe
                           isExpanded: true,
                           items: _factories.map((f) => DropdownMenuItem(
                             value: f,
-                            child: Text(
-                              f['factoryName']?.toString() ?? f['name']?.toString() ?? 'Factory',
+                          child: Text(
+  role == 'factory'
+    ? (f['brandName']?.toString() ?? f['name']?.toString() ?? 'Brand')
+    : (f['factoryName']?.toString() ?? f['name']?.toString() ?? 'Factory'),
                               style: const TextStyle(fontFamily: 'Crimson', fontSize: 14),
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -566,9 +560,10 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> with Safe
                 }
 
                 Navigator.pop(ctx);
-                final factoryName = _selectedFactory?['factoryName']?.toString()
-                    ?? _selectedFactory?['name']?.toString()
-                    ?? '';
+           // بده ✅
+final factoryName = role == 'factory'
+    ? (_selectedFactory?['brandName']?.toString() ?? _selectedFactory?['name']?.toString() ?? '')
+    : (_selectedFactory?['factoryName']?.toString() ?? _selectedFactory?['name']?.toString() ?? '');
                 final result = await _api!.reportProblem(
                   reason:        _selectedReason!,
                   description:   descCtrl.text.trim(),
