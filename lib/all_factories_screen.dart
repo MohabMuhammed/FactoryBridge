@@ -218,7 +218,7 @@ class _AllFactoriesScreenState extends State<AllFactoriesScreen>
             color: AppColors.accentBeige,
           ),
         ),
-        iconTheme: const IconThemeData(color: Colors.white),
+iconTheme: const IconThemeData(color: AppColors.accentBeige),
       ),
       body: SafeArea(
         child: Column(

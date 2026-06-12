@@ -87,7 +87,7 @@ class _CategoryResultsScreenState extends State<CategoryResultsScreen> with Safe
             color: AppColors.accentBeige,
           ),
         ),
-        iconTheme: const IconThemeData(color: Colors.white),
+iconTheme: const IconThemeData(color: AppColors.accentBeige),
       ),
       body: _isLoading
           ? const Center(
