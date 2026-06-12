@@ -436,18 +436,20 @@ class _NotificationsScreenState extends State<NotificationsScreen>
 
             _loadNotifications();
           }
-          if (isContractNotif) {
-            final orderId = notification.data?['orderId']?.toString() ?? '';
-            if (orderId.isNotEmpty) {
-              await Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => ContractPage(orderId: orderId),
-                ),
-              );
-              _loadNotifications();
-            }
-          }
+         if (isContractNotif) {
+  final orderId = notification.data?['orderId']?.toString() ?? '';
+  final contractId = notification.data?['contractId']?.toString() ?? '';
+  debugPrint('orderId: $orderId, contractId: $contractId');
+  if (orderId.isNotEmpty) {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ContractPage(orderId: orderId),
+      ),
+    );
+    _loadNotifications();
+  }
+}
           if (notification.type == 'warning') {
             _showWarningSheet(notification);
           }

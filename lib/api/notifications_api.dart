@@ -35,13 +35,25 @@ class NotificationModel {
         ? Map<String, dynamic>.from(json['data'] as Map<String, dynamic>)
         : null;
 
-    // ✅ fix requestId - convert ObjectId to String
+    // fix requestId
     if (data != null && data['requestId'] != null) {
       final rid = data['requestId'];
       data['requestId'] = (rid is Map ? rid['\$oid'] : rid).toString();
     }
 
-    // ✅ fix notification id - handle ObjectId format
+    // fix orderId
+    if (data != null && data['orderId'] != null) {
+      final oid = data['orderId'];
+      data['orderId'] = (oid is Map ? oid['\$oid'] : oid).toString();
+    }
+
+    // fix contractId
+    if (data != null && data['contractId'] != null) {
+      final cid = data['contractId'];
+      data['contractId'] = (cid is Map ? cid['\$oid'] : cid).toString();
+    }
+
+    // fix notification id
     final rawId = json['_id'];
     final id = (rawId is Map ? rawId['\$oid'] : rawId ?? json['id'] ?? '').toString();
 
