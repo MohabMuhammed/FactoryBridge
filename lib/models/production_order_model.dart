@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // PRODUCTION ORDER MODEL
@@ -47,9 +45,34 @@ class ProductionOrderModel {
   });
 
   factory ProductionOrderModel.fromJson(Map<String, dynamic> json) {
+    // Resolve brand display name from multiple possible shapes returned by backend
+    String? resolveBrandName(Map<String, dynamic> src) {
+      // direct field
+      final direct = src['brandName'] as String?;
+      if (direct != null && direct.isNotEmpty) return direct;
+
+      // nested brand object
+      final b = src['brand'];
+      if (b is Map) {
+        return (b['brandName'] as String?) ??
+            (b['name'] as String?) ??
+            (b['businessName'] as String?) ??
+            (b['username'] as String?) ??
+            (b['fullName'] as String?);
+      }
+
+      // brand might be a simple string id or name
+      if (b is String && b.isNotEmpty) return b;
+
+      // fallback to other possible fields
+      return (src['brandDisplayName'] as String?) ??
+          (src['brand_name'] as String?) ??
+          null;
+    }
+
     return ProductionOrderModel(
       id: json['_id'] as String? ?? json['id'] as String? ?? '',
-      brandName: json['brandName'] as String?,
+      brandName: resolveBrandName(json),
       brandId: json['brandId'] as String?,
       productName: json['productName'] as String? ?? '',
       quantity: (json['quantity'] as num?)?.toInt() ?? 0,

@@ -9,13 +9,14 @@ import 'done_orders.dart';
 import 'active_requests_screen.dart';
 import 'services/auto_refresh_route_aware.dart';
 import 'services/safe_state_mixin.dart';
-
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'api/api_config.dart';
 import 'api/notifications_api.dart';
 import 'api/production_order_api.dart';
 import 'profile_data_store.dart';
+
+// ignore_for_file: use_build_context_synchronously
 
 // ─────────────────────────────────────────────────────────────────────────────
 // MODELS
@@ -115,13 +116,21 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
       );
       if (res.statusCode == 200) {
         final body = jsonDecode(res.body);
+        final offers = List<Map<String, dynamic>>.from(body['data'] ?? []);
         safeSetState(() {
-          _offers = List<Map<String, dynamic>>.from(body['data'] ?? []);
+          _offers = offers;
         });
       }
     } catch (_) {}
     await Future.delayed(_minLoadDuration);
     safeSetState(() => _offersLoading = false);
+  }
+
+  bool _isOfferExpired(Map<String, dynamic> offer) {
+    final expiry = offer['expiryDate'] != null
+        ? DateTime.tryParse(offer['expiryDate'].toString())
+        : null;
+    return expiry != null && expiry.isBefore(DateTime.now());
   }
 
   Future<List<RecentRequestModel>> _fetchRecentRequests(String? token) async {
@@ -178,7 +187,7 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
         final statusFromData = n.data?['status'] as String?;
         final statusLabel = statusFromData ?? n.title;
         final isSample =
-            (n.title?.toLowerCase().contains('sample') ?? false) ||
+            n.title.toLowerCase().contains('sample') ||
             (n.data?['requestId'] != null && (n.data?['orderId'] == null));
         return RecentRequestModel(
           id:
@@ -661,17 +670,19 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
     // notification. If that works, route based on the order status.
     try {
       final details = await ProductionOrderApi.getOrderDetails(job.id, token);
+      if (!mounted) return;
+      final ctx = context;
       final status = details.status.toLowerCase();
       if (status == 'done' || status == 'delivered') {
         Navigator.push(
-          context,
+          ctx,
           MaterialPageRoute(
             builder: (_) =>
                 DoneOrdersScreen(initialTabIndex: 1, highlightOrderId: job.id),
           ),
         );
       } else {
-        Navigator.pushNamed(context, FactoryActiveOrdersScreen.routeName);
+        Navigator.pushNamed(ctx, FactoryActiveOrdersScreen.routeName);
       }
       return;
     } catch (_) {
@@ -681,6 +692,8 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
         final completed = await ProductionOrderApi.getCompletedOrders(token);
         final accepted = await ProductionOrderApi.getAcceptedOrders(token);
         final delivering = await ProductionOrderApi.getDeliveringOrders(token);
+        if (!mounted) return;
+        final ctx = context;
 
         bool foundInCompleted = completed.any(
           (o) =>
@@ -691,7 +704,7 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
 
         if (foundInCompleted) {
           Navigator.push(
-            context,
+            ctx,
             MaterialPageRoute(
               builder: (_) => DoneOrdersScreen(
                 initialTabIndex: 1,
@@ -717,18 +730,20 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
             );
 
         if (foundInActive) {
-          Navigator.pushNamed(context, FactoryActiveOrdersScreen.routeName);
+          Navigator.pushNamed(ctx, FactoryActiveOrdersScreen.routeName);
           return;
         }
       } catch (_) {
         // ignore and fall back to status code
       }
+      if (!mounted) return;
+      final ctx = context;
 
       // If this looks like a sample request, open the incoming requests
       // screen and highlight the specific request.
       if (job.isSample) {
         Navigator.push(
-          context,
+          ctx,
           MaterialPageRoute(
             builder: (_) => IncomingRequestsScreen(highlightRequestId: job.id),
           ),
@@ -741,14 +756,14 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
       final status = job.statusCode?.toLowerCase();
       if (status == 'done' || status == 'delivered') {
         Navigator.push(
-          context,
+          ctx,
           MaterialPageRoute(
             builder: (_) =>
                 DoneOrdersScreen(initialTabIndex: 1, highlightOrderId: job.id),
           ),
         );
       } else {
-        Navigator.pushNamed(context, FactoryActiveOrdersScreen.routeName);
+        Navigator.pushNamed(ctx, FactoryActiveOrdersScreen.routeName);
       }
     }
   }
@@ -907,6 +922,7 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
   }
 
   Widget _offerItem(Map<String, dynamic> offer) {
+    final isExpired = _isOfferExpired(offer);
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
@@ -946,88 +962,172 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
                     fontFamily: 'Crimson',
                     fontWeight: FontWeight.w700,
                     fontSize: 15,
-                    color: AppColors.accentBeige,
+                    color: isExpired
+                        ? Colors.grey.shade600
+                        : AppColors.accentBeige,
                   ),
                 ),
+                const SizedBox(height: 4),
                 Text(
                   'Min. order: ${offer['minimumOrder'] ?? ''}',
                   style: TextStyle(
                     fontFamily: 'Crimson',
                     fontSize: 13,
-                    color: AppColors.accentBeige.withValues(alpha: 0.9),
+                    color: isExpired
+                        ? Colors.grey.shade600
+                        : AppColors.accentBeige.withValues(alpha: 0.9),
                   ),
                 ),
+                const SizedBox(height: 4),
+                if (offer['expiryDate'] != null)
+                  Text(
+                    'Expiry: ${DateTime.tryParse(offer['expiryDate'].toString()) != null ? _formatDate(DateTime.parse(offer['expiryDate'].toString())) : offer['expiryDate']}',
+                    style: TextStyle(
+                      fontFamily: 'Crimson',
+                      fontSize: 12,
+                      color: isExpired
+                          ? Colors.grey.shade600
+                          : AppColors.accentBeige.withValues(alpha: 0.8),
+                    ),
+                  ),
+                if (isExpired) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.red.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Text(
+                      'Expired',
+                      style: TextStyle(
+                        fontFamily: 'Crimson',
+                        fontWeight: FontWeight.w700,
+                        fontSize: 11,
+                        color: Colors.red,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
+          if (!isExpired)
+            IconButton(
+              icon: const Icon(
+                Icons.edit,
+                color: AppColors.accentBeige,
+                size: 20,
+              ),
+              onPressed: () => _showOfferDialog(offer: offer),
+            ),
           IconButton(
-            icon: const Icon(
+            icon: Icon(
               Icons.delete_outline,
-              color: Colors.redAccent,
+              color: isExpired ? Colors.grey : Colors.redAccent,
               size: 20,
             ),
-            onPressed: () => _deleteOffer(offer['_id']),
+            onPressed: isExpired ? null : () => _deleteOffer(offer['_id']),
           ),
         ],
       ),
     );
   }
 
-  void _showAddOfferDialog() {
-    final titleCtrl = TextEditingController();
-    final discountCtrl = TextEditingController();
-    final minOrderCtrl = TextEditingController();
-    final descCtrl = TextEditingController();
-    DateTime? selectedDate;
+  String _formatDate(DateTime date) {
+    return '${date.day}/${date.month}/${date.year}';
+  }
+
+  Future<void> _updateOfferExpiry(String offerId, DateTime? expiryDate) async {
+    try {
+      final token = UserProfileStore.instance.authToken;
+      final url = apiUri('factory/offers/$offerId');
+      await http.patch(
+        url,
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({'expiryDate': expiryDate?.toIso8601String()}),
+      );
+      await _loadOffers();
+    } catch (_) {}
+  }
+
+  void _showOfferDialog({Map<String, dynamic>? offer}) {
+    final isEdit = offer != null;
+    final titleCtrl = TextEditingController(text: offer?['title'] ?? '');
+    final discountCtrl = TextEditingController(
+      text: offer?['discountPercent']?.toString() ?? '',
+    );
+    final minOrderCtrl = TextEditingController(
+      text: offer?['minimumOrder'] ?? '',
+    );
+    final descCtrl = TextEditingController(text: offer?['description'] ?? '');
+    DateTime? selectedDate = offer?['expiryDate'] != null
+        ? DateTime.tryParse(offer!['expiryDate'].toString())
+        : null;
 
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text(
-          'Add Offer',
-          style: TextStyle(fontFamily: 'Crimson', fontWeight: FontWeight.w700),
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: titleCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Title',
-                  hintText: 'e.g. Bulk Order Discount',
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx2, setDialogState) => AlertDialog(
+          title: Text(
+            isEdit ? 'Edit Offer' : 'Add Offer',
+            style: const TextStyle(
+              fontFamily: 'Crimson',
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: titleCtrl,
+                  enabled: !isEdit,
+                  decoration: const InputDecoration(
+                    labelText: 'Title',
+                    hintText: 'e.g. Bulk Order Discount',
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: discountCtrl,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Discount %',
-                  hintText: 'e.g. 50',
+                const SizedBox(height: 8),
+                TextField(
+                  controller: discountCtrl,
+                  enabled: !isEdit,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Discount %',
+                    hintText: 'e.g. 50',
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: minOrderCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Minimum Order',
-                  hintText: 'e.g. 200 units',
+                const SizedBox(height: 8),
+                TextField(
+                  controller: minOrderCtrl,
+                  enabled: !isEdit,
+                  decoration: const InputDecoration(
+                    labelText: 'Minimum Order',
+                    hintText: 'e.g. 200 units',
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: descCtrl,
-                decoration: const InputDecoration(labelText: 'Description'),
-                maxLines: 2,
-              ),
-              const SizedBox(height: 8),
-              StatefulBuilder(
-                builder: (ctx2, setDialogState) => GestureDetector(
+                const SizedBox(height: 8),
+                TextField(
+                  controller: descCtrl,
+                  enabled: !isEdit,
+                  decoration: const InputDecoration(labelText: 'Description'),
+                  maxLines: 2,
+                ),
+                const SizedBox(height: 8),
+                GestureDetector(
                   onTap: () async {
                     final picked = await showDatePicker(
                       context: ctx2,
-                      initialDate: DateTime.now().add(const Duration(days: 30)),
+                      initialDate:
+                          selectedDate ??
+                          DateTime.now().add(const Duration(days: 30)),
                       firstDate: DateTime.now(),
                       lastDate: DateTime.now().add(const Duration(days: 365)),
                     );
@@ -1069,46 +1169,67 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
                     ),
                   ),
                 ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryBlue,
+                if (selectedDate != null)
+                  TextButton(
+                    onPressed: () {
+                      setDialogState(() => selectedDate = null);
+                    },
+                    child: const Text('Clear expiry date'),
+                  ),
+              ],
             ),
-            onPressed: () async {
-              Navigator.pop(ctx);
-              try {
-                final token = UserProfileStore.instance.authToken;
-                final url = apiUri('factory/offers');
-                await http.post(
-                  url,
-                  headers: {
-                    'Authorization': 'Bearer $token',
-                    'Content-Type': 'application/json',
-                  },
-                  body: jsonEncode({
-                    'title': titleCtrl.text,
-                    'discountPercent':
-                        int.tryParse(discountCtrl.text.trim()) ?? 0,
-                    'minimumOrder': minOrderCtrl.text,
-                    'description': descCtrl.text,
-                    'expiryDate': selectedDate?.toIso8601String(),
-                  }),
-                );
-                _loadOffers();
-              } catch (_) {}
-            },
-            child: const Text('Add', style: TextStyle(color: Colors.white)),
           ),
-        ],
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primaryBlue,
+              ),
+              onPressed: () async {
+                Navigator.pop(ctx);
+                if (isEdit) {
+                  await _updateOfferExpiry(
+                    offer['_id'].toString(),
+                    selectedDate,
+                  );
+                } else {
+                  try {
+                    final token = UserProfileStore.instance.authToken;
+                    final url = apiUri('factory/offers');
+                    await http.post(
+                      url,
+                      headers: {
+                        'Authorization': 'Bearer $token',
+                        'Content-Type': 'application/json',
+                      },
+                      body: jsonEncode({
+                        'title': titleCtrl.text,
+                        'discountPercent':
+                            int.tryParse(discountCtrl.text.trim()) ?? 0,
+                        'minimumOrder': minOrderCtrl.text,
+                        'description': descCtrl.text,
+                        'expiryDate': selectedDate?.toIso8601String(),
+                      }),
+                    );
+                    _loadOffers();
+                  } catch (_) {}
+                }
+              },
+              child: Text(
+                isEdit ? 'Save' : 'Add',
+                style: const TextStyle(color: Colors.white),
+              ),
+            ),
+          ],
+        ),
       ),
     );
+  }
+
+  void _showAddOfferDialog() {
+    _showOfferDialog();
   }
 }

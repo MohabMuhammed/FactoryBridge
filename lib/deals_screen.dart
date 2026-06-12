@@ -85,14 +85,21 @@ class _DealsScreenState extends State<DealsScreen>
     safeSetState(() => _isLoading = false);
   }
 
+  bool _isOfferExpired(Map<String, dynamic> offer) {
+    final expiry = offer['expiryDate'] != null
+        ? DateTime.tryParse(offer['expiryDate'].toString())
+        : null;
+    return expiry != null && expiry.isBefore(DateTime.now());
+  }
+
   void _showOfferDetails(
     Map<String, dynamic> offer,
     Map<String, dynamic> factory,
   ) {
     final expiry = offer['expiryDate'] != null
-        ? DateTime.tryParse(offer['expiryDate'])
+        ? DateTime.tryParse(offer['expiryDate'].toString())
         : null;
-    final isExpired = expiry != null && expiry.isBefore(DateTime.now());
+    final isExpired = _isOfferExpired(offer);
 
     showModalBottomSheet(
       context: context,
@@ -338,7 +345,9 @@ class _DealsScreenState extends State<DealsScreen>
 
   Widget _buildFactoryDealsCard(Map<String, dynamic> factory) {
     final offers = List<Map<String, dynamic>>.from(factory['offers'] ?? []);
-    final activeOffers = offers.where((o) => o['isActive'] == true).toList();
+    final activeOffers = offers
+        .where((o) => o['isActive'] == true && !_isOfferExpired(o))
+        .toList();
     if (activeOffers.isEmpty) return const SizedBox.shrink();
 
     return Container(
@@ -503,9 +512,9 @@ class _DealsScreenState extends State<DealsScreen>
     Map<String, dynamic> factory,
   ) {
     final expiry = offer['expiryDate'] != null
-        ? DateTime.tryParse(offer['expiryDate'])
+        ? DateTime.tryParse(offer['expiryDate'].toString())
         : null;
-    final isExpired = expiry != null && expiry.isBefore(DateTime.now());
+    final isExpired = _isOfferExpired(offer);
 
     return GestureDetector(
       onTap: () => _showOfferDetails(offer, factory),
@@ -543,6 +552,27 @@ class _DealsScreenState extends State<DealsScreen>
                 ),
               ),
             ),
+            if (isExpired)
+              Container(
+                margin: const EdgeInsets.only(top: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.red.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Text(
+                  'Expired',
+                  style: TextStyle(
+                    fontFamily: 'Crimson',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 11,
+                    color: Colors.red,
+                  ),
+                ),
+              ),
             Text(
               offer['title'] ?? '',
               maxLines: 2,
