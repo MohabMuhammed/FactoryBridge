@@ -117,7 +117,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 6, vsync: this);
+    _tabController = TabController(length: 7, vsync: this);
     _loadAll();
   }
 
@@ -584,7 +584,8 @@ void _showPaymentSheet(Map<String, dynamic> order) {
             Tab(text: 'Factories (${_factories.length})'),
             Tab(text: 'Brands (${_brands.length})'),
             const Tab(text: '📊 Analytics'),
-            Tab(text: '🚨 Reports (${_reports.length})'),
+           Tab(text: '🏭 Factory Reports (${_reports.where((r) => (r['factoryName'] ?? '').isNotEmpty).length})'),
+Tab(text: '🏷️ Brand Reports (${_reports.where((r) => (r['factoryName'] ?? '').isEmpty).length})'),
             Tab(text: '🚫 Suspended (${_suspendedUsers.length})'),
 
           ],
@@ -648,7 +649,8 @@ void _showPaymentSheet(Map<String, dynamic> order) {
                 _buildFactoriesList(),
                 _buildBrandsList(),
                 _buildAnalyticsTab(),
-                _buildReportsList(),
+                _buildReportsListFiltered(factoryOnly: true),
+               _buildReportsListFiltered(factoryOnly: false),
                 _buildSuspendedList(), // ← ضيفي هنا ✅
 
               ],
@@ -683,6 +685,8 @@ final showViewContract = orderId != null && orderId.isNotEmpty;
    final showWarnFactory   = ['Product Quality', 'Delivery Problem'].contains(reason);
       final showSuspend       = ['Fraud / Scam', 'Contract Violation'].contains(reason);
       final showContactFactory = reason != 'Other' ? true : true; // always shown
+      final showWarnBrand    = ['Payment Delay', 'Fraud / Scam', 'False Information'].contains(reason);
+      final showSuspendBrand = ['Fraud / Scam', 'Order Cancellation'].contains(reason);
 
      return GestureDetector(
   onTap: () => _showReportDetails(r),
@@ -838,7 +842,24 @@ onTap: () { if (orderId != null) _viewPayment(orderId); },
       r['factoryName']?.toString(),  // ← ده الصح
       reason,
     ),
-  ),                   if (showWarnFactory)
+  ),       
+  
+  if (showWarnBrand)
+  _actionButton(
+    label: 'Warn Brand',
+    icon: Icons.warning_amber_outlined,
+    color: Colors.orange.shade700,
+    onTap: () => _warnBrand(r),
+  ),
+if (showSuspendBrand)
+  _actionButton(
+    label: 'Suspend Brand',
+    icon: Icons.block_outlined,
+    color: Colors.red,
+    onTap: () => _suspendBrand(r['reporterName']?.toString(), reason),
+  ),
+  
+              if (showWarnFactory)
                           _actionButton(
                             label: 'Warn Factory',
                             icon: Icons.warning_amber_outlined,
@@ -950,6 +971,101 @@ Future<void> _refundBrand(String orderId, String? reportId) async {
     }
   }
 }
+
+
+
+Future<void> _warnBrand(Map<String, dynamic> report) async {
+  final brandName = report['reporterName']?.toString().trim() ?? '';
+  if (brandName.isEmpty) return;
+  final confirm = await _showConfirmDialog('Warn Brand', 'Send a warning to "$brandName"?');
+  if (!confirm) return;
+  final token = UserProfileStore.instance.authToken ?? '';
+  final reason = report['reason'] ?? '';
+  try {
+    final encodedName = Uri.encodeComponent(brandName);
+    final lookupRes = await http.get(
+      Uri.parse('https://factorybridge-backend-production-5b48.up.railway.app/api/privacy/brand-owner-by-name/$encodedName'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+    if (lookupRes.statusCode != 200) return;
+    final brandUserId = jsonDecode(lookupRes.body)['userId']?.toString() ?? '';
+    await http.post(
+      Uri.parse('https://factorybridge-backend-production-5b48.up.railway.app/api/notifications'),
+      headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer $token'},
+      body: jsonEncode({
+        'userId': brandUserId,
+        'title': '⚠️ Official Warning',
+        'message': 'You have received a warning from admin due to: $reason.',
+        'type': 'warning',
+      }),
+    );
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Warning sent to $brandName'), backgroundColor: Colors.orange),
+    );
+  } catch (_) {}
+}
+
+Future<void> _suspendBrand(String? brandName, String reason) async {
+  if (brandName == null || brandName.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('No brand info in this report')),
+    );
+    return;
+  }
+
+  final confirm = await _showConfirmDialog(
+    'Suspend Brand',
+    'Are you sure you want to suspend "$brandName"?',
+  );
+  if (!confirm) return;
+
+  final token = UserProfileStore.instance.authToken ?? '';
+  try {
+    final encodedName = Uri.encodeComponent(brandName);
+    final lookupRes = await http.get(
+      Uri.parse('https://factorybridge-backend-production-5b48.up.railway.app/api/privacy/brand-owner-by-name/$encodedName'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    if (!mounted) return;
+
+    if (lookupRes.statusCode != 200) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Brand "$brandName" not found')),
+      );
+      return;
+    }
+
+    final userId = jsonDecode(lookupRes.body)['userId']?.toString() ?? '';
+    if (userId.isEmpty) return;
+
+    final res = await http.patch(
+      Uri.parse('https://factorybridge-backend-production-5b48.up.railway.app/api/auth/admin/users/$userId/suspend'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({'reason': reason}),
+    );
+
+    if (res.statusCode == 200 && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$brandName has been suspended'), backgroundColor: Colors.orange),
+      );
+      _loadReports();
+      _loadUsers();
+    }
+  } catch (_) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Failed to suspend brand')),
+      );
+    }
+  }
+}
+
+
+
 
 Future<void> _warnFactory(Map<String, dynamic> report) async {
   final factoryName = report['factoryName']?.toString().trim() ?? '';
@@ -1225,6 +1341,151 @@ print('suspendRes body: ${res.body}');
       );
     }
   }
+}
+
+
+Widget _buildReportCard(Map<String, dynamic> r) {
+  final isResolved = r['status'] == 'resolved';
+  final reason = r['reason'] ?? '';
+  final orderId = (r['orderId'] ?? r['order'])?.toString();
+  final factoryName = r['factoryName']?.toString() ?? '';
+  final showViewContract = orderId != null && orderId.isNotEmpty;
+  final showWarnFactory = ['Product Quality', 'Delivery Problem'].contains(reason);
+  final showSuspend = ['Fraud / Scam', 'Contract Violation'].contains(reason);
+  final showWarnBrand = ['Payment Delay', 'Fraud / Scam', 'False Information'].contains(reason);
+  final showSuspendBrand = ['Fraud / Scam', 'Order Cancellation'].contains(reason);
+
+  return GestureDetector(
+    onTap: () => _showReportDetails(r),
+    child: Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: const [BoxShadow(color: Color.fromRGBO(0, 0, 0, 0.06), blurRadius: 8, offset: Offset(0, 2))],
+        border: Border.all(
+          color: isResolved ? Colors.green.shade100 : Colors.orange.shade100,
+          width: 1.5,
+        ),
+      ),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: isResolved ? Colors.green.shade50 : Colors.orange.shade50,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+            ),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  backgroundColor: isResolved ? Colors.green.shade100 : const Color(0x14FF9800),
+                  child: Icon(Icons.flag_rounded, color: isResolved ? Colors.green : Colors.orange, size: 18),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(r['reporterName'] ?? '', style: const TextStyle(fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 15, color: AppColors.navyBlue)),
+                    Text(r['reporterEmail'] ?? '', style: const TextStyle(fontFamily: 'Crimson', fontSize: 12, color: Colors.black45)),
+                  ]),
+                ),
+                _priorityBadge(reason),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: isResolved ? Colors.green.shade100 : Colors.orange.shade100,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(r['status'] ?? 'pending',
+                      style: TextStyle(fontFamily: 'Crimson', fontSize: 12,
+                          color: isResolved ? Colors.green.shade700 : Colors.orange.shade700,
+                          fontWeight: FontWeight.w600)),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(color: AppColors.navyBlue.withValues(alpha: 0.07), borderRadius: BorderRadius.circular(20)),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.report_outlined, size: 13, color: AppColors.navyBlue),
+                  const SizedBox(width: 5),
+                  Text(reason, style: const TextStyle(fontFamily: 'Crimson', fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.navyBlue)),
+                ]),
+              ),
+              if (factoryName.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Row(children: [
+                  const Icon(Icons.factory_outlined, size: 14, color: Colors.black45),
+                  const SizedBox(width: 6),
+                  Text('Factory: $factoryName', style: const TextStyle(fontFamily: 'Crimson', fontSize: 13, color: Colors.black54)),
+                ]),
+              ],
+              if (orderId != null && orderId.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Row(children: [
+                  const Icon(Icons.receipt_outlined, size: 14, color: Colors.black45),
+                  const SizedBox(width: 6),
+                  Expanded(child: Text('Order: $orderId', style: const TextStyle(fontFamily: 'Crimson', fontSize: 12, color: Colors.black45), overflow: TextOverflow.ellipsis)),
+                ]),
+              ],
+              if ((r['description'] ?? '').isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(r['description'], style: const TextStyle(fontFamily: 'Crimson', fontSize: 13, color: Colors.black54)),
+              ],
+              if (!isResolved) ...[
+                const SizedBox(height: 12),
+                const Divider(height: 1),
+                const SizedBox(height: 12),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  if (reason == 'Payment Issue')
+                    _actionButton(label: 'View Payment', icon: Icons.payment_outlined, color: Colors.indigo, onTap: () { if (orderId != null) _viewPayment(orderId); }),
+                  if (showViewContract && orderId != null && orderId.isNotEmpty)
+                    _actionButton(label: 'View Contract', icon: Icons.description_outlined, color: AppColors.primaryBlue, onTap: () => _viewContract(orderId)),
+                  if (['Fraud / Scam', 'Contract Violation', 'Payment Issue'].contains(reason) && orderId != null && orderId.isNotEmpty)
+                    _actionButton(label: 'Refund Brand', icon: Icons.replay_outlined, color: Colors.purple, onTap: () => _refundBrand(orderId, r['_id']?.toString())),
+                  if (showSuspend)
+                    _actionButton(label: 'Suspend Account', icon: Icons.block_outlined, color: Colors.red, onTap: () => _suspendUser(r['factoryName']?.toString(), reason)),
+                  if (showWarnBrand)
+                    _actionButton(label: 'Warn Brand', icon: Icons.warning_amber_outlined, color: Colors.orange.shade700, onTap: () => _warnBrand(r)),
+                  if (showSuspendBrand)
+                    _actionButton(label: 'Suspend Brand', icon: Icons.block_outlined, color: Colors.red, onTap: () => _suspendBrand(r['reporterName']?.toString(), reason)),
+                  if (showWarnFactory)
+                    _actionButton(label: 'Warn Factory', icon: Icons.warning_amber_outlined, color: Colors.amber.shade700, onTap: () => _warnFactory(r)),
+                  _actionButton(label: 'Contact Factory', icon: Icons.contact_mail_outlined, color: Colors.teal, onTap: () => _contactFactory(r)),
+                  _actionButton(label: 'Resolved', icon: Icons.check_circle_outline, color: Colors.green, onTap: () => _markReportResolved(r['_id']?.toString())),
+                ]),
+              ],
+            ]),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+Widget _buildReportsListFiltered({required bool factoryOnly}) {
+  final filtered = _reports.where((r) {
+    final hasFactory = (r['factoryName'] ?? '').toString().isNotEmpty;
+    return factoryOnly ? hasFactory : !hasFactory;
+  }).toList();
+
+  if (_loadingReports)
+    return const Center(child: CircularProgressIndicator(color: AppColors.primaryBlue));
+  if (filtered.isEmpty)
+    return const Center(
+      child: Text('No reports yet', style: TextStyle(fontFamily: 'Crimson', fontSize: 16, color: Colors.black45)),
+    );
+
+  return ListView.builder(
+    padding: const EdgeInsets.all(16),
+    itemCount: filtered.length,
+    itemBuilder: (_, i) => _buildReportCard(filtered[i]),
+  );
 }
 
 

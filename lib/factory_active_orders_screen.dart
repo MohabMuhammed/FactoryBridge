@@ -6,6 +6,8 @@ import 'services/auto_refresh_route_aware.dart';
 import 'services/safe_state_mixin.dart';
 import 'models/production_order_model.dart';
 import 'profile_data_store.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ACTIVE ORDERS SCREEN
@@ -50,6 +52,8 @@ class _FactoryActiveOrdersScreenState extends State<FactoryActiveOrdersScreen>
 
   @override
   void refreshOnResume() => _loadOrders();
+
+
 
   @override
   Widget build(BuildContext context) {
@@ -488,6 +492,7 @@ List<String> _getDefaultStatuses() {
   }
 
   Future<void> _updateStatus() async {
+
     if (_selectedStatus == widget.order.status) {
       Navigator.pop(context);
       return;
@@ -524,6 +529,57 @@ List<String> _getDefaultStatuses() {
       if (mounted) setState(() => _isUpdating = false);
     }
   }
+  Future<void> _remindBrandDeposit() async {
+  final token = UserProfileStore.instance.authToken ?? '';
+  final brandUserId = widget.order.brandId ?? '';
+  final productName = widget.order.productName;
+  final factoryName = UserProfileStore.instance.current?.businessName ?? 'the factory';
+
+  print('=== REMIND DEBUG ===');
+  print('brandUserId: $brandUserId');
+  print('productName: $productName');
+  print('factoryName: $factoryName');
+
+  if (brandUserId.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Could not find brand info')),
+    );
+    return;
+  }
+
+  try {
+    final res = await http.post(
+      Uri.parse('https://factorybridge-backend-production-5b48.up.railway.app/api/notifications'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({
+        'userId': brandUserId,
+        'title': '⏰ Deposit Payment Reminder',
+        'message': 'Please complete your deposit payment for "$productName" from $factoryName to proceed with your order.',
+       'type': 'system',  // بدل 'reminder'
+      }),
+    );
+    print('status: ${res.statusCode}');
+    print('body: ${res.body}');
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(res.statusCode == 201 ? 'Reminder sent!' : 'Failed to send reminder'),
+          backgroundColor: res.statusCode == 201 ? Colors.green : Colors.red,
+        ),
+      );
+    }
+  } catch (_) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Failed to send reminder')),
+      );
+    }
+  }
+}
 
   @override
   Widget build(BuildContext context) {
@@ -657,7 +713,30 @@ Container(
                 ]),
                 const SizedBox(height: 20),
               ],
+
+
+
+
+              
               // Action buttons
+              if (!widget.order.isPaidByBrand) ...[
+  const SizedBox(height: 12),
+  SizedBox(
+    width: double.infinity,
+    child: OutlinedButton.icon(
+      icon: const Icon(Icons.notifications_outlined, size: 16, color: Colors.orange),
+      label: const Text('Remind Brand to Pay Deposit',
+          style: TextStyle(fontFamily: 'Crimson', fontSize: 14, color: Colors.orange)),
+      style: OutlinedButton.styleFrom(
+        side: const BorderSide(color: Colors.orange),
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+      onPressed: _remindBrandDeposit,
+    ),
+  ),
+  const SizedBox(height: 12),
+],
               Row(
                 children: [
                   Expanded(
