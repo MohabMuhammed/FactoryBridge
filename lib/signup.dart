@@ -184,7 +184,7 @@ class _SignupScreenState extends State<SignupScreen> with SafeStateMixin {
                 ),
                 SizedBox(height: 4),
                 Text(
-                  'Bridging Factories to Fashion',
+                  'Bridging Factories to Brands',
                   style: TextStyle(
                     color: Colors.white70,
                     fontSize: 14,
