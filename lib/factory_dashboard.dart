@@ -979,6 +979,19 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
                   ),
                 ),
                 const SizedBox(height: 4),
+                const SizedBox(height: 4),
+
+                  if ((offer['promoCode'] ?? '').toString().isNotEmpty)
+                  Text(
+                  'Code: ${offer['promoCode']}',
+                  style: TextStyle(
+                  fontFamily: 'Crimson',
+                  fontSize: 13,
+                  color: AppColors.accentBeige,
+                  fontWeight: FontWeight.bold,
+                  ),
+                  ),
+                  
                 if (offer['expiryDate'] != null)
                   Text(
                     'Expiry: ${DateTime.tryParse(offer['expiryDate'].toString()) != null ? _formatDate(DateTime.parse(offer['expiryDate'].toString())) : offer['expiryDate']}',
@@ -1067,6 +1080,9 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
       text: offer?['minimumOrder'] ?? '',
     );
     final descCtrl = TextEditingController(text: offer?['description'] ?? '');
+    final promoCtrl = TextEditingController(
+  text: offer?['promoCode'] ?? '',
+);
     DateTime? selectedDate = offer?['expiryDate'] != null
         ? DateTime.tryParse(offer!['expiryDate'].toString())
         : null;
@@ -1121,6 +1137,15 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
                   maxLines: 2,
                 ),
                 const SizedBox(height: 8),
+                TextField(
+                   controller: promoCtrl,
+                         enabled: !isEdit,
+                    decoration: const InputDecoration(
+                    labelText: 'Promo Code',
+                    hintText: 'e.g. SUMMER20',
+                    ),
+                    ),
+                      const SizedBox(height: 8),
                 GestureDetector(
                   onTap: () async {
                     final picked = await showDatePicker(
@@ -1209,6 +1234,7 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
                         'title': titleCtrl.text,
                         'discountPercent':
                             int.tryParse(discountCtrl.text.trim()) ?? 0,
+                        'promoCode': promoCtrl.text.trim(),
                         'minimumOrder': minOrderCtrl.text,
                         'description': descCtrl.text,
                         'expiryDate': selectedDate?.toIso8601String(),

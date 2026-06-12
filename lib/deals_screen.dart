@@ -209,6 +209,29 @@ class _DealsScreenState extends State<DealsScreen>
               ),
               const SizedBox(height: 8),
             ],
+            if (offer['promoCode'] != null &&
+    offer['promoCode'].toString().isNotEmpty) ...[
+  Row(
+    children: [
+      const Icon(
+        Icons.discount,
+        size: 16,
+        color: Colors.black45,
+      ),
+      const SizedBox(width: 6),
+      Text(
+        'Promo Code: ${offer['promoCode']}',
+        style: const TextStyle(
+          fontFamily: 'Crimson',
+          fontSize: 15,
+          fontWeight: FontWeight.bold,
+          color: AppColors.primaryBlue,
+        ),
+      ),
+    ],
+  ),
+  const SizedBox(height: 8),
+],
             if (expiry != null)
               Row(
                 children: [
