@@ -29,10 +29,18 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> with Safe
   PrivacyApi? _api;
 
   @override
-  void initState() {
-    super.initState();
-    _initAndLoad();
-  }
+void initState() {
+  super.initState();
+  _initAndLoad().then((_) {
+  if (!mounted) return;
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    final args = ModalRoute.of(context)?.settings.arguments;
+    if (args is Map && args['openReport'] == true) {
+      _showReportDialog();
+    }
+  });
+});
+}
 
   Future<void> _initAndLoad() async {
     final token = UserProfileStore.instance.authToken ?? '';
@@ -285,17 +293,15 @@ final needsFactory = role == 'factory'
     final url = role == 'factory'
         ? 'https://factorybridge-backend-production-5b48.up.railway.app/api/orders/factory-orders?brandId=$selectedId'
         : 'https://factorybridge-backend-production-5b48.up.railway.app/api/orders/my-orders?factoryId=$selectedId';
- final res = await http.get(
-  Uri.parse(
-    'https://factorybridge-backend-production-5b48.up.railway.app/api/orders/factory-orders?brandId=$selectedId',
-  ),
-  headers: {'Authorization': 'Bearer $token'},
-);
-print('📦 Status: ${res.statusCode}');
-print('📦 Body: ${res.body}');
+    final res = await http.get(
+      Uri.parse(url),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+    print('📦 Status: ${res.statusCode}');
+    print('📦 Body: ${res.body}');
     if (res.statusCode == 200) {
       final body = jsonDecode(res.body);
-      _orders = List<Map<String, dynamic>>.from(body['data'] ?? []);
+      _orders = List<Map<String, dynamic>>.from(body['data'] ?? body ?? []);
     }
   } catch (_) {}
   setStateDialog(() => _loadingOrders = false);

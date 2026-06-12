@@ -6,6 +6,32 @@ class LegalScreen extends StatelessWidget {
 
   const LegalScreen({super.key});
 
+  Widget _buildFormattedContent(String content) {
+    final lines = content.split('\n');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: lines.map((line) {
+        final isHeading = RegExp(r'^\d+\.').hasMatch(line.trim());
+        final isDate = line.trim().startsWith('Last updated');
+        return Padding(
+          padding: EdgeInsets.only(bottom: isHeading ? 6 : 10),
+          child: Text(
+            line,
+            style: TextStyle(
+              fontFamily: 'Crimson',
+              fontSize: isHeading ? 16 : 14,
+              fontWeight: isHeading ? FontWeight.w700 : FontWeight.normal,
+              color: isDate
+                  ? const Color(0x99081B36)
+                  : const Color(0xFF081B36),
+              height: 1.6,
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final args = ModalRoute.of(context)!.settings.arguments as Map<String, String>;
@@ -43,15 +69,7 @@ class LegalScreen extends StatelessWidget {
               ),
             ],
           ),
-          child: Text(
-            content,
-            style: const TextStyle(
-              fontFamily: 'Crimson',
-              fontSize: 15,
-              color: Color(0xFF081B36),
-              height: 1.7,
-            ),
-          ),
+          child: _buildFormattedContent(content),
         ),
       ),
     );

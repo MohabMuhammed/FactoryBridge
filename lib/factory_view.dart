@@ -17,6 +17,7 @@ import 'api/sample_request_api.dart';
 import 'api/api_config.dart';
 import 'services/safe_state_mixin.dart';
 import 'factory_products_screen.dart';
+import 'privacy_security_screen.dart';
 
 class FactoryViewScreen extends StatefulWidget {
   final List<FactoryProductOption> factoryProducts;
@@ -783,102 +784,121 @@ class _FactoryViewScreenState extends State<FactoryViewScreen>
     );
   }
 
-  Widget _buildActionRow() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: _buildActionButton(
-                  icon: Icons.chat_bubble,
-                  label: 'Chat with factory',
-                  color: AppColors.primaryBlue,
-                  onPressed: () {
-                    final myId = UserProfileStore.instance.userId ?? '';
-                    final conversation = ChatApi.startConversationLocally(
-                      myId: myId,
-                      otherId: widget.factory.userId,
-                      otherName: _details?.name ?? widget.factory.factoryName,
-                      otherImageUrl:
-                          _details?.imageUrl ?? widget.factory.imageUrl,
-                    );
-                    Navigator.pushNamed(
-                      context,
-                      ChatConversationScreen.routeName,
-                      arguments: conversation,
-                    );
-                  },
-                ),
+Widget _buildActionRow() {
+  return Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 20),
+    child: Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: _buildActionButton(
+                icon: Icons.chat_bubble,
+                label: 'Chat with factory',
+                color: AppColors.primaryBlue,
+                onPressed: () {
+                  final myId = UserProfileStore.instance.userId ?? '';
+                  final conversation = ChatApi.startConversationLocally(
+                    myId: myId,
+                    otherId: widget.factory.userId,
+                    otherName: _details?.name ?? widget.factory.factoryName,
+                    otherImageUrl: _details?.imageUrl ?? widget.factory.imageUrl,
+                  );
+                  Navigator.pushNamed(
+                    context,
+                    ChatConversationScreen.routeName,
+                    arguments: conversation,
+                  );
+                },
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildActionButton(
-                  icon: Icons.grid_view_rounded,
-                  label: 'View Products',
-                  color: AppColors.buttonBlue,
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => FactoryProductsScreen(
-                          factoryId: widget.factory.id,
-                          factoryName:
-                              _details?.name ?? widget.factory.factoryName,
-                          initialProducts: _factoryProducts,
-                        ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _buildActionButton(
+                icon: Icons.grid_view_rounded,
+                label: 'View Products',
+                color: AppColors.buttonBlue,
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => FactoryProductsScreen(
+                        factoryId: widget.factory.id,
+                        factoryName: _details?.name ?? widget.factory.factoryName,
+                        initialProducts: _factoryProducts,
                       ),
-                    );
-                  },
-                ),
+                    ),
+                  );
+                },
               ),
-            ],
-          ),
-          const SizedBox(height: 5),
-          Row(
-            children: [
-              Expanded(
-                child: _buildActionButton(
-                  icon: Icons.shopping_cart,
-                  label: 'Place an order',
-                  color: AppColors.buttonBlue,
-                  onPressed: _showMakeOrderDialog,
-                ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 5),
+        Row(
+          children: [
+            Expanded(
+              child: _buildActionButton(
+                icon: Icons.shopping_cart,
+                label: 'Place an order',
+                color: AppColors.buttonBlue,
+                onPressed: _showMakeOrderDialog,
               ),
-              const SizedBox(width: 12),
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: AppColors.lightBackground,
-                  borderRadius: BorderRadius.circular(16),
+            ),
+            const SizedBox(width: 12),
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: AppColors.lightBackground,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: IconButton(
+                icon: Icon(
+                  FavoritesManager.instance.isFavorite(widget.factory.id)
+                      ? Icons.favorite
+                      : Icons.favorite_border,
+                  color: FavoritesManager.instance.isFavorite(widget.factory.id)
+                      ? Colors.red
+                      : AppColors.navyBlue,
                 ),
-                child: IconButton(
-                  icon: Icon(
-                    FavoritesManager.instance.isFavorite(widget.factory.id)
-                        ? Icons.favorite
-                        : Icons.favorite_border,
-                    color:
-                        FavoritesManager.instance.isFavorite(widget.factory.id)
-                        ? Colors.red
-                        : AppColors.navyBlue,
+                onPressed: () async {
+                  await FavoritesManager.instance.toggleFavorite(widget.factory);
+                  safeSetState(() {});
+                },
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF0F0),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.red.withOpacity(0.25)),
+              ),
+              child: IconButton(
+                tooltip: 'Report',
+                icon: const Icon(Icons.flag_outlined, color: Colors.red, size: 20),
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const PrivacySecurityScreen(),
+                    settings: const RouteSettings(
+                      arguments: {'openReport': true},
+                    ),
                   ),
-                  onPressed: () async {
-                    await FavoritesManager.instance.toggleFavorite(
-                      widget.factory,
-                    );
-                    safeSetState(() {});
-                  },
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 5),
-        ],
-      ),
-    );
-  }
+            ),
+          ],
+        ),
+        const SizedBox(height: 5),
+      ],
+    ),
+  );
+}
+
 
   Widget _buildActionButton({
     required IconData icon,

@@ -32,6 +32,7 @@ import 'admin_dashboard_screen.dart';
 import 'brand_order_tracking_screen.dart';
 import 'payment_screen.dart';
 import 'change_password_screen.dart';
+import 'Legal_Screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
