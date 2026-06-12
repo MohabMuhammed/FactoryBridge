@@ -464,7 +464,7 @@ class _OrderDetailsBottomSheetState extends State<_OrderDetailsBottomSheet> {
     setState(() {});
   }
 
-  List<String> _getDefaultStatuses() {
+List<String> _getDefaultStatuses() {
     final current = widget.order.status;
     final available = <String>[];
 
@@ -472,11 +472,15 @@ class _OrderDetailsBottomSheetState extends State<_OrderDetailsBottomSheet> {
       if (widget.order.isPaidByBrand) {
         available.addAll(['in_progress', 'waiting_delivery']);
       }
+    } else if (current == 'accepted') {
+      available.addAll(['in_progress', 'waiting_delivery', 'out_for_delivery', 'order_at_your_location']); // ← غيري
     } else if (current == 'in_progress') {
-      available.addAll(['waiting_delivery', 'out_for_delivery']);
+      available.addAll(['waiting_delivery', 'out_for_delivery', 'order_at_your_location']); // ← غيري
     } else if (current == 'waiting_delivery') {
-      available.add('out_for_delivery');
+      available.addAll(['out_for_delivery', 'order_at_your_location']); // ← غيري
     } else if (current == 'out_for_delivery') {
+      available.add('order_at_your_location');
+    } else if (current == 'order_at_your_location') {
       available.add('done');
     }
 
@@ -766,6 +770,8 @@ Container(
         return 'Waiting Delivery';
       case 'out_for_delivery':
         return 'Out for Delivery';
+      case 'order_at_your_location':
+        return 'Order At Your Location';
       case 'delivered':
         return 'Delivered';
       case 'done':
