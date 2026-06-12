@@ -584,8 +584,10 @@ void _showPaymentSheet(Map<String, dynamic> order) {
             Tab(text: 'Factories (${_factories.length})'),
             Tab(text: 'Brands (${_brands.length})'),
             const Tab(text: '📊 Analytics'),
-           Tab(text: '🏭 Factory Reports (${_reports.where((r) => (r['factoryName'] ?? '').isNotEmpty).length})'),
-Tab(text: '🏷️ Brand Reports (${_reports.where((r) => (r['factoryName'] ?? '').isEmpty).length})'),
+  Tab(text: '🏭 Factory Reports (${_reports.where((r) => 
+    (r['factoryName'] ?? '').toString().trim().isNotEmpty).length})'),
+Tab(text: '🏷️ Brand Reports (${_reports.where((r) => 
+    (r['brandName'] ?? '').toString().trim().isNotEmpty).length})'),
             Tab(text: '🚫 Suspended (${_suspendedUsers.length})'),
 
           ],
@@ -676,8 +678,10 @@ Tab(text: '🏷️ Brand Reports (${_reports.where((r) => (r['factoryName'] ?? '
       final r = _reports[i];
       final isResolved = r['status'] == 'resolved';
       final reason = r['reason'] ?? '';
-final orderId = (r['orderId'] ?? r['order'])?. toString();
+      final orderId = (r['orderId'] ?? r['order'])?. toString();
       final factoryName = r['factoryName']?.toString() ?? '';
+      final brandName = r['brandName']?.toString() ?? '';  // ← ضيفه هنا
+
 
     
       // ── Action visibility map ──────────────────────────────────
@@ -785,6 +789,17 @@ final showViewContract = orderId != null && orderId.isNotEmpty;
                           style: const TextStyle(fontFamily: 'Crimson', fontSize: 13, color: Colors.black54)),
                     ]),
                   ],
+
+if (brandName.isNotEmpty) ...[
+  const SizedBox(height: 8),
+  Row(children: [
+    const Icon(Icons.storefront_outlined, size: 14, color: Colors.black45),
+    const SizedBox(width: 6),
+    Text('Brand: $brandName',
+        style: const TextStyle(fontFamily: 'Crimson', fontSize: 13, color: Colors.black54)),
+  ]),
+],
+
                   if (orderId != null && orderId.isNotEmpty) ...[
                     const SizedBox(height: 6),
                     Row(children: [
@@ -856,7 +871,7 @@ if (showSuspendBrand)
     label: 'Suspend Brand',
     icon: Icons.block_outlined,
     color: Colors.red,
-    onTap: () => _suspendBrand(r['reporterName']?.toString(), reason),
+onTap: () => _suspendBrand(r['brandName']?.toString(), reason),
   ),
   
               if (showWarnFactory)
@@ -867,10 +882,10 @@ if (showSuspendBrand)
                             onTap: () => _warnFactory(r),
                           ),
                         _actionButton(
-                          label: 'Contact Factory',
+                          label: 'Contact brand',
                           icon: Icons.contact_mail_outlined,
                           color: Colors.teal,
-                          onTap: () => _contactFactory(r),  // ← غيري هنا
+                          onTap: () => _contactBrand(r),
                         ),
                         _actionButton(
                           label: 'Resolved',
@@ -935,6 +950,65 @@ Widget _actionButton({
     label: Text(label, style: const TextStyle(fontFamily: 'Crimson', fontSize: 13, color: Colors.white)),
   );
 }
+
+Future<void> _contactBrand(Map<String, dynamic> report) async {
+  final brandName = report['brandName']?.toString().trim() ?? '';
+  if (brandName.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('No brand name in this report')),
+    );
+    return;
+  }
+
+  final token = UserProfileStore.instance.authToken ?? '';
+  final adminId = UserProfileStore.instance.userId ?? '';
+
+  try {
+    final encodedName = Uri.encodeComponent(brandName);
+    final res = await http.get(
+      Uri.parse('https://factorybridge-backend-production-5b48.up.railway.app/api/privacy/brand-owner-by-name/$encodedName'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    if (!mounted) return;
+
+    if (res.statusCode == 200) {
+      final data = jsonDecode(res.body);
+      final brandUserId = data['userId'] as String;
+
+      final ids = [adminId, brandUserId]..sort();
+
+      final conversation = ChatConversationModel(
+        id: ids.join('_'),
+        title: data['brandName'] ?? brandName,
+        participantName: data['brandName'] ?? brandName,
+        participantImageUrl: '',
+        unreadCount: 0,
+        lastMessage: '',
+        lastUpdated: DateTime.now(),
+      );
+
+      Navigator.pushNamed(
+        context,
+        ChatConversationScreen.routeName,
+        arguments: conversation,
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Brand "$brandName" not found')),
+      );
+    }
+  } catch (_) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Failed to open chat')),
+    );
+  }
+}
+
+
+
+
+
 Future<void> _refundBrand(String orderId, String? reportId) async {
   final confirm = await _showConfirmDialog('Refund Brand', 'Are you sure you want to refund the brand?');
   if (!confirm) return;
@@ -973,9 +1047,8 @@ Future<void> _refundBrand(String orderId, String? reportId) async {
 }
 
 
-
 Future<void> _warnBrand(Map<String, dynamic> report) async {
-  final brandName = report['reporterName']?.toString().trim() ?? '';
+  final brandName = report['brandName']?.toString().trim() ?? '';
   if (brandName.isEmpty) return;
   final confirm = await _showConfirmDialog('Warn Brand', 'Send a warning to "$brandName"?');
   if (!confirm) return;
@@ -1349,6 +1422,7 @@ Widget _buildReportCard(Map<String, dynamic> r) {
   final reason = r['reason'] ?? '';
   final orderId = (r['orderId'] ?? r['order'])?.toString();
   final factoryName = r['factoryName']?.toString() ?? '';
+  final brandName = r['brandName']?.toString() ?? '';  // ← ضيفي
   final showViewContract = orderId != null && orderId.isNotEmpty;
   final showWarnFactory = ['Product Quality', 'Delivery Problem'].contains(reason);
   final showSuspend = ['Fraud / Scam', 'Contract Violation'].contains(reason);
@@ -1453,10 +1527,13 @@ Widget _buildReportCard(Map<String, dynamic> r) {
                   if (showWarnBrand)
                     _actionButton(label: 'Warn Brand', icon: Icons.warning_amber_outlined, color: Colors.orange.shade700, onTap: () => _warnBrand(r)),
                   if (showSuspendBrand)
-                    _actionButton(label: 'Suspend Brand', icon: Icons.block_outlined, color: Colors.red, onTap: () => _suspendBrand(r['reporterName']?.toString(), reason)),
+                    _actionButton(label: 'Suspend Brand', icon: Icons.block_outlined, color: Colors.red,onTap: () => _suspendBrand(r['brandName']?.toString(), reason)),
+
                   if (showWarnFactory)
                     _actionButton(label: 'Warn Factory', icon: Icons.warning_amber_outlined, color: Colors.amber.shade700, onTap: () => _warnFactory(r)),
-                  _actionButton(label: 'Contact Factory', icon: Icons.contact_mail_outlined, color: Colors.teal, onTap: () => _contactFactory(r)),
+           brandName.isNotEmpty
+  ? _actionButton(label: 'Contact Brand', icon: Icons.contact_mail_outlined, color: Colors.teal, onTap: () => _contactBrand(r))
+  : _actionButton(label: 'Contact Factory', icon: Icons.contact_mail_outlined, color: Colors.teal, onTap: () => _contactFactory(r)),
                   _actionButton(label: 'Resolved', icon: Icons.check_circle_outline, color: Colors.green, onTap: () => _markReportResolved(r['_id']?.toString())),
                 ]),
               ],
@@ -1470,8 +1547,14 @@ Widget _buildReportCard(Map<String, dynamic> r) {
 
 Widget _buildReportsListFiltered({required bool factoryOnly}) {
   final filtered = _reports.where((r) {
-    final hasFactory = (r['factoryName'] ?? '').toString().isNotEmpty;
-    return factoryOnly ? hasFactory : !hasFactory;
+    final factoryName = (r['factoryName'] ?? '').toString().trim();
+    final brandName = (r['brandName'] ?? '').toString().trim();
+
+    if (factoryOnly) {
+      return factoryName.isNotEmpty;
+    } else {
+      return brandName.isNotEmpty;
+    }
   }).toList();
 
   if (_loadingReports)

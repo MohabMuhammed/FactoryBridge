@@ -562,12 +562,18 @@ labelText: role == 'factory' ? 'Brand Name *' : 'Factory Name *',
                 Navigator.pop(ctx);
            // بده ✅
 final factoryName = role == 'factory'
-    ? (_selectedFactory?['brandName']?.toString() ?? _selectedFactory?['name']?.toString() ?? '')
+    ? ''
     : (_selectedFactory?['factoryName']?.toString() ?? _selectedFactory?['name']?.toString() ?? '');
+
+final brandName = role == 'factory'
+    ? (_selectedFactory?['brandName']?.toString() ?? _selectedFactory?['name']?.toString() ?? '')
+    : '';
+
                 final result = await _api!.reportProblem(
                   reason:        _selectedReason!,
                   description:   descCtrl.text.trim(),
                   factoryName:   factoryName,
+                    brandName:     brandName,   // ← ضيف السطر ده
                   orderId:       _selectedOrder?['_id']?.toString() ?? '',
                   screenshotUrl: _screenshotPath ?? '',
                 );

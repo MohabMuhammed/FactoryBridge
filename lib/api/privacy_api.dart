@@ -105,6 +105,7 @@ Future<Map<String, dynamic>> reportProblem({
   required String reason,
   String description = '',
   String factoryName = '',
+    String brandName = '',    // ← ضيف ده
   String orderId = '',
     String screenshotUrl = '',   // ← ضيفي السطر ده
 
@@ -116,9 +117,9 @@ Future<Map<String, dynamic>> reportProblem({
       'reason': reason,
       'description': description,
       if (factoryName.isNotEmpty) 'factoryName': factoryName,
+      if (brandName.isNotEmpty) 'brandName': brandName,    // ← وده
       if (orderId.isNotEmpty) 'orderId': orderId,
-            'screenshotUrl': screenshotUrl,  // ← وده
-
+      'screenshotUrl': screenshotUrl,
     }),
   );
   return _parse(res);
