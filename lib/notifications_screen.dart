@@ -446,6 +446,9 @@ final isContractNotif = notification.type == 'contract';
       _loadNotifications();
     }
   }
+if (notification.type == 'warning') {
+    _showWarningSheet(notification);
+  }
 
         },
 
@@ -944,6 +947,67 @@ final isContractNotif = notification.type == 'contract';
       ),
     );
   }
+  void _showWarningSheet(NotificationModel notification) {
+  showModalBottomSheet(
+    context: context,
+    backgroundColor: Colors.white,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (_) => Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 40, height: 4,
+            margin: const EdgeInsets.only(bottom: 20),
+            decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(2)),
+          ),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.orange.shade50,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 40),
+          ),
+          const SizedBox(height: 16),
+          const Text('⚠️ Official Warning',
+              style: TextStyle(fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 22, color: Color(0xFF2D3142))),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.orange.shade50,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.orange.shade200),
+            ),
+            child: Text(
+              notification.message,
+              style: const TextStyle(fontFamily: 'Crimson', fontSize: 15, color: Color(0xFF2D3142), height: 1.5),
+              textAlign: TextAlign.center,
+            ),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF1C2B4A),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Understood', style: TextStyle(color: Colors.white, fontFamily: 'Crimson', fontSize: 16, fontWeight: FontWeight.w700)),
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    ),
+  );
+}
 
   IconData _getNotificationIcon(String? type) {
     switch (type) {
@@ -957,7 +1021,8 @@ final isContractNotif = notification.type == 'contract';
         return Icons.info;
  case 'contract':                        // ✅ هنا
         return Icons.description_outlined;
-
+ case 'warning':                        // ← ضيفي هنا ✅
+      return Icons.warning_amber_rounded;
       default:
         return Icons.notifications;
     }
