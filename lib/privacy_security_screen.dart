@@ -279,22 +279,27 @@ final needsFactory = role == 'factory'
         final bool screenshotMissing = showScreenshot && _screenshotPath  == null;
 
         // ② جيبي الأوردرات لما تختار مصنع
-        Future<void> fetchOrders(String factoryId) async {
-          setStateDialog(() { _loadingOrders = true; _orders = []; _selectedOrder = null; });
-          try {
-            final res = await http.get(
-              Uri.parse(
-                'https://factorybridge-backend-production-5b48.up.railway.app/api/orders/my-orders?factoryId=$factoryId',
-              ),
-              headers: {'Authorization': 'Bearer $token'},
-            );
-            if (res.statusCode == 200) {
-              final body = jsonDecode(res.body);
-              _orders = List<Map<String, dynamic>>.from(body['data'] ?? []);
-            }
-          } catch (_) {}
-          setStateDialog(() => _loadingOrders = false);
-        }
+      Future<void> fetchOrders(String selectedId) async {
+  setStateDialog(() { _loadingOrders = true; _orders = []; _selectedOrder = null; });
+  try {
+    final url = role == 'factory'
+        ? 'https://factorybridge-backend-production-5b48.up.railway.app/api/orders/factory-orders?brandId=$selectedId'
+        : 'https://factorybridge-backend-production-5b48.up.railway.app/api/orders/my-orders?factoryId=$selectedId';
+ final res = await http.get(
+  Uri.parse(
+    'https://factorybridge-backend-production-5b48.up.railway.app/api/orders/factory-orders?brandId=$selectedId',
+  ),
+  headers: {'Authorization': 'Bearer $token'},
+);
+print('📦 Status: ${res.statusCode}');
+print('📦 Body: ${res.body}');
+    if (res.statusCode == 200) {
+      final body = jsonDecode(res.body);
+      _orders = List<Map<String, dynamic>>.from(body['data'] ?? []);
+    }
+  } catch (_) {}
+  setStateDialog(() => _loadingOrders = false);
+}
 
         Future<void> pickScreenshot() async {
           final picker = ImagePicker();
@@ -394,11 +399,12 @@ labelText: role == 'factory' ? 'Brand Name *' : 'Factory Name *',
                               overflow: TextOverflow.ellipsis,
                             ),
                           )).toList(),
-                     onChanged: (f) {
+onChanged: (f) {
   setStateDialog(() => _selectedFactory = f);
   if (f != null) {
-    print('🏭 Factory object: $f'); // ← ضيف السطر ده
+    print('🏷️ Brand object: $f'); // ← شوفي الـ console
     final id = f['_id']?.toString() ?? f['id']?.toString() ?? '';
+    print('🆔 Brand ID: $id');
     if (id.isNotEmpty) fetchOrders(id);
   }
 },

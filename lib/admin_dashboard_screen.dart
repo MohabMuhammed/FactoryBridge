@@ -510,7 +510,8 @@ void _showPaymentSheet(Map<String, dynamic> order) {
               ElevatedButton(
                 style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
                 onPressed: () => Navigator.pop(context, true),
-                child: const Text('Delete', style: TextStyle(color: Colors.white)),
+                 child: Text(title.startsWith('Warn') ? 'Warn' : title.startsWith('Suspend') ? 'Suspend' : title.startsWith('Refund') ? 'Refund' : 'Delete', style: const TextStyle(color: Colors.white)),
+
               ),
             ],
           ),
@@ -1308,15 +1309,19 @@ void _showReportDetails(Map<String, dynamic> r) {
             _contractRow('Name', r['reporterName'] ?? ''),
             _contractRow('Email', r['reporterEmail'] ?? ''),
           ]),
-          const SizedBox(height: 12),
-          _contractSection('Report Info', Icons.flag_outlined, [
-            _contractRow('Reason', r['reason'] ?? ''),
-            _contractRow('Factory', r['factoryName'] ?? '-'),
-            _contractRow('Status', r['status'] ?? ''),
-            if ((r['description'] ?? '').isNotEmpty)
-              _contractRow('Description', r['description']),
-          ]),
-          // الصورة
+_contractSection('Report Info', Icons.flag_outlined, [
+  _contractRow('Reason', r['reason'] ?? ''),
+  if ((r['factoryName'] ?? '').toString().trim().isNotEmpty)
+    _contractRow('Factory', r['factoryName']),
+  if ((r['brandName'] ?? '').toString().trim().isNotEmpty)
+    _contractRow('Brand', r['brandName']),
+  _contractRow('Status', r['status'] ?? ''),
+  if ((r['description'] ?? '').isNotEmpty)
+    _contractRow('Description', r['description']),
+]),
+
+
+       // الصورة
           if ((r['screenshotUrl'] ?? '').isNotEmpty) ...[
             const SizedBox(height: 12),
             const Text('Screenshot', style: TextStyle(
@@ -1425,9 +1430,11 @@ Widget _buildReportCard(Map<String, dynamic> r) {
   final brandName = r['brandName']?.toString() ?? '';  // ← ضيفي
   final showViewContract = orderId != null && orderId.isNotEmpty;
   final showWarnFactory = ['Product Quality', 'Delivery Problem'].contains(reason);
-  final showSuspend = ['Fraud / Scam', 'Contract Violation'].contains(reason);
+  final isBrandReport = brandName.isNotEmpty;
+
+final showSuspend = !isBrandReport && ['Fraud / Scam', 'Contract Violation'].contains(reason);
   final showWarnBrand = ['Payment Delay', 'Fraud / Scam', 'False Information'].contains(reason);
-  final showSuspendBrand = ['Fraud / Scam', 'Order Cancellation'].contains(reason);
+final showSuspendBrand = isBrandReport && ['Fraud / Scam', 'Order Cancellation'].contains(reason);
 
   return GestureDetector(
     onTap: () => _showReportDetails(r),
@@ -1499,6 +1506,20 @@ Widget _buildReportCard(Map<String, dynamic> r) {
                   Text('Factory: $factoryName', style: const TextStyle(fontFamily: 'Crimson', fontSize: 13, color: Colors.black54)),
                 ]),
               ],
+
+
+// ضيفي ده ↓
+if (brandName.isNotEmpty) ...[
+  const SizedBox(height: 8),
+  Row(children: [
+    const Icon(Icons.storefront_outlined, size: 14, color: Colors.black45),
+    const SizedBox(width: 6),
+    Text('Brand: $brandName',
+        style: const TextStyle(fontFamily: 'Crimson', fontSize: 13, color: Colors.black54)),
+  ]),
+],
+
+
               if (orderId != null && orderId.isNotEmpty) ...[
                 const SizedBox(height: 6),
                 Row(children: [
