@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'dart:convert';
+import 'package:shimmer/shimmer.dart';
 import 'package:http/http.dart' as http;
 import 'constants/colors.dart';
+import 'factory_view.dart';
+import 'models/factory_listing_model.dart';
 import 'api/api_config.dart';
 import 'services/auto_refresh_route_aware.dart';
 import 'services/safe_state_mixin.dart';
@@ -23,6 +26,46 @@ class _DealsScreenState extends State<DealsScreen>
   void initState() {
     super.initState();
     _loadDeals();
+  }
+
+  Widget _buildCustomAppBar(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+      color: AppColors.navyBlue,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: InkWell(
+              onTap: () => Navigator.pop(context),
+              child: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: const BoxDecoration(
+                  color: AppColors.accentBeige,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.arrow_back_ios_new,
+                  size: 18,
+                  color: AppColors.navyBlue,
+                ),
+              ),
+            ),
+          ),
+          const Text(
+            'Deals 🏷️',
+            style: TextStyle(
+              fontFamily: 'Crimson',
+              fontSize: 26,
+              fontWeight: FontWeight.bold,
+              color: AppColors.accentBeige,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _loadDeals() async {
@@ -192,9 +235,22 @@ class _DealsScreenState extends State<DealsScreen>
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                onPressed: () => Navigator.pop(context),
+                onPressed: () {
+                  // Close the bottom sheet first
+                  Navigator.pop(context);
+
+                  // Build a FactoryListingModel from the returned factory map
+                  final listing = FactoryListingModel.fromJson(factory);
+
+                  // Navigate to the factory view screen with the model
+                  Navigator.pushNamed(
+                    context,
+                    FactoryViewScreen.routeName,
+                    arguments: listing,
+                  );
+                },
                 child: const Text(
-                  'Got it!',
+                  'View Factory',
                   style: TextStyle(
                     fontFamily: 'Crimson',
                     fontSize: 16,
@@ -216,54 +272,67 @@ class _DealsScreenState extends State<DealsScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.lightBackground,
-      appBar: AppBar(
-        backgroundColor: AppColors.navyBlue,
-        title: const Text(
-          'Deals 🏷️',
-          style: TextStyle(
-            fontFamily: 'Crimson',
-            fontWeight: FontWeight.w700,
-            fontSize: 22,
-            color: Colors.white,
-          ),
-        ),
-        iconTheme: const IconThemeData(color: Colors.white),
-      ),
-      body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: AppColors.primaryBlue),
-            )
-          : _factories.isEmpty
-          ? const Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.local_offer_outlined,
-                    size: 64,
-                    color: Colors.black26,
+      backgroundColor: AppColors.navyBlue,
+      body: SafeArea(
+        child: Column(
+          children: [
+            _buildCustomAppBar(context),
+            const SizedBox(height: 10),
+            Expanded(
+              child: Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: AppColors.lightBackground,
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(35),
+                    topRight: Radius.circular(35),
                   ),
-                  SizedBox(height: 12),
-                  Text(
-                    'No deals available yet.',
-                    style: TextStyle(
-                      fontFamily: 'Crimson',
-                      fontSize: 16,
-                      color: Colors.black45,
-                    ),
-                  ),
-                ],
-              ),
-            )
-          : RefreshIndicator(
-              onRefresh: _loadDeals,
-              child: ListView.builder(
-                padding: const EdgeInsets.all(16),
-                itemCount: _factories.length,
-                itemBuilder: (_, i) => _buildFactoryDealsCard(_factories[i]),
+                ),
+                child: _isLoading
+                    ? const Center(
+                        child: CircularProgressIndicator(
+                          color: AppColors.primaryBlue,
+                        ),
+                      )
+                    : (_factories.isEmpty
+                          ? const Center(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.local_offer_outlined,
+                                    size: 64,
+                                    color: Colors.black26,
+                                  ),
+                                  SizedBox(height: 12),
+                                  Text(
+                                    'No deals available yet.',
+                                    style: TextStyle(
+                                      fontFamily: 'Crimson',
+                                      fontSize: 16,
+                                      color: Colors.black45,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : RefreshIndicator(
+                              onRefresh: _loadDeals,
+                              child: ListView.builder(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 25,
+                                ),
+                                itemCount: _factories.length,
+                                itemBuilder: (_, i) =>
+                                    _buildFactoryDealsCard(_factories[i]),
+                              ),
+                            )),
               ),
             ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -277,11 +346,12 @@ class _DealsScreenState extends State<DealsScreen>
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: const [
+        border: Border.all(color: AppColors.borderGray),
+        boxShadow: [
           BoxShadow(
-            color: Color.fromRGBO(0, 0, 0, 0.08),
-            blurRadius: 16,
-            offset: Offset(0, 4),
+            color: AppColors.shadowColor,
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -297,23 +367,67 @@ class _DealsScreenState extends State<DealsScreen>
             ),
             child: Row(
               children: [
-                CircleAvatar(
-                  radius: 26,
-                  backgroundColor: AppColors.accentBeige,
-                  backgroundImage:
-                      factory['logo'] != null &&
-                          factory['logo'].toString().isNotEmpty
-                      ? NetworkImage(factory['logo'])
-                      : null,
-                  child:
-                      factory['logo'] == null ||
-                          factory['logo'].toString().isEmpty
-                      ? const Icon(
+                Builder(
+                  builder: (_) {
+                    final factoryImageUrl =
+                        factory['logo']?.toString().isNotEmpty == true
+                        ? factory['logo'].toString()
+                        : (factory['media'] is List &&
+                              (factory['media'] as List).isNotEmpty &&
+                              factory['media'][0]?.toString().isNotEmpty ==
+                                  true)
+                        ? factory['media'][0].toString()
+                        : factory['imageUrl']?.toString().isNotEmpty == true
+                        ? factory['imageUrl'].toString()
+                        : null;
+
+                    if (factoryImageUrl == null) {
+                      return const CircleAvatar(
+                        radius: 26,
+                        backgroundColor: AppColors.accentBeige,
+                        child: Icon(
                           Icons.factory,
                           color: AppColors.navyBlue,
                           size: 24,
-                        )
-                      : null,
+                        ),
+                      );
+                    }
+
+                    return ClipOval(
+                      child: Container(
+                        width: 52,
+                        height: 52,
+                        color: AppColors.accentBeige,
+                        child: Image.network(
+                          factoryImageUrl,
+                          fit: BoxFit.cover,
+                          loadingBuilder: (context, child, loadingProgress) {
+                            if (loadingProgress == null) {
+                              return child;
+                            }
+                            return Shimmer.fromColors(
+                              baseColor: Colors.white24,
+                              highlightColor: Colors.white54,
+                              child: Container(
+                                width: 52,
+                                height: 52,
+                                color: AppColors.accentBeige,
+                              ),
+                            );
+                          },
+                          errorBuilder: (context, error, stackTrace) {
+                            return const Center(
+                              child: Icon(
+                                Icons.factory,
+                                color: AppColors.navyBlue,
+                                size: 24,
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    );
+                  },
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -398,15 +512,16 @@ class _DealsScreenState extends State<DealsScreen>
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: isExpired
-              ? Colors.grey.shade100
-              : AppColors.primaryBlue.withValues(alpha: 0.05),
+          color: Colors.white,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: isExpired
-                ? Colors.grey.shade300
-                : AppColors.primaryBlue.withValues(alpha: 0.2),
-          ),
+          border: Border.all(color: AppColors.borderGray),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.shadowColor,
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
