@@ -31,72 +31,84 @@ class _FavoritesScreenState extends State<FavoritesScreen> with SafeStateMixin {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.lightBackground,
-      appBar: AppBar(
-        backgroundColor: AppColors.primaryBlue,
-        iconTheme: const IconThemeData(color: AppColors.accentBeige),
-        centerTitle: true,
-        title: const Text(
-          'Favorites',
-          style: TextStyle(
-            fontFamily: 'Crimson',
-            fontWeight: FontWeight.w700,
-            fontSize: 20,
-            color: Colors.white,
-          ),
+      backgroundColor: AppColors.navyBlue,
+      body: SafeArea(
+        child: Column(
+          children: [
+            _buildCustomAppBar(context),
+            const SizedBox(height: 10),
+            Expanded(
+              child: Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: AppColors.lightBackground,
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(35),
+                    topRight: Radius.circular(35),
+                  ),
+                ),
+                child: _isLoading
+                    ? const Center(
+                        child: CircularProgressIndicator(
+                          color: AppColors.primaryBlue,
+                        ),
+                      )
+                    : Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 25,
+                        ),
+                        child: ValueListenableBuilder<List<FactoryListingModel>>(
+                          valueListenable:
+                              FavoritesManager.instance.favoritesNotifier,
+                          builder: (context, favorites, child) {
+                            if (favorites.isEmpty) {
+                              return Center(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: const [
+                                    Icon(
+                                      Icons.favorite_border,
+                                      size: 64,
+                                      color: Colors.black38,
+                                    ),
+                                    SizedBox(height: 16),
+                                    Text(
+                                      'No favorite factories yet.',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontFamily: 'Crimson',
+                                        color: Colors.black54,
+                                        fontSize: 16,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }
+
+                            return GridView.builder(
+                              itemCount: favorites.length,
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: 2,
+                                    crossAxisSpacing: 14,
+                                    mainAxisSpacing: 14,
+                                    childAspectRatio: 185 / 300,
+                                  ),
+                              itemBuilder: (context, index) {
+                                final factory = favorites[index];
+                                return _buildFavoriteCard(factory);
+                              },
+                            );
+                          },
+                        ),
+                      ),
+              ),
+            ),
+          ],
         ),
       ),
-      body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: AppColors.primaryBlue),
-            )
-          : ValueListenableBuilder<List<FactoryListingModel>>(
-              valueListenable: FavoritesManager.instance.favoritesNotifier,
-              builder: (context, favorites, child) {
-                if (favorites.isEmpty) {
-                  return Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: const [
-                        Icon(
-                          Icons.favorite_border,
-                          size: 64,
-                          color: Colors.black38,
-                        ),
-                        SizedBox(height: 16),
-                        Text(
-                          'No favorite factories yet.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontFamily: 'Crimson',
-                            color: Colors.black54,
-                            fontSize: 16,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }
-
-                return Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: GridView.builder(
-                    itemCount: favorites.length,
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          crossAxisSpacing: 14,
-                          mainAxisSpacing: 14,
-                          childAspectRatio: 185 / 300,
-                        ),
-                    itemBuilder: (context, index) {
-                      final factory = favorites[index];
-                      return _buildFavoriteCard(factory);
-                    },
-                  ),
-                );
-              },
-            ),
     );
   }
 
@@ -110,14 +122,16 @@ class _FavoritesScreenState extends State<FavoritesScreen> with SafeStateMixin {
         ).then((_) => safeSetState(() {}));
       },
       child: Container(
+        margin: const EdgeInsets.only(bottom: 4),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AppColors.borderGray),
           boxShadow: [
             BoxShadow(
               color: AppColors.shadowColor,
-              blurRadius: 8,
-              offset: const Offset(0, 2),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
             ),
           ],
         ),
@@ -128,7 +142,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> with SafeStateMixin {
               children: [
                 ClipRRect(
                   borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(16),
+                    top: Radius.circular(20),
                   ),
                   child: factory.imageUrl.isEmpty
                       ? Container(
@@ -282,6 +296,46 @@ class _FavoritesScreenState extends State<FavoritesScreen> with SafeStateMixin {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildCustomAppBar(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+      color: AppColors.navyBlue,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: InkWell(
+              onTap: () => Navigator.pop(context),
+              child: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: const BoxDecoration(
+                  color: AppColors.accentBeige,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.arrow_back_ios_new,
+                  size: 18,
+                  color: AppColors.navyBlue,
+                ),
+              ),
+            ),
+          ),
+          const Text(
+            'Favorites',
+            style: TextStyle(
+              fontFamily: 'Crimson',
+              fontSize: 26,
+              fontWeight: FontWeight.bold,
+              color: AppColors.accentBeige,
+            ),
+          ),
+        ],
       ),
     );
   }
