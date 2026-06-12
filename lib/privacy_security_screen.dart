@@ -941,13 +941,68 @@ final brandName = role == 'factory'
                               icon: Icons.policy_outlined,
                               title: 'Privacy Policy',
                               subtitle: 'Read our privacy policy',
-                              onTap: () {},
-                            ),
+onTap: () => Navigator.pushNamed(
+  context,
+  '/legal',
+  arguments: {
+    'title': 'Privacy Policy',
+    'content': '''Last updated: June 2025
+
+1. Information We Collect
+FactoryBridge collects information you provide when creating an account, including your name, email address, company name, and role (Brand or Factory). We also collect usage data to improve our services.
+
+2. How We Use Your Information
+We use your information to operate and improve the platform, facilitate connections between brands and factories, send service-related notifications, and ensure platform security.
+
+3. Information Sharing
+We do not sell your personal data. Your profile information is visible to other platform users according to your privacy settings. We may share data with trusted service providers who assist in operating our platform.
+
+4. Data Security
+All data is encrypted in transit and at rest. We use industry-standard security measures to protect your information from unauthorized access.
+
+5. Your Rights
+You have the right to access, update, or delete your personal data at any time through your account settings. You may also contact us to request data export or account deletion.
+
+6. Contact Us
+For privacy-related inquiries, please contact us at privacy@factorybridge.com.''',
+  },
+),                            ),
                             _buildItem(
                               icon: Icons.description_outlined,
                               title: 'Terms & Conditions',
                               subtitle: 'Read our terms and conditions',
-                              onTap: () {},
+                             onTap: () => Navigator.pushNamed(
+  context,
+  '/legal',
+  arguments: {
+    'title': 'Terms & Conditions',
+    'content': '''Last updated: June 2025
+
+1. Acceptance of Terms
+By using FactoryBridge, you agree to these Terms & Conditions. If you do not agree, please discontinue use of the platform.
+
+2. User Accounts
+You are responsible for maintaining the confidentiality of your account credentials. You agree to provide accurate and up-to-date information during registration.
+
+3. Platform Use
+FactoryBridge is a B2B platform connecting fashion brands with manufacturers. Users may not misuse the platform for fraudulent activity, spam, or any illegal purpose.
+
+4. Orders & Transactions
+FactoryBridge facilitates connections between parties but is not responsible for the fulfillment of orders or disputes arising from transactions between brands and factories.
+
+5. Intellectual Property
+All content, logos, and materials on FactoryBridge are the property of FactoryBridge and may not be reproduced without permission.
+
+6. Termination
+We reserve the right to suspend or terminate accounts that violate these terms or engage in harmful behavior on the platform.
+
+7. Limitation of Liability
+FactoryBridge is not liable for any indirect or consequential damages arising from your use of the platform.
+
+8. Contact Us
+For legal inquiries, please contact us at legal@factorybridge.com.''',
+  },
+),
                               isLast: true,
                             ),
                           ]),

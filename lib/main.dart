@@ -116,9 +116,12 @@ class MyApp extends StatelessWidget {
       contract: args['contract'] as Map<String, dynamic>,
       isRemaining: args['isRemaining'] as bool,
     );
+    
   }
   return PaymentScreen(contract: args as Map<String, dynamic>);
 },
+LegalScreen.routeName: (_) => const LegalScreen(),
+
         '/change-password': (context) => const ChangePasswordScreen(),
       },
     );
