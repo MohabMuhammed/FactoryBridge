@@ -32,7 +32,13 @@ class _PaymentScreenState extends State<PaymentScreen>
   final _cardNumberController = TextEditingController();
   final _expiryController = TextEditingController();
   final _cvvController = TextEditingController();
+  final _promoCodeController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
+
+  // Promo code state
+  String? _appliedPromo;
+  double _discountAmount = 0;
+  bool _isValidatingPromo = false;
 
   @override
   void initState() {
@@ -54,6 +60,7 @@ class _PaymentScreenState extends State<PaymentScreen>
     _cardNumberController.dispose();
     _expiryController.dispose();
     _cvvController.dispose();
+    _promoCodeController.dispose();
     super.dispose();
   }
 
@@ -62,14 +69,79 @@ class _PaymentScreenState extends State<PaymentScreen>
       widget.contract['order'] as Map<String, dynamic>? ?? {};
 
   double get _totalPrice => (_order['totalPrice'] as num?)?.toDouble() ?? 0;
-double get _deposit => (_order['deposit'] as num?)?.toDouble() ?? _totalPrice * 0.3;
-double get _remaining => _totalPrice - _deposit;
-double get _amountToPay => widget.isRemaining ? _remaining : _deposit;
+  double get _deposit => (_order['deposit'] as num?)?.toDouble() ?? _totalPrice * 0.3;
+  double get _remaining => _totalPrice - _deposit;
+  
+  // Apply discount to the relevant amount
+  double get _depositAfterDiscount => (_deposit - _discountAmount).clamp(0, double.infinity);
+  double get _remainingAfterDiscount => (_remaining - _discountAmount).clamp(0, double.infinity);
+  double get _amountToPay => widget.isRemaining ? _remainingAfterDiscount : _depositAfterDiscount;
 
   String get _productName => _order['productName'] ?? '-';
 
   String get _currency => _order['currency'] ?? 'EGP';
+  // ── Validate and Apply Promo Code ──────────────────────────────────
+  Future<void> _validateAndApplyPromo() async {
+    final code = _promoCodeController.text.trim();
+    if (code.isEmpty) return;
 
+    safeSetState(() => _isValidatingPromo = true);
+
+    try {
+      final token = UserProfileStore.instance.authToken ?? '';
+      final orderId = _order['_id']?.toString() ?? '';
+
+      final response = await http.post(
+        apiUri('orders/$orderId/apply-promo'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode({'promoCode': code}),
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        final discount = (data['discountAmount'] as num?)?.toDouble() ?? 0;
+
+        safeSetState(() {
+          _appliedPromo = code;
+          _discountAmount = discount;
+        });
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Promo code applied! Discount: $_currency ${discount.toStringAsFixed(0)}'),
+              backgroundColor: Colors.green,
+              duration: const Duration(seconds: 2),
+            ),
+          );
+        }
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Invalid promo code'),
+              backgroundColor: Colors.red,
+              duration: Duration(seconds: 2),
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error validating promo code: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      safeSetState(() => _isValidatingPromo = false);
+    }
+  }
   // ── Submit Payment ───────────────────────────────────────────────────────
   Future<void> _submitPayment() async {
     if (_selectedMethod == 'card' && !_formKey.currentState!.validate()) return;
@@ -89,7 +161,11 @@ final response = await http.put(
     'Content-Type': 'application/json',
     'Authorization': 'Bearer $token',
   },
-  body: jsonEncode({'method': _selectedMethod}),
+  body: jsonEncode({
+    'method': _selectedMethod,
+    'promoCode': _appliedPromo,
+    'discountAmount': _discountAmount,
+  }),
 );
 if (response.statusCode != 200) throw Exception('Payment failed');
 
@@ -145,6 +221,10 @@ if (response.statusCode != 200) throw Exception('Payment failed');
             children: [
               // ── Order Summary ──────────────────────────────────────────────
               _buildSummaryCard(),
+              const SizedBox(height: 20),
+
+              // ── Promo Code ────────────────────────────────────────────────
+              _buildPromoCodeSection(),
               const SizedBox(height: 20),
 
               // ── Payment Method ─────────────────────────────────────────────
@@ -285,12 +365,28 @@ if (response.statusCode != 200) throw Exception('Payment failed');
           _summaryRow(
             'Deposit Due (30%)',
             '$_currency ${_deposit.toStringAsFixed(0)}',
+            isTotal: false,
+          ),
+          if (_discountAmount > 0) ...[const SizedBox(height: 8),
+          _summaryRow(
+            'Discount',
+            '-$_currency ${_discountAmount.toStringAsFixed(0)}',
+            isTotal: false,
+            muted: false,
+            isDiscount: true,
+          ),],
+          const SizedBox(height: 8),
+          const Divider(color: Colors.white24),
+          const SizedBox(height: 8),
+          _summaryRow(
+            'Amount to Pay',
+            '$_currency ${_amountToPay.toStringAsFixed(0)}',
             isTotal: true,
           ),
           const SizedBox(height: 4),
           _summaryRow(
             'Remaining After',
-            '$_currency ${_remaining.toStringAsFixed(0)}',
+            '$_currency ${_remainingAfterDiscount.toStringAsFixed(0)}',
             isTotal: false,
             muted: true,
           ),
@@ -304,6 +400,7 @@ if (response.statusCode != 200) throw Exception('Payment failed');
     String value, {
     bool isTotal = false,
     bool muted = false,
+    bool isDiscount = false,
   }) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -311,7 +408,7 @@ if (response.statusCode != 200) throw Exception('Payment failed');
         Text(
           label,
           style: TextStyle(
-            color: muted ? Colors.white38 : Colors.white70,
+            color: muted ? Colors.white38 : isDiscount ? Colors.green[100] : Colors.white70,
             fontFamily: 'Crimson',
             fontSize: isTotal ? 16 : 13,
           ),
@@ -319,7 +416,7 @@ if (response.statusCode != 200) throw Exception('Payment failed');
         Text(
           value,
           style: TextStyle(
-            color: muted ? Colors.white38 : Colors.white,
+            color: muted ? Colors.white38 : isDiscount ? Colors.green[100] : Colors.white,
             fontFamily: 'Crimson',
             fontWeight: isTotal ? FontWeight.w700 : FontWeight.normal,
             fontSize: isTotal ? 20 : 13,
@@ -328,7 +425,144 @@ if (response.statusCode != 200) throw Exception('Payment failed');
       ],
     );
   }
-
+  // ── Promo Code Section ────────────────────────────────────────────
+  Widget _buildPromoCodeSection() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _appliedPromo != null ? Colors.green : AppColors.borderGray),
+        boxShadow: const [
+          BoxShadow(
+            color: AppColors.shadowColor,
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.local_offer, color: AppColors.primaryBlue, size: 20),
+              const SizedBox(width: 8),
+              const Text(
+                'Have a Promo Code?',
+                style: TextStyle(
+                  fontFamily: 'Crimson',
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primaryBlue,
+                ),
+              ),
+              const Spacer(),
+              if (_appliedPromo != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.green.withAlpha(20),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.green),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.check_circle, color: Colors.green, size: 14),
+                      const SizedBox(width: 4),
+                      Text(
+                        _appliedPromo!.toUpperCase(),
+                        style: const TextStyle(
+                          fontFamily: 'Crimson',
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.green,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _promoCodeController,
+                  enabled: _appliedPromo == null,
+                  decoration: InputDecoration(
+                    hintText: 'Enter code',
+                    prefixIcon: const Icon(Icons.card_giftcard, color: AppColors.primaryBlue, size: 18),
+                    suffixIcon: _appliedPromo != null
+                        ? GestureDetector(
+                            onTap: () {
+                              safeSetState(() {
+                                _promoCodeController.clear();
+                                _appliedPromo = null;
+                                _discountAmount = 0;
+                              });
+                            },
+                            child: const Icon(Icons.close, color: Colors.red, size: 18),
+                          )
+                        : null,
+                    filled: true,
+                    fillColor: AppColors.lightBackground,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(
+                        color: AppColors.primaryBlue,
+                        width: 1.5,
+                      ),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                  style: const TextStyle(
+                    fontFamily: 'Crimson',
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              ElevatedButton(
+                onPressed: _appliedPromo != null || _isValidatingPromo ? null : _validateAndApplyPromo,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryBlue,
+                  disabledBackgroundColor: AppColors.primaryBlue.withAlpha(120),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: _isValidatingPromo
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                        ),
+                      )
+                    : const Text(
+                        'Apply',
+                        style: TextStyle(
+                          fontFamily: 'Crimson',
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
   // ── Method Selector ──────────────────────────────────────────────────────
   Widget _buildMethodSelector() {
     return Row(
