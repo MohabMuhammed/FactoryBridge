@@ -302,7 +302,7 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
                 ),
               ),
               Text(
-                'Bridging Factories to Fashion',
+                'Bridging Factories to brands',
                 style: TextStyle(
                   fontFamily: 'Lobster',
                   fontSize: 12,
