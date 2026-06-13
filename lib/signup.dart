@@ -52,6 +52,7 @@ class _SignupScreenState extends State<SignupScreen> with SafeStateMixin {
           "Password": _passwordController.text.trim(),
           "ConfirmPassword": _confirmPasswordController.text.trim(),
           "Role": widget.selectedUserType,
+
         }),
       );
 

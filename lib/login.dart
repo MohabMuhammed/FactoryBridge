@@ -49,6 +49,7 @@ class _LoginScreenState extends State<LoginScreen> with SafeStateMixin {
         body: jsonEncode({
           "Email": _emailController.text.trim(),
           "Password": _passwordController.text.trim(),
+           "Role": widget.userType,
         }),
       );
 

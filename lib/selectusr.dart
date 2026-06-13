@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'signup.dart';
 import 'constants/colors.dart';
+import 'profile_data_store.dart';
 
 class SelectUserScreen extends StatelessWidget {
   static const routeName = '/selectusr';
@@ -10,7 +11,32 @@ class SelectUserScreen extends StatelessWidget {
   static const Color topBoxColor = AppColors.lightBackground;
   static const Color bottomBoxColor = AppColors.primaryBlue;
 
-  void _navigateToSignup(BuildContext context, String userType) {
+  static Future<void> _navigateToSignup(BuildContext context, String userType) async {
+    final store = UserProfileStore.instance;
+    final profile = store.current;
+    final token = store.authToken;
+
+    if (profile != null && token != null) {
+      if (profile.userType != userType) {
+        showDialog(
+          context: context,
+          builder: (_) => AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            title: const Text('Access Denied'),
+            content: Text(
+              'This account is registered as a ${profile.userType}.\nYou cannot continue as a $userType.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('OK'),
+              ),
+            ],
+          ),
+        );
+        return;
+      }
+    }
     Navigator.pushNamed(context, SignupScreen.routeName, arguments: userType);
   }
 
@@ -26,10 +52,7 @@ class SelectUserScreen extends StatelessWidget {
             child: Center(
               child: Container(
                 constraints: const BoxConstraints(maxWidth: 500),
-                margin: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 12,
-                ),
+                margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                 decoration: BoxDecoration(
                   color: const Color.fromARGB(240, 255, 255, 255),
                   borderRadius: BorderRadius.circular(30),
@@ -46,10 +69,7 @@ class SelectUserScreen extends StatelessWidget {
                   children: [
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 24,
-                        horizontal: 20,
-                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
                       decoration: const BoxDecoration(
                         color: topBoxColor,
                         borderRadius: BorderRadius.only(
@@ -59,11 +79,7 @@ class SelectUserScreen extends StatelessWidget {
                       ),
                       child: Column(
                         children: [
-                          Image.asset(
-                            'assets/FactoryIcon.png',
-                            height: 80,
-                            fit: BoxFit.contain,
-                          ),
+                          Image.asset('assets/FactoryIcon.png', height: 80, fit: BoxFit.contain),
                           const SizedBox(height: 18),
                           const Text(
                             'Continue as a Factory',
@@ -90,12 +106,9 @@ class SelectUserScreen extends StatelessWidget {
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(18),
                                 ),
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 14,
-                                ),
+                                padding: const EdgeInsets.symmetric(vertical: 14),
                               ),
-                              onPressed: () =>
-                                  _navigateToSignup(context, 'factory'),
+                              onPressed: () => _navigateToSignup(context, 'factory'),
                               child: const Text('Continue'),
                             ),
                           ),
@@ -104,10 +117,7 @@ class SelectUserScreen extends StatelessWidget {
                     ),
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 24,
-                        horizontal: 20,
-                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
                       decoration: const BoxDecoration(
                         color: bottomBoxColor,
                         borderRadius: BorderRadius.only(
@@ -117,11 +127,7 @@ class SelectUserScreen extends StatelessWidget {
                       ),
                       child: Column(
                         children: [
-                          Image.asset(
-                            'assets/BrandIcon.png',
-                            height: 80,
-                            fit: BoxFit.contain,
-                          ),
+                          Image.asset('assets/BrandIcon.png', height: 80, fit: BoxFit.contain),
                           const SizedBox(height: 18),
                           const Text(
                             'Continue as a Brand',
@@ -148,12 +154,9 @@ class SelectUserScreen extends StatelessWidget {
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(18),
                                 ),
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 14,
-                                ),
+                                padding: const EdgeInsets.symmetric(vertical: 14),
                               ),
-                              onPressed: () =>
-                                  _navigateToSignup(context, 'brand'),
+                              onPressed: () => _navigateToSignup(context, 'brand'),
                               child: const Text('Continue'),
                             ),
                           ),
