@@ -1079,7 +1079,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen>
                 ),
               ),
               Text(
-                'Bridging Factories to Fashion',
+                'Bridging Factories to brands',
                 style: TextStyle(
                   fontFamily: 'Lobster',
                   fontSize: 12,
