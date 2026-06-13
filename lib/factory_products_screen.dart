@@ -554,6 +554,7 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
                 ),
               ),
               const SizedBox(height: 16),
+              
               if (product.imageUrl.isNotEmpty)
                 GestureDetector(
                   onTap: () {
@@ -820,47 +821,101 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
   }
 
   // ── Request sample bottom sheet ────────────────────────────────────────────
-  Future<void> _showRequestSampleDialog({
-    FactoryProductOption? preselectedProduct,
-  }) async {
-    final notesController = TextEditingController();
-    FactoryProductOption? selectedOption = preselectedProduct;
-    String? selectedSize;
-    String? selectedColor;
+Future<void> _showRequestSampleDialog({
+  FactoryProductOption? preselectedProduct,
+}) async {
+  final notesController = TextEditingController();
+  int sampleQuantity = 1;
+  String? selectedSize;
+  String? selectedColor;
 
-    await showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (context) => StatefulBuilder(
-        builder: (context, setModalState) => Padding(
-          padding: EdgeInsets.only(
-            left: 20,
-            right: 20,
-            top: 24,
-            bottom: MediaQuery.of(context).viewInsets.bottom + 24,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Request Sample',
-                style: TextStyle(
-                  fontFamily: 'Crimson',
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primaryBlue,
-                ),
+  await showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.white,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (context) => StatefulBuilder(
+      builder: (context, setModalState) => SingleChildScrollView(
+        padding: EdgeInsets.only(
+          left: 20,
+          right: 20,
+          top: 24,
+          bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Request Sample',
+              style: TextStyle(
+                fontFamily: 'Crimson',
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: AppColors.primaryBlue,
               ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<FactoryProductOption>(
-                value: selectedOption,
+            ),
+            const SizedBox(height: 16),
+            // Quantity selector
+            Row(
+              children: [
+                const Text(
+                  'Number of samples',
+                  style: TextStyle(
+                    fontFamily: 'Crimson',
+                    fontSize: 15,
+                    color: AppColors.primaryBlue,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const Spacer(),
+                Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.lightBackground,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.borderGray),
+                  ),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.remove, size: 18),
+                        color: AppColors.primaryBlue,
+                        onPressed: () => setModalState(() {
+                          if (sampleQuantity > 1) sampleQuantity--;
+                        }),
+                      ),
+                      Text(
+                        '$sampleQuantity',
+                        style: const TextStyle(
+                          fontFamily: 'Crimson',
+                          fontWeight: FontWeight.w700,
+                          fontSize: 18,
+                          color: AppColors.primaryBlue,
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.add, size: 18),
+                        color: AppColors.primaryBlue,
+                        onPressed: () => setModalState(() {
+                          if (sampleQuantity < 10) sampleQuantity++;
+                        }),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            // Size dropdown
+            if (preselectedProduct != null &&
+                preselectedProduct.availableSizes.isNotEmpty) ...[
+              DropdownButtonFormField<String>(
+                value: selectedSize,
+                isExpanded: true,
                 decoration: InputDecoration(
-                  labelText: 'Choose product',
+                  labelText: 'Select size',
                   labelStyle: const TextStyle(color: AppColors.primaryBlue),
                   filled: true,
                   fillColor: AppColors.lightBackground,
@@ -873,109 +928,25 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
                     borderSide: const BorderSide(color: AppColors.borderGray),
                   ),
                 ),
-                items: _products
-                    .map(
-                      (p) => DropdownMenuItem(
-                        value: p,
-                        child: Text(
-                          '${p.productName} • ${p.unit}',
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontFamily: 'Crimson',
-                            color: AppColors.primaryBlue,
-                          ),
-                        ),
-                      ),
-                    )
+                items: preselectedProduct.availableSizes
+                    .map((s) => DropdownMenuItem(
+                          value: s,
+                          child: Text(s, style: const TextStyle(fontFamily: 'Crimson')),
+                        ))
                     .toList(),
-                onChanged: (value) => setModalState(() {
-                  selectedOption = value;
-                  selectedSize = null;
-                  selectedColor = null;
-                }),
+                onChanged: (v) => setModalState(() => selectedSize = v),
               ),
               const SizedBox(height: 12),
-              if (selectedOption != null &&
-                  selectedOption!.availableSizes.isNotEmpty) ...[
-                DropdownButtonFormField<String>(
-                  value: selectedSize,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: 'Select size',
-                    labelStyle: const TextStyle(color: AppColors.primaryBlue),
-                    filled: true,
-                    fillColor: AppColors.lightBackground,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: AppColors.borderGray),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: AppColors.borderGray),
-                    ),
-                  ),
-                  items: selectedOption!.availableSizes
-                      .map(
-                        (s) => DropdownMenuItem(
-                          value: s,
-                          child: Text(
-                            s,
-                            style: const TextStyle(fontFamily: 'Crimson'),
-                          ),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (v) => setModalState(() => selectedSize = v),
-                ),
-                const SizedBox(height: 12),
-              ],
-              if (selectedOption != null &&
-                  selectedOption!.availableColors.isNotEmpty) ...[
-                DropdownButtonFormField<String>(
-                  value: selectedColor,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: 'Select color / finish',
-                    labelStyle: const TextStyle(color: AppColors.primaryBlue),
-                    filled: true,
-                    fillColor: AppColors.lightBackground,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: AppColors.borderGray),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: AppColors.borderGray),
-                    ),
-                  ),
-                  items: selectedOption!.availableColors
-                      .map(
-                        (c) => DropdownMenuItem(
-                          value: c,
-                          child: Text(
-                            c,
-                            style: const TextStyle(fontFamily: 'Crimson'),
-                          ),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (v) => setModalState(() => selectedColor = v),
-                ),
-                const SizedBox(height: 12),
-              ],
-              TextField(
-                controller: notesController,
-                maxLines: 3,
-                style: const TextStyle(
-                  fontFamily: 'Crimson',
-                  color: AppColors.primaryBlue,
-                ),
+            ],
+            // Color dropdown
+            if (preselectedProduct != null &&
+                preselectedProduct.availableColors.isNotEmpty) ...[
+              DropdownButtonFormField<String>(
+                value: selectedColor,
+                isExpanded: true,
                 decoration: InputDecoration(
-                  hintText: 'Additional notes (optional)',
-                  hintStyle: const TextStyle(
-                    fontFamily: 'Crimson',
-                    color: AppColors.secondaryText,
-                  ),
+                  labelText: 'Select color / finish',
+                  labelStyle: const TextStyle(color: AppColors.primaryBlue),
                   filled: true,
                   fillColor: AppColors.lightBackground,
                   border: OutlineInputBorder(
@@ -986,76 +957,196 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
                     borderRadius: BorderRadius.circular(12),
                     borderSide: const BorderSide(color: AppColors.borderGray),
                   ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppColors.primaryBlue),
-                  ),
                 ),
+                items: preselectedProduct.availableColors
+                    .map((c) => DropdownMenuItem(
+                          value: c,
+                          child: Text(c, style: const TextStyle(fontFamily: 'Crimson')),
+                        ))
+                    .toList(),
+                onChanged: (v) => setModalState(() => selectedColor = v),
               ),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryBlue,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    elevation: 0,
-                  ),
-                  onPressed: selectedOption == null
-                      ? null
-                      : () async {
-                          try {
-                            final token =
-                                UserProfileStore.instance.authToken ?? '';
-                            await SampleRequestApi.createRequest(
-                              factoryId: widget.factoryId,
-                              productName: selectedOption!.productName,
-                              quantity: 1,
-                              notes: notesController.text.trim(),
-                              productOption: {
-                                ...selectedOption!.toJson(),
-                                if (selectedSize != null)
-                                  'selectedSize': selectedSize,
-                                if (selectedColor != null)
-                                  'selectedColor': selectedColor,
-                              },
-                              token: token,
-                            );
-                            Navigator.pop(context);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Sample request sent!'),
-                                backgroundColor: AppColors.primaryBlue,
-                              ),
-                            );
-                          } catch (_) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Failed to send request'),
-                              ),
-                            );
-                          }
-                        },
-                  child: const Text(
-                    'Send Request',
-                    style: TextStyle(
-                      color: AppColors.accentBeige,
-                      fontFamily: 'Crimson',
-                      fontWeight: FontWeight.w700,
-                      fontSize: 16,
-                    ),
-                  ),
-                ),
-              ),
+              const SizedBox(height: 12),
             ],
-          ),
+            // Notes
+            TextField(
+              controller: notesController,
+              maxLines: 3,
+              style: const TextStyle(
+                fontFamily: 'Crimson',
+                color: AppColors.primaryBlue,
+              ),
+              decoration: InputDecoration(
+                hintText: 'Additional notes (optional)',
+                hintStyle: const TextStyle(
+                  fontFamily: 'Crimson',
+                  color: AppColors.secondaryText,
+                ),
+                filled: true,
+                fillColor: AppColors.lightBackground,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: AppColors.borderGray),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: AppColors.borderGray),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: AppColors.primaryBlue),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            // Order Summary
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppColors.lightBackground,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.borderGray),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: const [
+                      Icon(Icons.receipt_long_outlined,
+                          size: 16, color: AppColors.primaryBlue),
+                      SizedBox(width: 6),
+                      Text(
+                        'Order Summary',
+                        style: TextStyle(
+                          fontFamily: 'Crimson',
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                          color: AppColors.primaryBlue,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  const Divider(height: 1),
+                  const SizedBox(height: 10),
+                  _summaryRow('Product', preselectedProduct?.productName ?? '—'),
+                  const SizedBox(height: 6),
+                  _summaryRow(
+                    'Unit Price',
+                    preselectedProduct?.price.isNotEmpty == true
+                        ? 'EGP ${preselectedProduct!.price} / ${preselectedProduct.unit}'
+                        : '—',
+                  ),
+                  const SizedBox(height: 6),
+                  _summaryRow('Quantity', '$sampleQuantity samples'),
+                  if (selectedSize != null) ...[
+                    const SizedBox(height: 6),
+                    _summaryRow('Size', selectedSize!),
+                  ],
+                  if (selectedColor != null) ...[
+                    const SizedBox(height: 6),
+                    _summaryRow('Color / Finish', selectedColor!),
+                  ],
+                  const SizedBox(height: 6),
+                  const Divider(height: 1),
+                  const SizedBox(height: 6),
+                  _summaryRow(
+                    'Total',
+                    preselectedProduct?.price.isNotEmpty == true
+                        ? 'EGP ${(double.tryParse(preselectedProduct!.price) ?? 0) * sampleQuantity}'
+                        : '—',
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryBlue,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  elevation: 0,
+                ),
+                onPressed: () async {
+                  try {
+                    final token = UserProfileStore.instance.authToken ?? '';
+                    await SampleRequestApi.createRequest(
+                  factoryId: widget.factoryId,
+  productName: preselectedProduct?.productName ?? '',
+  quantity: sampleQuantity,
+  notes: notesController.text.trim(),
+  
+  productOption: {
+    ...?preselectedProduct?.toJson(),
+    if (selectedSize != null) 'selectedSize': selectedSize,
+    if (selectedColor != null) 'selectedColor': selectedColor,
+    'totalPrice': (double.tryParse(preselectedProduct?.price ?? '') ?? 0) * sampleQuantity,
+  },
+  token: token,
+);
+                    Navigator.pop(context);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Sample request sent!'),
+                        backgroundColor: AppColors.primaryBlue,
+                      ),
+                    );
+                  } catch (_) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Failed to send request')),
+                    );
+                  }
+                },
+                child: const Text(
+                  'Send Request',
+                  style: TextStyle(
+                    color: AppColors.accentBeige,
+                    fontFamily: 'Crimson',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
+Widget _summaryRow(String label, String value) {
+  return Row(
+    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    children: [
+      Text(
+        label,
+        style: const TextStyle(
+          fontFamily: 'Crimson',
+          fontSize: 13,
+          color: AppColors.secondaryText,
+        ),
+      ),
+      Text(
+        value,
+        style: const TextStyle(
+          fontFamily: 'Crimson',
+          fontWeight: FontWeight.w700,
+          fontSize: 13,
+          color: AppColors.primaryBlue,
+        ),
+      ),
+    ],
+  );
+}
+
+
+
+
+
 
   // ── Shimmer loading ────────────────────────────────────────────────────────
   Widget _buildShimmer() {
