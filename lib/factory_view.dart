@@ -586,43 +586,6 @@ class _FactoryViewScreenState extends State<FactoryViewScreen>
                   children: [
                     const SizedBox(height: 20),
                     _buildActionRow(),
-                    //                     const SizedBox(height: 20),
-                    //                     Padding(
-                    //   padding: const EdgeInsets.symmetric(horizontal: 20),
-                    //   child: SizedBox(
-                    //     width: double.infinity,
-                    //     child: OutlinedButton.icon(
-                    //       style: OutlinedButton.styleFrom(
-                    //         side: const BorderSide(color: AppColors.primaryBlue, width: 1.5),
-                    //         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    //         padding: const EdgeInsets.symmetric(vertical: 13),
-                    //         backgroundColor: Colors.white,
-                    //       ),
-                    //       onPressed: () {
-                    //         Navigator.push(
-                    //           context,
-                    //           MaterialPageRoute(
-                    //             builder: (_) => FactoryProductsScreen(
-                    //               factoryId: widget.factory.id,
-                    //               factoryName: _details?.name ?? widget.factory.factoryName,
-                    //               initialProducts: _factoryProducts,
-                    //             ),
-                    //           ),
-                    //         );
-                    //       },
-                    //       icon: const Icon(Icons.grid_view_rounded, color: AppColors.primaryBlue, size: 18),
-                    //       label: const Text(
-                    //         'View All Products',
-                    //         style: TextStyle(
-                    //           color: AppColors.primaryBlue,
-                    //           fontFamily: 'Crimson',
-                    //           fontWeight: FontWeight.w700,
-                    //           fontSize: 14,
-                    //         ),
-                    //       ),
-                    //     ),
-                    //   ),
-                    // ),
                     _buildTabSwitcher(),
                     const SizedBox(height: 16),
                     Expanded(child: _buildTabContent()),
@@ -1082,56 +1045,6 @@ Widget _buildActionRow() {
             const SizedBox(height: 20),
           ],
 
-          // const Text(
-          //   'Capabilities',
-          //   style: TextStyle(
-          //     fontFamily: 'Crimson',
-          //     fontWeight: FontWeight.w700,
-          //     fontSize: 16,
-          //     color: AppColors.primaryBlue,
-          //   ),
-          // ),
-          // const SizedBox(height: 12),
-          // Wrap(
-          //   spacing: 10,
-          //   runSpacing: 10,
-          //   children: _capabilities
-          //       .map((cap) => _buildTag(cap, _getIconForCapability(cap)))
-          //       .toList(),
-          // ),
-          // const SizedBox(height: 20),
-
-          //  if (_isLoadingProducts) ...[
-          //     const Text(
-          //       'Available products',
-          //       style: TextStyle(
-          //         fontFamily: 'Crimson',
-          //         fontWeight: FontWeight.w700,
-          //         fontSize: 16,
-          //         color: AppColors.primaryBlue,
-          //       ),
-          //     ),
-          //     const SizedBox(height: 12),
-          //     _buildLoadingProductPlaceholder(),
-          //     const SizedBox(height: 20),
-          //   ] else if (_factoryProducts.isNotEmpty) ...[
-          //     const Text(
-          //       'Available products',
-          //       style: TextStyle(
-          //         fontFamily: 'Crimson',
-          //         fontWeight: FontWeight.w700,
-          //         fontSize: 16,
-          //         color: AppColors.primaryBlue,
-          //       ),
-          //     ),
-          //     const SizedBox(height: 12),
-          //     Column(
-          //       children: _factoryProducts
-          //           .map((product) => _buildProductOptionCard(product))
-          //           .toList(),
-          //     ),
-          //     const SizedBox(height: 20),
-          //   ],
           const Text(
             'Factory details',
             style: TextStyle(
@@ -1878,12 +1791,12 @@ class _CreateOrderSheetState extends State<CreateOrderSheet>
   final _anotherPhoneController = TextEditingController();
   final _locationController = TextEditingController();
   final _cityController = TextEditingController();
-  final _quantityController = TextEditingController(text: '100');
+  final Map<String, TextEditingController> _quantityControllers = {};
   final _packagingController = TextEditingController();
   final _specificationsController = TextEditingController();
 
   String? selectedProductType;
-  FactoryProductOption? selectedProduct;
+  List<FactoryProductOption> selectedProducts = [];
   String? selectedMaterial;
   String? selectedSize;
   String? selectedUrgency = 'Normal';
@@ -1902,12 +1815,14 @@ class _CreateOrderSheetState extends State<CreateOrderSheet>
     _factoryProducts = List.from(widget.factoryProducts);
     _isLoadingProducts = false;
     if (_factoryProducts.isNotEmpty) {
-      selectedProduct = _factoryProducts.first;
+      selectedProducts = [_factoryProducts.first];
       selectedProductType = _factoryProducts.first.productName;
     }
-    _quantityController.addListener(
-      () => safeSetState(() {}),
-    ); // ← أضيفي السطر ده
+    for (final p in selectedProducts) {
+      _quantityControllers[p.productName] =
+          TextEditingController(text: '100')
+            ..addListener(() => safeSetState(() {}));
+    }
   }
 
   @override
@@ -1917,18 +1832,36 @@ class _CreateOrderSheetState extends State<CreateOrderSheet>
     _anotherPhoneController.dispose();
     _locationController.dispose();
     _cityController.dispose();
-    _quantityController.dispose();
+    for (final c in _quantityControllers.values) {
+      c.dispose();
+    }
     _packagingController.dispose();
     _specificationsController.dispose();
     super.dispose();
   }
 
+  // The "primary" product used for size/color/price calculations.
+  FactoryProductOption? get selectedProduct =>
+      selectedProducts.isNotEmpty ? selectedProducts.first : null;
+
+  // Returns (and lazily creates) the quantity controller for a product.
+  TextEditingController _qtyController(FactoryProductOption product) {
+    return _quantityControllers.putIfAbsent(
+      product.productName,
+      () => TextEditingController(text: '100')
+        ..addListener(() => safeSetState(() {})),
+    );
+  }
+
   double get totalPrice {
-    if (selectedProduct == null) return 0;
-    final priceStr = selectedProduct!.price.replaceAll(RegExp(r'[^\d.]'), '');
-    final unitPrice = double.tryParse(priceStr) ?? 0;
-    final qty = int.tryParse(_quantityController.text.trim()) ?? 0;
-    return unitPrice * qty;
+    double total = 0;
+    for (final product in selectedProducts) {
+      final priceStr = product.price.replaceAll(RegExp(r'[^\d.]'), '');
+      final unitPrice = double.tryParse(priceStr) ?? 0;
+      final qty = int.tryParse(_qtyController(product).text.trim()) ?? 0;
+      total += unitPrice * qty;
+    }
+    return total;
   }
 
   double get deposit => totalPrice * 0.3;
@@ -1964,20 +1897,25 @@ class _CreateOrderSheetState extends State<CreateOrderSheet>
       final body = {
         'factoryId': widget.factoryId,
         'productName': selectedProductType ?? widget.productName,
-        'quantity': int.tryParse(_quantityController.text.trim()) ?? 1,
+        'quantity': selectedProduct != null
+            ? (int.tryParse(_qtyController(selectedProduct!).text.trim()) ?? 1)
+            : 1,
         'selectedSize': selectedSize,
         'selectedColor': selectedColors.join(', '),
         'specifications': _specificationsController.text.trim(),
         'notes': '',
         'materials': selectedMaterial ?? '',
         'manufacturingTime': selectedUrgency ?? 'Normal',
-        'totalPrice': totalPrice, // ✅ اللي بيحسبه من unit price × quantity
-        'deposit': deposit, // ✅ مثلاً totalPrice * 0.30
+        'totalPrice': totalPrice,
+        'deposit': deposit,
         'paymentMethod': paymentMethod,
-        'currency': 'EGP', // ✅ غيري USD لـ EGP
-
+        'currency': 'EGP',
         'deliveryDate': selectedDeliveryDate?.toIso8601String(),
         'shippingMethod': selectedShipping ?? '',
+        'products': selectedProducts.map((p) => {
+          ...p.toJson(),
+          'quantity': int.tryParse(_qtyController(p).text.trim()) ?? 0,
+        }).toList(),
         'productData': {
           'fullName': _fullNameController.text.trim(),
           'phone': _phoneController.text.trim(),
@@ -2138,162 +2076,24 @@ class _CreateOrderSheetState extends State<CreateOrderSheet>
 
                 // ── Order Details ────────────────────────────────────────────
                 _buildSectionTitle('Order Details', Icons.inventory_2_outlined),
-                Row(
-                  children: [
-                    Expanded(
-                      child: DropdownButtonFormField<FactoryProductOption>(
-                        value: selectedProduct,
-                        isExpanded: true,
-                        isDense: true,
-                        dropdownColor: const Color(0xFFF5F0E8),
-                        decoration: InputDecoration(
-                          labelText: 'Product Type',
-                          filled: true,
-                          fillColor: AppColors.accentBeige.withAlpha(80),
-                          contentPadding: const EdgeInsets.fromLTRB(
-                            12,
-                            4,
-                            8,
-                            4,
-                          ),
-                          labelStyle: const TextStyle(
-                            color: AppColors.primaryBlue,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(18),
-                            borderSide: BorderSide.none,
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(18),
-                            borderSide: const BorderSide(
-                              color: AppColors.primaryBlue,
-                              width: 1.5,
-                            ),
-                          ),
-                        ),
-                        iconEnabledColor: AppColors.primaryBlue,
-                        items: _factoryProducts.map((product) {
-                          return DropdownMenuItem<FactoryProductOption>(
-                            value: product,
-                            child: SizedBox(
-                              height: 44,
-                              child: Row(
-                                children: [
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(8),
-                                    child: product.imageUrl.isNotEmpty
-                                        ? Image.network(
-                                            product.imageUrl,
-                                            width: 36,
-                                            height: 36,
-                                            fit: BoxFit.cover,
-                                            errorBuilder: (_, __, ___) =>
-                                                _productImagePlaceholder(),
-                                          )
-                                        : _productImagePlaceholder(),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Text(
-                                          product.productName,
-                                          style: const TextStyle(
-                                            color: AppColors.navyBlue,
-                                            fontFamily: 'Crimson',
-                                            fontWeight: FontWeight.w700,
-                                            fontSize: 14,
-                                          ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                        Text(
-                                          '${product.price} / ${product.unit}',
-                                          style: const TextStyle(
-                                            color: Colors.grey,
-                                            fontFamily: 'Crimson',
-                                            fontSize: 12,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                        selectedItemBuilder: (context) {
-                          return _factoryProducts.map((product) {
-                            return Row(
-                              children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: product.imageUrl.isNotEmpty
-                                      ? Image.network(
-                                          product.imageUrl,
-                                          width: 28,
-                                          height: 28,
-                                          fit: BoxFit.cover,
-                                          errorBuilder: (_, __, ___) =>
-                                              _productImagePlaceholder(),
-                                        )
-                                      : _productImagePlaceholder(),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Text(
-                                        product.productName,
-                                        style: const TextStyle(
-                                          color: AppColors.navyBlue,
-                                          fontFamily: 'Crimson',
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 14,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            );
-                          }).toList();
-                        },
-                        onChanged: (product) {
-                          if (product == null) return;
-                          safeSetState(() {
-                            selectedProduct = product;
-                            selectedProductType = product.productName;
-                            selectedSize = null;
-                            selectedColors.clear();
-                          });
-                        },
-                        validator: (value) =>
-                            value == null ? 'Product Type is required' : null,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
+                _buildProductSelector(),
+                const SizedBox(height: 12),
+
+                // ── Per-product Quantity ────────────────────────────────────
+                if (selectedProducts.isNotEmpty) ...[
+                  ...selectedProducts.map((product) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
                       child: _buildTextField(
-                        controller: _quantityController,
-                        label: 'Quantity',
+                        controller: _qtyController(product),
+                        label: '${product.productName} - Quantity',
                         hint: 'e.g. 100',
                         keyboardType: TextInputType.number,
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
+                    );
+                  }),
+                ],
+
                 Row(
                   children: [
                     Expanded(
@@ -2553,6 +2353,150 @@ class _CreateOrderSheetState extends State<CreateOrderSheet>
     );
   }
 
+  // ── Product Multi-Select ───────────────────────────────────────────────────
+  Widget _buildProductSelector() {
+    return GestureDetector(
+      onTap: () async {
+        await showModalBottomSheet(
+          context: context,
+          backgroundColor: const Color(0xFFF5F0E8),
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          builder: (_) => StatefulBuilder(
+            builder: (ctx, setSheetState) => Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Select Products',
+                    style: TextStyle(
+                      fontFamily: 'Crimson',
+                      fontWeight: FontWeight.w700,
+                      fontSize: 20,
+                      color: AppColors.primaryBlue,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  ..._factoryProducts.map((product) {
+                    final isSelected = selectedProducts.contains(product);
+                    return CheckboxListTile(
+                      value: isSelected,
+                      activeColor: AppColors.primaryBlue,
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        product.productName,
+                        style: const TextStyle(
+                          fontFamily: 'Crimson',
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                          color: AppColors.navyBlue,
+                        ),
+                      ),
+                      subtitle: Text(
+                        '${product.price} / ${product.unit}',
+                        style: const TextStyle(
+                          fontFamily: 'Crimson',
+                          fontSize: 12,
+                          color: Colors.grey,
+                        ),
+                      ),
+                      secondary: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: product.imageUrl.isNotEmpty
+                            ? Image.network(
+                                product.imageUrl,
+                                width: 40,
+                                height: 40,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) =>
+                                    _productImagePlaceholder(),
+                              )
+                            : _productImagePlaceholder(),
+                      ),
+                      onChanged: (val) {
+                        setSheetState(() {
+                          if (val == true) {
+                            selectedProducts.add(product);
+                            _qtyController(product); // ensure controller exists
+                          } else {
+                            selectedProducts.remove(product);
+                          }
+                          if (selectedProducts.isNotEmpty) {
+                            selectedProductType =
+                                selectedProducts.first.productName;
+                          } else {
+                            selectedProductType = null;
+                          }
+                          selectedSize = null;
+                          selectedColors.clear();
+                        });
+                        safeSetState(() {});
+                      },
+                    );
+                  }),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primaryBlue,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text(
+                        'Done',
+                        style: TextStyle(
+                          color: AppColors.accentBeige,
+                          fontFamily: 'Crimson',
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+      child: Container(
+        height: 56,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+        decoration: BoxDecoration(
+          color: AppColors.accentBeige.withAlpha(80),
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.inventory_2_outlined, color: AppColors.primaryBlue, size: 18),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                selectedProducts.isEmpty
+                    ? 'Select Products'
+                    : selectedProducts.map((p) => p.productName).join(', '),
+                style: TextStyle(
+                  fontFamily: 'Crimson',
+                  fontSize: 14,
+                  color: selectedProducts.isEmpty ? Colors.grey : AppColors.navyBlue,
+                  fontWeight: FontWeight.w600,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const Icon(Icons.arrow_drop_down, color: AppColors.primaryBlue),
+          ],
+        ),
+      ),
+    );
+  }
+
   // ── Section Title ──────────────────────────────────────────────────────────
   Widget _buildSectionTitle(String title, IconData icon) {
     return Padding(
@@ -2685,12 +2629,23 @@ class _CreateOrderSheetState extends State<CreateOrderSheet>
   }
 
   Widget _buildOrderSummary() {
-    if (selectedProduct == null) return const SizedBox.shrink();
+    if (selectedProducts.isEmpty) return const SizedBox.shrink();
 
-    final priceStr = selectedProduct!.price.replaceAll(RegExp(r'[^\d.]'), '');
-    final unitPrice = double.tryParse(priceStr) ?? 0;
-    final qty = int.tryParse(_quantityController.text.trim()) ?? 0;
-    final total = unitPrice * qty;
+    double total = 0;
+    final rows = <Widget>[];
+
+    for (final product in selectedProducts) {
+      final priceStr = product.price.replaceAll(RegExp(r'[^\d.]'), '');
+      final unitPrice = double.tryParse(priceStr) ?? 0;
+      final qty = int.tryParse(_qtyController(product).text.trim()) ?? 0;
+      final lineTotal = unitPrice * qty;
+      total += lineTotal;
+      rows.add(_summaryRow(
+        product.productName,
+        'EGP $unitPrice × $qty = ${lineTotal.toStringAsFixed(2)}',
+      ));
+    }
+
     final deposit = total * 0.3;
     final remaining = total - deposit;
 
@@ -2728,10 +2683,11 @@ class _CreateOrderSheetState extends State<CreateOrderSheet>
             ],
           ),
           const Divider(height: 20),
-        _summaryRow('Unit Price', 'EGP $unitPrice × $qty'),
-_summaryRow('Total Price', 'EGP ${total.toStringAsFixed(2)}'),
-_summaryRow('Deposit (30%)', 'EGP ${deposit.toStringAsFixed(2)}'),
-_summaryRow('Remaining', 'EGP ${remaining.toStringAsFixed(2)}'),
+          ...rows,
+          const Divider(height: 16),
+          _summaryRow('Total Price', 'EGP ${total.toStringAsFixed(2)}'),
+          _summaryRow('Deposit (30%)', 'EGP ${deposit.toStringAsFixed(2)}'),
+          _summaryRow('Remaining', 'EGP ${remaining.toStringAsFixed(2)}'),
         ],
       ),
     );
