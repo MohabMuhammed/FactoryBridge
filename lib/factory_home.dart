@@ -438,7 +438,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
                 ),
               ),
               Text(
-                'Bridging Factories to Fashion',
+                'Bridging Factories to brands',
                 style: TextStyle(
                   fontFamily: 'Lobster',
                   fontSize: 12,
