@@ -173,9 +173,10 @@ class _ContractPageState extends State<ContractPage> with SafeStateMixin {
         .toUpperCase();
   final totalPrice = _contract!['totalPrice'] ?? order['totalPrice'];
 final deposit = _contract!['deposit'] ?? order['deposit'];
-    final remaining = (totalPrice != null && deposit != null)
+  final remaining = (totalPrice != null && deposit != null)
         ? (totalPrice - deposit)
         : null;
+    final isSampleContract = order.isEmpty || order['productName'] == null;
 
     return Scaffold(
       backgroundColor: AppColors.lightBackground,
@@ -357,19 +358,21 @@ final deposit = _contract!['deposit'] ?? order['deposit'];
                             icon: Icons.payments_outlined,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
+                         children: [
                                 _infoRow(
                                   'Total Price',
                                   totalPrice != null ? '$totalPrice EGP' : '-',
                                 ),
-                                _infoRow(
-                                  'Deposit',
-                                  deposit != null ? '$deposit EGP' : '-',
-                                ),
-                                _infoRow(
-                                  'Remaining',
-                                  remaining != null ? '$remaining EGP' : '-',
-                                ),
+                                if (!isSampleContract) ...[
+                                  _infoRow(
+                                    'Deposit',
+                                    deposit != null ? '$deposit EGP' : '-',
+                                  ),
+                                  _infoRow(
+                                    'Remaining',
+                                    remaining != null ? '$remaining EGP' : '-',
+                                  ),
+                                ],
                               ],
                             ),
                           ),
@@ -429,20 +432,20 @@ final deposit = _contract!['deposit'] ?? order['deposit'];
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  _infoRow(
-                                    'Total Price',
-                                    totalPrice != null
-                                        ? '$totalPrice EGP'
-                                        : '-',
-                                  ),
-                                  _infoRow(
-                                    'Deposit',
-                                    deposit != null ? '$deposit EGP' : '-',
-                                  ),
-                                  _infoRow(
-                                    'Remaining',
-                                    remaining != null ? '$remaining EGP' : '-',
-                                  ),
+                        _infoRow(
+  'Total Price',
+  totalPrice != null ? '$totalPrice EGP' : '-',
+),
+if (!isSampleContract) ...[
+  _infoRow(
+    'Deposit',
+    deposit != null ? '$deposit EGP' : '-',
+  ),
+  _infoRow(
+    'Remaining',
+    remaining != null ? '$remaining EGP' : '-',
+  ),
+],
                                 ],
                               ),
                             ),
