@@ -7,6 +7,7 @@ import 'api/api_config.dart';
 import 'reset_password.dart';
 import 'services/safe_state_mixin.dart';
 
+
 class ForgotPasswordScreen extends StatefulWidget {
   static const routeName = '/forgot-password';
 
@@ -147,11 +148,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
   @override
   Widget build(BuildContext context) {
     const String backgroundImage = 'assets/BagTopBackground.jpg';
-    const Color _navy = AppColors.navyBlue;
-    const Color _beige = AppColors.accentBeige;
+    final Color navy = AppColors.navyBlue;
+    final Color pageBeige = const Color(0xFFF0E8DE);
 
     return Scaffold(
-      backgroundColor: _beige,
+      backgroundColor: pageBeige,
       body: Stack(
         children: [
           Positioned(
@@ -170,7 +171,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
             left: 0,
             right: 0,
             height: 220,
-            child: Container(color: Colors.black.withOpacity(0.22)),
+            child: Container(color: Colors.black.withValues(alpha: 0.22)),
           ),
           Positioned(
             top: 48,
@@ -206,9 +207,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
             right: 0,
             bottom: 0,
             child: Container(
-              decoration: const BoxDecoration(
-                color: _beige,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+              decoration: BoxDecoration(
+                color: pageBeige,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
               ),
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 28, 20, 32),
@@ -221,8 +222,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                         width: double.infinity,
                         padding: const EdgeInsets.all(20),
                         decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [_navy, Color(0xFF122A50)],
+                          gradient: LinearGradient(
+                            colors: [navy, const Color(0xFF122A50)],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
@@ -237,14 +238,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
-                          children: const [
+                          children: [
                             Text(
                               'Forgot Password',
                               style: TextStyle(
                                 fontFamily: 'Crimson',
                                 fontWeight: FontWeight.w700,
                                 fontSize: 24,
-                                color: _beige,
+                                color: pageBeige,
                                 height: 1.2,
                               ),
                             ),
