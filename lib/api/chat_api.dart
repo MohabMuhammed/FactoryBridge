@@ -21,7 +21,6 @@ class ChatApi {
     return headers;
   }
 
-  // ✅ Create chatId from your userId + the other user's userId
   static String makeChatId(String myId, String otherId) {
     final ids = [myId, otherId]..sort();
     return '${ids[0]}_${ids[1]}';
@@ -56,7 +55,6 @@ class ChatApi {
         .toList();
   }
 
-  // ✅ Fixed: calls chats/$chatId/messages
   static Future<List<ChatMessageModel>> fetchMessages(
     String chatId,
     String? token,
@@ -80,9 +78,6 @@ class ChatApi {
         .toList();
   }
 
-  // ✅ No startConversation in the backend
-  // Conversation starts automatically with the first message
-  // This function now builds a ChatConversationModel locally without an API call
   static ChatConversationModel startConversationLocally({
     required String myId,
     required String otherId,
@@ -101,7 +96,6 @@ class ChatApi {
     });
   }
 
-  // ✅ Fixed: sends 'message' not 'content'
   static Future<ChatMessageModel> sendMessage(
     String chatId,
     String content,
@@ -113,7 +107,7 @@ class ChatApi {
     final response = await http.post(
       url,
       headers: _headers(token),
-      body: jsonEncode({'message': content}), // ✅ 'message' not 'content'
+      body: jsonEncode({'message': content}),
     );
 
     if (response.statusCode != 200 && response.statusCode != 201) {
@@ -163,11 +157,7 @@ class ChatApi {
     return ChatMessageModel.fromJson(data);
   }
 
-
-  /// Delete a conversation by chatId. Returns true when deletion succeeded
-  /// (HTTP 200/204). This is a safe no-op (returns false) when token is
-  /// missing or on error so frontend can handle optimistic updates.
- static Future<ChatConversationModel> getOrCreateConversation({
+  static Future<ChatConversationModel> getOrCreateConversation({
     required String myId,
     required String otherId,
     required String otherName,
@@ -179,7 +169,12 @@ class ChatApi {
     try {
       final convos = await fetchConversations(token);
       final existing = convos.where((c) => c.id == chatId).firstOrNull;
-      if (existing != null) return existing;
+      if (existing != null) {
+        return existing.copyWith(
+          participantName: otherName,
+          participantImageUrl: otherImageUrl,
+        );
+      }
     } catch (_) {}
 
     try {
@@ -193,7 +188,6 @@ class ChatApi {
       otherImageUrl: otherImageUrl,
     );
   }
-
 
   static Future<bool> deleteConversation(String chatId, String? token) async {
     if (token == null || token.isEmpty) return false;

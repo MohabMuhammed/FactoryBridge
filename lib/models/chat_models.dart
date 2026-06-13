@@ -17,6 +17,22 @@ class ChatConversationModel {
     required this.participantImageUrl,
   });
 
+  ChatConversationModel copyWith({
+    String? participantName,
+    String? participantImageUrl,
+    String? title,
+  }) {
+    return ChatConversationModel(
+      id: id,
+      title: title ?? participantName ?? this.title,
+      lastMessage: lastMessage,
+      lastUpdated: lastUpdated,
+      unreadCount: unreadCount,
+      participantName: participantName ?? this.participantName,
+      participantImageUrl: participantImageUrl ?? this.participantImageUrl,
+    );
+  }
+
   factory ChatConversationModel.fromJson(Map<String, dynamic> json) {
     final timestamp =
         json['lastUpdated'] ?? json['updatedAt'] ?? json['timestamp'];
