@@ -15,7 +15,6 @@ class UserProfileApi {
     };
   }
 
-  // ── Fetch Profile ──────────────────────────────────────────────────────────
   static Future<UserProfileData?> fetchProfile(
     String userType,
     String token,
@@ -34,7 +33,6 @@ class UserProfileApi {
     return UserProfileData.fromJson({...profileData, 'userType': userType});
   }
 
-  // ── Build multipart request (POST or PUT) ──────────────────────────────────
   static Future<http.StreamedResponse> _sendMultipart({
     required String method,
     required Uri url,
@@ -65,7 +63,6 @@ class UserProfileApi {
     return request.send();
   }
 
-  // ── Build multipart request with multiple media files (for factory) ────────
   static Future<http.StreamedResponse> _sendMultipartWithMedia({
     required String method,
     required Uri url,
@@ -75,7 +72,7 @@ class UserProfileApi {
     List<Uint8List>? mediaBytes,
     List<String>? mediaFileNames,
     List<String>? existingMediaUrls,
-    List<Uint8List?>? productImageBytes, // ← Uint8List بدل File
+    List<Uint8List?>? productImageBytes,
   }) async {
     final request = http.MultipartRequest(method, url)
       ..headers['Authorization'] = 'Bearer $token'
@@ -93,14 +90,13 @@ class UserProfileApi {
       }
     }
 
-    // ← Product images as Uint8List (يشتغل على web وmobile)
     if (productImageBytes != null) {
       for (int i = 0; i < productImageBytes.length; i++) {
         final bytes = productImageBytes[i];
         if (bytes != null) {
           request.files.add(
             http.MultipartFile.fromBytes(
-              'productImages',
+              'productImage_$i',
               bytes,
               filename: 'product_$i.jpg',
             ),
@@ -124,7 +120,6 @@ class UserProfileApi {
     return request.send();
   }
 
-  // ── Brand fields ──────────────────────────────────────────────────────────
   static Map<String, String> _brandFields(UserProfileData profile) {
     return {
       'brandName': profile.businessName ?? '',
@@ -136,7 +131,6 @@ class UserProfileApi {
     };
   }
 
-  // ── Factory fields ────────────────────────────────────────────────────────
   static Map<String, String> _factoryFields(UserProfileData profile) {
     final fields = <String, String>{
       'factoryName': profile.businessName ?? '',
@@ -157,7 +151,6 @@ class UserProfileApi {
     return fields;
   }
 
-  // ── Parse response ─────────────────────────────────────────────────────────
   static UserProfileData _parseResponse(
     http.Response response,
     UserProfileData original,
@@ -186,7 +179,6 @@ class UserProfileApi {
     return original;
   }
 
-  // ── Create Profile ─────────────────────────────────────────────────────────
   static Future<UserProfileData> createProfile(
     UserProfileData profile,
     String token, {
@@ -196,14 +188,12 @@ class UserProfileApi {
     List<File>? mediaFiles,
     List<Uint8List>? mediaBytes,
     List<String>? mediaFileNames,
-    List<Uint8List?>? productImageBytes, // ←
+    List<Uint8List?>? productImageBytes,
   }) async {
     final url = apiUri('${profile.userType}/profile');
     http.StreamedResponse streamed;
 
-    if (profile.userType == 'factory' &&
-        ((mediaFiles != null && mediaFiles.isNotEmpty) ||
-            (mediaBytes != null && mediaBytes.isNotEmpty))) {
+    if (profile.userType == 'factory') {  // ← شيلنا الشرط الزيادة
       streamed = await _sendMultipartWithMedia(
         method: 'POST',
         url: url,
@@ -215,14 +205,11 @@ class UserProfileApi {
         productImageBytes: productImageBytes,
       );
     } else {
-      final fields = profile.userType == 'brand'
-          ? _brandFields(profile)
-          : _factoryFields(profile);
       streamed = await _sendMultipart(
         method: 'POST',
         url: url,
         token: token,
-        fields: fields,
+        fields: _brandFields(profile),
         imageFile: logoFile,
         imageBytes: logoBytes,
         imageFileName: logoFileName,
@@ -236,7 +223,6 @@ class UserProfileApi {
     return _parseResponse(response, profile);
   }
 
-  // ── Update Profile ─────────────────────────────────────────────────────────
   static Future<UserProfileData> updateProfile(
     UserProfileData profile,
     String token, {
@@ -247,7 +233,7 @@ class UserProfileApi {
     List<Uint8List>? mediaBytes,
     List<String>? mediaFileNames,
     List<String>? existingMediaUrls,
-    List<Uint8List?>? productImageBytes, // ←
+    List<Uint8List?>? productImageBytes,
   }) async {
     final url = apiUri('${profile.userType}/profile');
     http.StreamedResponse streamed;
@@ -268,12 +254,11 @@ class UserProfileApi {
         productImageBytes: productImageBytes,
       );
     } else {
-      final fields = _brandFields(profile);
       streamed = await _sendMultipart(
         method: 'PUT',
         url: url,
         token: token,
-        fields: fields,
+        fields: _brandFields(profile),
         imageFile: logoFile,
         imageBytes: logoBytes,
         imageFileName: logoFileName,
@@ -287,7 +272,6 @@ class UserProfileApi {
     return _parseResponse(response, profile);
   }
 
-  // ── Save or Update (entry point) ───────────────────────────────────────────
   static Future<UserProfileData> saveOrUpdateProfile(
     UserProfileData profile,
     String token, {
@@ -298,7 +282,7 @@ class UserProfileApi {
     List<Uint8List>? mediaBytes,
     List<String>? mediaFileNames,
     List<String>? existingMediaUrls,
-    List<Uint8List?>? productImageBytes, // ←
+    List<Uint8List?>? productImageBytes,
   }) async {
     final existing = await fetchProfile(profile.userType, token);
     if (existing == null) {
