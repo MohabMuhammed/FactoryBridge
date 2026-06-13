@@ -47,9 +47,7 @@ class _ContractPageState extends State<ContractPage> with SafeStateMixin {
       _loadContract();
     } catch (e) {
       if (mounted)
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
     }
   }
 
@@ -60,9 +58,7 @@ class _ContractPageState extends State<ContractPage> with SafeStateMixin {
       _loadContract();
     } catch (e) {
       if (mounted)
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
     }
   }
 
@@ -76,40 +72,28 @@ class _ContractPageState extends State<ContractPage> with SafeStateMixin {
         );
       }
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error: $e')));
-      }
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
     }
   }
 
   Color _statusColor(String status) {
     switch (status) {
-      case 'active':
-        return Colors.green;
-      case 'rejected':
-        return Colors.red;
+      case 'active': return Colors.green;
+      case 'rejected': return Colors.red;
       case 'brand_approved':
-      case 'factory_approved':
-        return Colors.orange;
-      default:
-        return Colors.grey;
+      case 'factory_approved': return Colors.orange;
+      default: return Colors.grey;
     }
   }
 
   String _statusLabel(String status) {
     switch (status) {
-      case 'active':
-        return 'Active';
-      case 'rejected':
-        return 'Rejected';
-      case 'brand_approved':
-        return 'Waiting Factory';
-      case 'factory_approved':
-        return 'Waiting Brand';
-      default:
-        return 'Pending';
+      case 'active': return 'Active';
+      case 'rejected': return 'Rejected';
+      case 'brand_approved': return 'Waiting Factory';
+      case 'factory_approved': return 'Waiting Brand';
+      default: return 'Pending';
     }
   }
 
@@ -118,9 +102,7 @@ class _ContractPageState extends State<ContractPage> with SafeStateMixin {
     if (_isLoading) {
       return const Scaffold(
         backgroundColor: AppColors.lightBackground,
-        body: Center(
-          child: CircularProgressIndicator(color: AppColors.primaryBlue),
-        ),
+        body: Center(child: CircularProgressIndicator(color: AppColors.primaryBlue)),
       );
     }
 
@@ -137,23 +119,14 @@ class _ContractPageState extends State<ContractPage> with SafeStateMixin {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(
-                Icons.error_outline,
-                size: 48,
-                color: AppColors.errorRed,
-              ),
+              const Icon(Icons.error_outline, size: 48, color: AppColors.errorRed),
               const SizedBox(height: 16),
               const Text('Failed to load contract'),
               const SizedBox(height: 16),
               ElevatedButton(
                 onPressed: _loadContract,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryBlue,
-                ),
-                child: const Text(
-                  'Retry',
-                  style: TextStyle(color: Colors.white),
-                ),
+                style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryBlue),
+                child: const Text('Retry', style: TextStyle(color: Colors.white)),
               ),
             ],
           ),
@@ -162,31 +135,61 @@ class _ContractPageState extends State<ContractPage> with SafeStateMixin {
     }
 
     final order = _contract!['order'] as Map<String, dynamic>? ?? {};
-    final factoryInfo =
-        _contract!['factoryInfo'] as Map<String, dynamic>? ?? {};
+    final factoryInfo = _contract!['factoryInfo'] as Map<String, dynamic>? ?? {};
     final brandInfo = _contract!['brandInfo'] as Map<String, dynamic>? ?? {};
     final status = _contract!['status'] ?? 'pending';
     final terms = List<String>.from(_contract!['terms'] ?? []);
-    final contractId = _contract!['_id']
-        .toString()
-        .substring(0, 8)
-        .toUpperCase();
-  final totalPrice = _contract!['totalPrice'] ?? order['totalPrice'];
-final deposit = _contract!['deposit'] ?? order['deposit'];
-  final remaining = (totalPrice != null && deposit != null)
-        ? (totalPrice - deposit)
-        : null;
-    final isSampleContract = order.isEmpty || order['productName'] == null;
+    final contractId = _contract!['_id'].toString().substring(0, 8).toUpperCase();
+    final totalPrice = _contract!['totalPrice'] ?? order['totalPrice'];
+    final deposit = _contract!['deposit'] ?? order['deposit'];
+final isSampleContract = (deposit == null || deposit == 0);
+    final remaining = isSampleContract
+        ? totalPrice
+        : (totalPrice != null && deposit != null ? (totalPrice - deposit) : null);
+
+    // ✅ Payment Terms widget مشترك
+    Widget paymentTerms = _sectionCard(
+      title: 'Payment Terms',
+      icon: Icons.payments_outlined,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _infoRow('Total Price', totalPrice != null ? '$totalPrice EGP' : '-'),
+          _infoRow('Deposit', isSampleContract ? '0 EGP' : (deposit != null ? '$deposit EGP' : '-')),
+          _infoRow('Remaining', remaining != null ? '$remaining EGP' : '-'),
+        ],
+      ),
+    );
+
+    // ✅ Agreement Details widget مشترك
+    Widget agreementDetails = _sectionCard(
+      title: 'Agreement Details',
+      icon: Icons.inventory_2_outlined,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _infoRow('Product Type', order['productName'] ?? '-'),
+          _infoRow('Quantity', '${order['quantity'] ?? '-'}'),
+          _infoRow('Materials', order['materials'] ?? '-'),
+          _infoRow('Size', order['selectedSize'] ?? '-'),
+          _infoRow('Urgency Level', order['manufacturingTime'] ?? '-'),
+          _infoRow(
+            'Delivery Date',
+            order['deliveryDate'] != null
+                ? DateTime.parse(order['deliveryDate']).toLocal().toString().split(' ')[0]
+                : '-',
+          ),
+          _infoRow('Shipping', order['shippingMethod'] ?? '-'),
+        ],
+      ),
+    );
 
     return Scaffold(
       backgroundColor: AppColors.lightBackground,
       appBar: AppBar(
         backgroundColor: AppColors.primaryBlue,
         foregroundColor: Colors.white,
-        title: const Text(
-          'Contract Agreement',
-          style: TextStyle(fontFamily: 'Crimson', fontSize: 22),
-        ),
+        title: const Text('Contract Agreement', style: TextStyle(fontFamily: 'Crimson', fontSize: 22)),
         centerTitle: true,
         elevation: 0,
       ),
@@ -207,18 +210,13 @@ final deposit = _contract!['deposit'] ?? order['deposit'];
                   Text(
                     'Contract #$contractId',
                     style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      fontFamily: 'Crimson',
+                      color: Colors.white, fontSize: 22,
+                      fontWeight: FontWeight.bold, fontFamily: 'Crimson',
                     ),
                   ),
                   const SizedBox(height: 10),
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 6,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                     decoration: BoxDecoration(
                       color: _statusColor(status).withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(20),
@@ -226,10 +224,7 @@ final deposit = _contract!['deposit'] ?? order['deposit'];
                     ),
                     child: Text(
                       _statusLabel(status),
-                      style: TextStyle(
-                        color: _statusColor(status),
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: TextStyle(color: _statusColor(status), fontWeight: FontWeight.w600),
                     ),
                   ),
                 ],
@@ -263,8 +258,7 @@ final deposit = _contract!['deposit'] ?? order['deposit'];
                               icon: Icons.store_outlined,
                               items: {
                                 'Brand Name': brandInfo['name'] ?? '-',
-                                'Representative':
-                                    brandInfo['representative'] ?? '-',
+                                'Representative': brandInfo['representative'] ?? '-',
                                 'Email': brandInfo['email'] ?? '-',
                                 'Phone': brandInfo['phone'] ?? '-',
                               },
@@ -292,8 +286,7 @@ final deposit = _contract!['deposit'] ?? order['deposit'];
                                 icon: Icons.store_outlined,
                                 items: {
                                   'Brand Name': brandInfo['name'] ?? '-',
-                                  'Representative':
-                                      brandInfo['representative'] ?? '-',
+                                  'Representative': brandInfo['representative'] ?? '-',
                                   'Email': brandInfo['email'] ?? '-',
                                   'Phone': brandInfo['phone'] ?? '-',
                                 },
@@ -314,142 +307,17 @@ final deposit = _contract!['deposit'] ?? order['deposit'];
                 return isNarrow
                     ? Column(
                         children: [
-                          _sectionCard(
-                            title: 'Agreement Details',
-                            icon: Icons.inventory_2_outlined,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _infoRow(
-                                  'Product Type',
-                                  order['productName'] ?? '-',
-                                ),
-                                _infoRow(
-                                  'Quantity',
-                                  '${order['quantity'] ?? '-'}',
-                                ),
-                                _infoRow(
-                                  'Materials',
-                                  order['materials'] ?? '-',
-                                ),
-                                _infoRow('Size', order['selectedSize'] ?? '-'),
-                                _infoRow(
-                                  'Urgency Level',
-                                  order['manufacturingTime'] ?? '-',
-                                ),
-                                _infoRow(
-                                  'Delivery Date',
-                                  order['deliveryDate'] != null
-                                      ? DateTime.parse(
-                                          order['deliveryDate'],
-                                        ).toLocal().toString().split(' ')[0]
-                                      : '-',
-                                ),
-                                _infoRow(
-                                  'Shipping',
-                                  order['shippingMethod'] ?? '-',
-                                ),
-                              ],
-                            ),
-                          ),
+                          agreementDetails,
                           const SizedBox(height: 12),
-                          _sectionCard(
-                            title: 'Payment Terms',
-                            icon: Icons.payments_outlined,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                         children: [
-                                _infoRow(
-                                  'Total Price',
-                                  totalPrice != null ? '$totalPrice EGP' : '-',
-                                ),
-                                if (!isSampleContract) ...[
-                                  _infoRow(
-                                    'Deposit',
-                                    deposit != null ? '$deposit EGP' : '-',
-                                  ),
-                                  _infoRow(
-                                    'Remaining',
-                                    remaining != null ? '$remaining EGP' : '-',
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
+                          paymentTerms,
                         ],
                       )
                     : Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Expanded(
-                            child: _sectionCard(
-                              title: 'Agreement Details',
-                              icon: Icons.inventory_2_outlined,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  _infoRow(
-                                    'Product Type',
-                                    order['productName'] ?? '-',
-                                  ),
-                                  _infoRow(
-                                    'Quantity',
-                                    '${order['quantity'] ?? '-'}',
-                                  ),
-                                  _infoRow(
-                                    'Materials',
-                                    order['materials'] ?? '-',
-                                  ),
-                                  _infoRow(
-                                    'Size',
-                                    order['selectedSize'] ?? '-',
-                                  ),
-                                  _infoRow(
-                                    'Urgency Level',
-                                    order['manufacturingTime'] ?? '-',
-                                  ),
-                                  _infoRow(
-                                    'Delivery Date',
-                                    order['deliveryDate'] != null
-                                        ? DateTime.parse(
-                                            order['deliveryDate'],
-                                          ).toLocal().toString().split(' ')[0]
-                                        : '-',
-                                  ),
-                                  _infoRow(
-                                    'Shipping',
-                                    order['shippingMethod'] ?? '-',
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
+                          Expanded(child: agreementDetails),
                           const SizedBox(width: 12),
-                          Expanded(
-                            child: _sectionCard(
-                              title: 'Payment Terms',
-                              icon: Icons.payments_outlined,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                        _infoRow(
-  'Total Price',
-  totalPrice != null ? '$totalPrice EGP' : '-',
-),
-if (!isSampleContract) ...[
-  _infoRow(
-    'Deposit',
-    deposit != null ? '$deposit EGP' : '-',
-  ),
-  _infoRow(
-    'Remaining',
-    remaining != null ? '$remaining EGP' : '-',
-  ),
-],
-                                ],
-                              ),
-                            ),
-                          ),
+                          Expanded(child: paymentTerms),
                         ],
                       );
               },
@@ -528,39 +396,24 @@ if (!isSampleContract) ...[
               icon: Icons.gavel_outlined,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: terms
-                    .map(
-                      (t) => Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Icon(
-                              Icons.check_circle_outline,
-                              size: 18,
-                              color: AppColors.primaryBlue,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                t,
-                                style: const TextStyle(fontSize: 14),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    )
-                    .toList(),
+                children: terms.map((t) => Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.check_circle_outline, size: 18, color: AppColors.primaryBlue),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(t, style: const TextStyle(fontSize: 14))),
+                    ],
+                  ),
+                )).toList(),
               ),
             ),
 
             const SizedBox(height: 24),
 
             // ── Buttons ──
-            if (status == 'pending' ||
-                status == 'brand_approved' ||
-                status == 'factory_approved')
+            if (status == 'pending' || status == 'brand_approved' || status == 'factory_approved')
               Row(
                 children: [
                   Expanded(
@@ -569,17 +422,9 @@ if (!isSampleContract) ...[
                       style: OutlinedButton.styleFrom(
                         side: const BorderSide(color: AppColors.errorRed),
                         padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
-                      child: const Text(
-                        'Reject',
-                        style: TextStyle(
-                          color: AppColors.errorRed,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                      child: const Text('Reject', style: TextStyle(color: AppColors.errorRed, fontWeight: FontWeight.w600)),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -589,17 +434,9 @@ if (!isSampleContract) ...[
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primaryBlue,
                         padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
-                      child: const Text(
-                        'Accept Contract',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                      child: const Text('Accept Contract', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
                     ),
                   ),
                 ],
@@ -622,13 +459,7 @@ if (!isSampleContract) ...[
                       children: [
                         Icon(Icons.check_circle, color: Colors.green),
                         SizedBox(width: 8),
-                        Text(
-                          'Contract Active',
-                          style: TextStyle(
-                            color: Colors.green,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                        Text('Contract Active', style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold)),
                       ],
                     ),
                   ),
@@ -637,18 +468,11 @@ if (!isSampleContract) ...[
                     width: double.infinity,
                     child: ElevatedButton.icon(
                       onPressed: () {
-                        final role =
-                            UserProfileStore.instance.current?.userType ??
-                            'brand';
+                        final role = UserProfileStore.instance.current?.userType ?? 'brand';
                         if (role == 'factory') {
-                          // بعت notification للـ brand
                           _notifyBrand();
                         } else {
-                          Navigator.pushNamed(
-                            context,
-                            '/payment',
-                            arguments: _contract,
-                          );
+                          Navigator.pushNamed(context, '/payment', arguments: _contract);
                         }
                       },
                       icon: Icon(
@@ -661,17 +485,12 @@ if (!isSampleContract) ...[
                         UserProfileStore.instance.current?.userType == 'factory'
                             ? 'Notify Brand'
                             : 'Proceed to Payment',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.green,
                         padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                     ),
                   ),
@@ -691,18 +510,9 @@ if (!isSampleContract) ...[
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: const TextStyle(
-              color: AppColors.secondaryText,
-              fontSize: 11,
-            ),
-          ),
+          Text(label, style: const TextStyle(color: AppColors.secondaryText, fontSize: 11)),
           const SizedBox(height: 2),
-          Text(
-            value,
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-          ),
+          Text(value, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
         ],
       ),
     );
@@ -727,42 +537,21 @@ if (!isSampleContract) ...[
               Icon(icon, size: 16, color: AppColors.primaryBlue),
               const SizedBox(width: 6),
               Expanded(
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
-                    color: AppColors.primaryBlue,
-                  ),
-                ),
+                child: Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.primaryBlue)),
               ),
             ],
           ),
           const Divider(height: 16),
-          ...items.entries.map(
-            (e) => Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    e.key,
-                    style: const TextStyle(
-                      fontSize: 10,
-                      color: AppColors.secondaryText,
-                    ),
-                  ),
-                  Text(
-                    e.value,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
+          ...items.entries.map((e) => Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(e.key, style: const TextStyle(fontSize: 10, color: AppColors.secondaryText)),
+                Text(e.value, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+              ],
             ),
-          ),
+          )),
         ],
       ),
     );
@@ -783,44 +572,25 @@ if (!isSampleContract) ...[
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.shield_outlined,
-                size: 16,
-                color: AppColors.primaryBlue,
-              ),
+              const Icon(Icons.shield_outlined, size: 16, color: AppColors.primaryBlue),
               const SizedBox(width: 6),
               Expanded(
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12,
-                    color: AppColors.primaryBlue,
-                  ),
-                ),
+                child: Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppColors.primaryBlue)),
               ),
             ],
           ),
           const Divider(height: 16),
-          ...items.map(
-            (item) => Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(
-                    Icons.check_circle_outline,
-                    size: 14,
-                    color: AppColors.primaryBlue,
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(item, style: const TextStyle(fontSize: 12)),
-                  ),
-                ],
-              ),
+          ...items.map((item) => Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.check_circle_outline, size: 14, color: AppColors.primaryBlue),
+                const SizedBox(width: 6),
+                Expanded(child: Text(item, style: const TextStyle(fontSize: 12))),
+              ],
             ),
-          ),
+          )),
         ],
       ),
     );
@@ -837,11 +607,7 @@ if (!isSampleContract) ...[
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         boxShadow: const [
-          BoxShadow(
-            color: AppColors.shadowColor,
-            blurRadius: 8,
-            offset: Offset(0, 2),
-          ),
+          BoxShadow(color: AppColors.shadowColor, blurRadius: 8, offset: Offset(0, 2)),
         ],
       ),
       child: Padding(
@@ -860,14 +626,7 @@ if (!isSampleContract) ...[
                   child: Icon(icon, color: AppColors.primaryBlue, size: 20),
                 ),
                 const SizedBox(width: 10),
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                    color: AppColors.primaryBlue,
-                  ),
-                ),
+                Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppColors.primaryBlue)),
               ],
             ),
             const Divider(height: 24, color: AppColors.borderGray),
