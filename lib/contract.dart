@@ -171,8 +171,8 @@ class _ContractPageState extends State<ContractPage> with SafeStateMixin {
         .toString()
         .substring(0, 8)
         .toUpperCase();
-    final totalPrice = order['totalPrice'];
-    final deposit = order['deposit'];
+  final totalPrice = _contract!['totalPrice'] ?? order['totalPrice'];
+final deposit = _contract!['deposit'] ?? order['deposit'];
     final remaining = (totalPrice != null && deposit != null)
         ? (totalPrice - deposit)
         : null;
