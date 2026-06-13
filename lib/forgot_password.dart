@@ -16,7 +16,8 @@ class ForgotPasswordScreen extends StatefulWidget {
   State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
 }
 
-class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> with SafeStateMixin {
+class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
+    with SafeStateMixin {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _otpController = TextEditingController();
@@ -145,76 +146,186 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> with SafeSt
 
   @override
   Widget build(BuildContext context) {
+    const String backgroundImage = 'assets/BagTopBackground.jpg';
+    const Color _navy = AppColors.navyBlue;
+    const Color _beige = AppColors.accentBeige;
+
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColors.primaryBlue,
-        iconTheme: const IconThemeData(color: Colors.white),
-        title: const Text(
-          'Reset Password',
-          style: TextStyle(fontFamily: 'Lobster', color: Colors.white),
-        ),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            children: [
-              const SizedBox(height: 40),
-              const Icon(
-                Icons.lock_reset,
-                size: 80,
-                color: AppColors.primaryBlue,
-              ),
-              const SizedBox(height: 24),
-              const Text(
-                'Forgot Password?',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontFamily: 'Lobster',
-                  color: AppColors.primaryBlue,
-                ),
-              ),
-              const SizedBox(height: 40),
-              FocusedInputField(
-                label: 'Email',
-                hint: 'Enter your email address',
-                controller: _emailController,
-                validator: (value) => (value == null || !_isValidEmail(value))
-                    ? 'Enter a valid email'
-                    : null,
-              ),
-              const SizedBox(height: 32),
-              SizedBox(
-                width: 200,
-                child: ElevatedButton(
-                  onPressed: _isLoading ? null : _sendOtp,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.buttonBlue,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
+      backgroundColor: _beige,
+      body: Stack(
+        children: [
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 220,
+            child: Image.asset(
+              backgroundImage,
+              fit: BoxFit.cover,
+              alignment: Alignment.topCenter,
+            ),
+          ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 220,
+            child: Container(color: Colors.black.withOpacity(0.22)),
+          ),
+          Positioned(
+            top: 48,
+            left: 24,
+            right: 24,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: const [
+                Text(
+                  'FactoryBridge',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 30,
+                    fontFamily: 'Lobster',
+                    fontWeight: FontWeight.w400,
                   ),
-                  child: _isLoading
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            color: Colors.white,
-                            strokeWidth: 2,
+                ),
+                SizedBox(height: 4),
+                Text(
+                  'Bridging Factories to Brands',
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 14,
+                    fontFamily: 'Lobster',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            top: 150,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Container(
+              decoration: const BoxDecoration(
+                color: _beige,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 28, 20, 32),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [_navy, Color(0xFF122A50)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
                           ),
-                        )
-                      : const Text(
-                          'Send OTP',
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x33081B36),
+                              blurRadius: 12,
+                              offset: Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: const [
+                            Text(
+                              'Forgot Password',
+                              style: TextStyle(
+                                fontFamily: 'Crimson',
+                                fontWeight: FontWeight.w700,
+                                fontSize: 24,
+                                color: _beige,
+                                height: 1.2,
+                              ),
+                            ),
+                            SizedBox(height: 8),
+                            Text(
+                              'Enter your email and we will send a verification code to reset your password.',
+                              style: TextStyle(
+                                fontFamily: 'Crimson',
+                                fontSize: 13,
+                                color: Color(0xCCF5EFE8),
+                                height: 1.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 32),
+                      const Icon(
+                        Icons.lock_reset,
+                        size: 76,
+                        color: AppColors.primaryBlue,
+                      ),
+                      const SizedBox(height: 24),
+                      FocusedInputField(
+                        label: 'Email',
+                        hint: 'Enter your email address',
+                        controller: _emailController,
+                        validator: (value) =>
+                            (value == null || !_isValidEmail(value))
+                            ? 'Enter a valid email'
+                            : null,
+                      ),
+                      const SizedBox(height: 32),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: _isLoading ? null : _sendOtp,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.buttonBlue,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                          ),
+                          child: _isLoading
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    color: Colors.white,
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Text(
+                                  'Send OTP',
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    color: Colors.white,
+                                    fontFamily: 'Lobster',
+                                  ),
+                                ),
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text(
+                          'Back to login',
                           style: TextStyle(
-                            fontSize: 18,
-                            color: Colors.white,
-                            fontFamily: 'Lobster',
+                            color: AppColors.primaryBlue,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
