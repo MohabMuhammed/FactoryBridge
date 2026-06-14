@@ -598,7 +598,7 @@ Tab(text: '🏷️ Brand Reports (${_reports.where((r) =>
         children: [
           AnimatedBuilder(
             animation: _tabController,
-            builder: (_, __) {
+            builder: (_, _) {
               if (_tabController.index == 3 || _tabController.index == 4) return const SizedBox.shrink();
               return Container(
                 color: AppColors.navyBlue.withValues(alpha: 0.05),
@@ -665,12 +665,14 @@ Tab(text: '🏷️ Brand Reports (${_reports.where((r) =>
   }
 
  Widget _buildReportsList() {
-  if (_loadingReports)
+  if (_loadingReports) {
     return const Center(child: CircularProgressIndicator(color: AppColors.primaryBlue));
-  if (_reports.isEmpty)
+  }
+  if (_reports.isEmpty) {
     return const Center(
       child: Text('No reports yet', style: TextStyle(fontFamily: 'Crimson', fontSize: 16, color: Colors.black45)),
     );
+  }
 
   return ListView.builder(
     padding: const EdgeInsets.all(16),
@@ -1073,9 +1075,11 @@ Future<void> _warnBrand(Map<String, dynamic> report) async {
         'type': 'warning',
       }),
     );
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('Warning sent to $brandName'), backgroundColor: Colors.orange),
     );
+    }
   } catch (_) {}
 }
 
@@ -1333,7 +1337,7 @@ _contractSection('Report Info', Icons.flag_outlined, [
               child: Image.network(
                 r['screenshotUrl'],
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const Text('Failed to load image'),
+                errorBuilder: (_, _, _) => const Text('Failed to load image'),
               ),
             ),
           ],
@@ -1578,12 +1582,14 @@ Widget _buildReportsListFiltered({required bool factoryOnly}) {
     }
   }).toList();
 
-  if (_loadingReports)
+  if (_loadingReports) {
     return const Center(child: CircularProgressIndicator(color: AppColors.primaryBlue));
-  if (filtered.isEmpty)
+  }
+  if (filtered.isEmpty) {
     return const Center(
       child: Text('No reports yet', style: TextStyle(fontFamily: 'Crimson', fontSize: 16, color: Colors.black45)),
     );
+  }
 
   return ListView.builder(
     padding: const EdgeInsets.all(16),

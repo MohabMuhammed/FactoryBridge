@@ -482,7 +482,7 @@ class _AllFactoriesScreenState extends State<AllFactoriesScreen>
             ),
           );
         },
-        errorBuilder: (_, __, ___) => Container(
+        errorBuilder: (_, _, _) => Container(
           width: double.infinity,
           height: 145,
           color: const Color(0xFFD4C4B0),
@@ -497,7 +497,7 @@ class _AllFactoriesScreenState extends State<AllFactoriesScreen>
       height: 145,
       width: double.infinity,
       fit: BoxFit.cover,
-      errorBuilder: (_, __, ___) => Container(
+      errorBuilder: (_, _, _) => Container(
         width: double.infinity,
         height: 145,
         color: const Color(0xFFD4C4B0),

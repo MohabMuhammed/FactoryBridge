@@ -46,8 +46,9 @@ class _ContractPageState extends State<ContractPage> with SafeStateMixin {
       await ContractApi.approveContract(_contract!['_id'], role, token);
       _loadContract();
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+      }
     }
   }
 
@@ -57,8 +58,9 @@ class _ContractPageState extends State<ContractPage> with SafeStateMixin {
       await ContractApi.rejectContract(_contract!['_id'], token);
       _loadContract();
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+      }
     }
   }
 
@@ -72,8 +74,9 @@ class _ContractPageState extends State<ContractPage> with SafeStateMixin {
         );
       }
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+      }
     }
   }
 
