@@ -42,7 +42,15 @@ class _FactoryActiveOrdersScreenState extends State<FactoryActiveOrdersScreen>
     try {
       final token = UserProfileStore.instance.authToken ?? '';
       final orders = await ProductionOrderApi.getAcceptedOrders(token);
-      safeSetState(() => _orders = orders);
+      safeSetState(
+        () => _orders = orders
+            .where(
+              (o) =>
+                  o.status != 'out_for_delivery' &&
+                  o.status != 'order_at_your_location',
+            )
+            .toList(),
+      );
     } catch (e) {
       safeSetState(() => _errorMessage = 'Failed to load orders: $e');
     } finally {
@@ -52,8 +60,6 @@ class _FactoryActiveOrdersScreenState extends State<FactoryActiveOrdersScreen>
 
   @override
   void refreshOnResume() => _loadOrders();
-
-
 
   @override
   Widget build(BuildContext context) {
@@ -321,39 +327,59 @@ class _FactoryActiveOrdersScreenState extends State<FactoryActiveOrdersScreen>
               ),
             ],
             // Payment status
-    // Deposit status
-if (order.isPaidByBrand) ...[
-  const SizedBox(height: 10),
-  Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-    decoration: BoxDecoration(
-      color: Colors.green.withValues(alpha: 0.1),
-      borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
-    ),
-    child: const Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(Icons.check_circle, size: 14, color: Colors.green),
-        SizedBox(width: 6),
-        Text('Deposit Paid',
-            style: TextStyle(fontFamily: 'Crimson', fontSize: 12, color: Colors.green, fontWeight: FontWeight.w700)),
-      ],
-    ),
-  ),
-] else ...[
-  const SizedBox(height: 10),
-  Container(
-    padding: const EdgeInsets.all(10),
-    decoration: BoxDecoration(
-      color: const Color(0xFFFF9800).withValues(alpha: 0.1),
-      borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: const Color(0xFFFF9800).withValues(alpha: 0.3)),
-    ),
-    child: const Text('Waiting for deposit payment',
-        style: TextStyle(fontFamily: 'Crimson', fontSize: 12, color: Color(0xFFFF9800))),
-  ),
-],
+            // Deposit status
+            if (order.isPaidByBrand) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.green.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: Colors.green.withValues(alpha: 0.3),
+                  ),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.check_circle, size: 14, color: Colors.green),
+                    SizedBox(width: 6),
+                    Text(
+                      'Deposit Paid',
+                      style: TextStyle(
+                        fontFamily: 'Crimson',
+                        fontSize: 12,
+                        color: Colors.green,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ] else ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFF9800).withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: const Color(0xFFFF9800).withValues(alpha: 0.3),
+                  ),
+                ),
+                child: const Text(
+                  'Waiting for deposit payment',
+                  style: TextStyle(
+                    fontFamily: 'Crimson',
+                    fontSize: 12,
+                    color: Color(0xFFFF9800),
+                  ),
+                ),
+              ),
+            ],
             // Action button
             const SizedBox(height: 12),
             SizedBox(
@@ -457,10 +483,10 @@ class _OrderDetailsBottomSheetState extends State<_OrderDetailsBottomSheet> {
   Future<void> _loadAvailableStatuses() async {
     try {
       final token = UserProfileStore.instance.authToken ?? '';
-      _availableStatuses = await ProductionOrderApi.getAvailableStatusOptions(
+      _availableStatuses = (await ProductionOrderApi.getAvailableStatusOptions(
         widget.order.id,
         token,
-      );
+      )).where((status) => status != 'order_at_your_location').toList();
     } catch (_) {
       // Fallback to default statuses
       _availableStatuses = _getDefaultStatuses();
@@ -468,7 +494,7 @@ class _OrderDetailsBottomSheetState extends State<_OrderDetailsBottomSheet> {
     setState(() {});
   }
 
-List<String> _getDefaultStatuses() {
+  List<String> _getDefaultStatuses() {
     final current = widget.order.status;
     final available = <String>[];
 
@@ -477,13 +503,13 @@ List<String> _getDefaultStatuses() {
         available.addAll(['in_progress', 'waiting_delivery']);
       }
     } else if (current == 'accepted') {
-      available.addAll(['in_progress', 'waiting_delivery', 'out_for_delivery', 'order_at_your_location']); // ← غيري
+      available.addAll(['in_progress', 'waiting_delivery', 'out_for_delivery']);
     } else if (current == 'in_progress') {
-      available.addAll(['waiting_delivery', 'out_for_delivery', 'order_at_your_location']); // ← غيري
+      available.addAll(['waiting_delivery', 'out_for_delivery']);
     } else if (current == 'waiting_delivery') {
-      available.addAll(['out_for_delivery', 'order_at_your_location']); // ← غيري
+      available.addAll(['out_for_delivery']);
     } else if (current == 'out_for_delivery') {
-      available.add('order_at_your_location');
+      available.add('done');
     } else if (current == 'order_at_your_location') {
       available.add('done');
     }
@@ -492,7 +518,6 @@ List<String> _getDefaultStatuses() {
   }
 
   Future<void> _updateStatus() async {
-
     if (_selectedStatus == widget.order.status) {
       Navigator.pop(context);
       return;
@@ -529,57 +554,66 @@ List<String> _getDefaultStatuses() {
       if (mounted) setState(() => _isUpdating = false);
     }
   }
+
   Future<void> _remindBrandDeposit() async {
-  final token = UserProfileStore.instance.authToken ?? '';
-  final brandUserId = widget.order.brandId ?? '';
-  final productName = widget.order.productName;
-  final factoryName = UserProfileStore.instance.current?.businessName ?? 'the factory';
+    final token = UserProfileStore.instance.authToken ?? '';
+    final brandUserId = widget.order.brandId ?? '';
+    final productName = widget.order.productName;
+    final factoryName =
+        UserProfileStore.instance.current?.businessName ?? 'the factory';
 
-  print('=== REMIND DEBUG ===');
-  print('brandUserId: $brandUserId');
-  print('productName: $productName');
-  print('factoryName: $factoryName');
+    print('=== REMIND DEBUG ===');
+    print('brandUserId: $brandUserId');
+    print('productName: $productName');
+    print('factoryName: $factoryName');
 
-  if (brandUserId.isEmpty) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Could not find brand info')),
-    );
-    return;
-  }
-
-  try {
-    final res = await http.post(
-      Uri.parse('https://factorybridge-backend-production-5b48.up.railway.app/api/notifications'),
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token',
-      },
-      body: jsonEncode({
-        'userId': brandUserId,
-        'title': '⏰ Deposit Payment Reminder',
-        'message': 'Please complete your deposit payment for "$productName" from $factoryName to proceed with your order.',
-       'type': 'system',  // بدل 'reminder'
-      }),
-    );
-    print('status: ${res.statusCode}');
-    print('body: ${res.body}');
-
-    if (mounted) {
+    if (brandUserId.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(res.statusCode == 201 ? 'Reminder sent!' : 'Failed to send reminder'),
-          backgroundColor: res.statusCode == 201 ? Colors.green : Colors.red,
+        const SnackBar(content: Text('Could not find brand info')),
+      );
+      return;
+    }
+
+    try {
+      final res = await http.post(
+        Uri.parse(
+          'https://factorybridge-backend-production-5b48.up.railway.app/api/notifications',
         ),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode({
+          'userId': brandUserId,
+          'title': '⏰ Deposit Payment Reminder',
+          'message':
+              'Please complete your deposit payment for "$productName" from $factoryName to proceed with your order.',
+          'type': 'system', // بدل 'reminder'
+        }),
       );
-    }
-  } catch (_) {
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to send reminder')),
-      );
+      print('status: ${res.statusCode}');
+      print('body: ${res.body}');
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              res.statusCode == 201
+                  ? 'Reminder sent!'
+                  : 'Failed to send reminder',
+            ),
+            backgroundColor: res.statusCode == 201 ? Colors.green : Colors.red,
+          ),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to send reminder')),
+        );
+      }
     }
   }
-}
 
   @override
   Widget build(BuildContext context) {
@@ -645,41 +679,61 @@ List<String> _getDefaultStatuses() {
                     '${widget.order.dueDate!.day}/${widget.order.dueDate!.month}/${widget.order.dueDate!.year}',
                   ),
               ]),
-             const SizedBox(height: 20),
-Container(
-  padding: const EdgeInsets.all(14),
-  decoration: BoxDecoration(
-    color: widget.order.isPaidByBrand ? Colors.green.shade50 : Colors.orange.shade50,
-    borderRadius: BorderRadius.circular(12),
-    border: Border.all(
-      color: widget.order.isPaidByBrand ? Colors.green.shade200 : Colors.orange.shade200,
-    ),
-  ),
-  child: Row(
-    children: [
-      Icon(
-        widget.order.isPaidByBrand ? Icons.check_circle : Icons.hourglass_empty,
-        color: widget.order.isPaidByBrand ? Colors.green : Colors.orange,
-      ),
-      const SizedBox(width: 10),
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            widget.order.isPaidByBrand ? 'Deposit Paid ✅' : 'Deposit Pending',
-            style: TextStyle(
-              fontFamily: 'Crimson', fontWeight: FontWeight.w700, fontSize: 15,
-              color: widget.order.isPaidByBrand ? Colors.green.shade700 : Colors.orange.shade700,
-            ),
-          ),
-          if (widget.order.isPaidByBrand)
-            const Text('You can start production now',
-                style: TextStyle(fontFamily: 'Crimson', fontSize: 12, color: Colors.black45)),
-        ],
-      ),
-    ],
-  ),
-),
+              const SizedBox(height: 20),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: widget.order.isPaidByBrand
+                      ? Colors.green.shade50
+                      : Colors.orange.shade50,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: widget.order.isPaidByBrand
+                        ? Colors.green.shade200
+                        : Colors.orange.shade200,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      widget.order.isPaidByBrand
+                          ? Icons.check_circle
+                          : Icons.hourglass_empty,
+                      color: widget.order.isPaidByBrand
+                          ? Colors.green
+                          : Colors.orange,
+                    ),
+                    const SizedBox(width: 10),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.order.isPaidByBrand
+                              ? 'Deposit Paid ✅'
+                              : 'Deposit Pending',
+                          style: TextStyle(
+                            fontFamily: 'Crimson',
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15,
+                            color: widget.order.isPaidByBrand
+                                ? Colors.green.shade700
+                                : Colors.orange.shade700,
+                          ),
+                        ),
+                        if (widget.order.isPaidByBrand)
+                          const Text(
+                            'You can start production now',
+                            style: TextStyle(
+                              fontFamily: 'Crimson',
+                              fontSize: 12,
+                              color: Colors.black45,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
               // Status update section
               _infoSection('Update Status', []),
               const SizedBox(height: 12),
@@ -714,29 +768,37 @@ Container(
                 const SizedBox(height: 20),
               ],
 
-
-
-
-              
               // Action buttons
               if (!widget.order.isPaidByBrand) ...[
-  const SizedBox(height: 12),
-  SizedBox(
-    width: double.infinity,
-    child: OutlinedButton.icon(
-      icon: const Icon(Icons.notifications_outlined, size: 16, color: Colors.orange),
-      label: const Text('Remind Brand to Pay Deposit',
-          style: TextStyle(fontFamily: 'Crimson', fontSize: 14, color: Colors.orange)),
-      style: OutlinedButton.styleFrom(
-        side: const BorderSide(color: Colors.orange),
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ),
-      onPressed: _remindBrandDeposit,
-    ),
-  ),
-  const SizedBox(height: 12),
-],
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    icon: const Icon(
+                      Icons.notifications_outlined,
+                      size: 16,
+                      color: Colors.orange,
+                    ),
+                    label: const Text(
+                      'Remind Brand to Pay Deposit',
+                      style: TextStyle(
+                        fontFamily: 'Crimson',
+                        fontSize: 14,
+                        color: Colors.orange,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: Colors.orange),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    onPressed: _remindBrandDeposit,
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
               Row(
                 children: [
                   Expanded(
@@ -850,7 +912,7 @@ Container(
       case 'out_for_delivery':
         return 'Out for Delivery';
       case 'order_at_your_location':
-        return 'Order At Your Location';
+        return 'Delivered';
       case 'delivered':
         return 'Delivered';
       case 'done':

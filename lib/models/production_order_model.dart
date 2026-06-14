@@ -128,6 +128,7 @@ class ProductionOrderModel {
         return 'Waiting for Delivery';
       case 'out_for_delivery':
         return 'Out for Delivery';
+      case 'order_at_your_location':
       case 'delivered':
       case 'done':
         return 'Delivered';
@@ -147,6 +148,7 @@ class ProductionOrderModel {
         return const Color(0xFFFFC107); // Amber
       case 'out_for_delivery':
         return const Color(0xFF9C27B0); // Purple
+      case 'order_at_your_location':
       case 'delivered':
       case 'done':
         return const Color(0xFF4CAF50); // Green
