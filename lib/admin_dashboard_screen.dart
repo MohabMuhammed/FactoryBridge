@@ -9,7 +9,7 @@ import 'chat_conversation_screen.dart';
 import 'models/chat_models.dart';
 
 //        ****Admin Credentials****
-// Email: basmala21102004@gmail.com
+// Email: admin2@factorybridge.com
 // Password: 12341234
 
 class AdminDashboardScreen extends StatefulWidget {
