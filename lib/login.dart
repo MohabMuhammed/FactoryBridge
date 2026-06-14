@@ -49,7 +49,7 @@ class _LoginScreenState extends State<LoginScreen> with SafeStateMixin {
         body: jsonEncode({
           "Email": _emailController.text.trim(),
           "Password": _passwordController.text.trim(),
-           "Role": widget.userType,
+          "Role": widget.userType,
         }),
       );
 
@@ -76,7 +76,10 @@ class _LoginScreenState extends State<LoginScreen> with SafeStateMixin {
 
         UserProfileStore.instance.setAuthToken(token);
         UserProfileStore.instance.setUserId(
-          data['_id']?.toString() ?? data['id']?.toString(),
+          data['_id']?.toString() ??
+              data['id']?.toString() ??
+              data['userId']?.toString() ??
+              data['user_id']?.toString(),
         );
 
         try {

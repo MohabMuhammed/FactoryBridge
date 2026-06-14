@@ -7,6 +7,7 @@ import 'selectusr.dart';
 import 'user_profile_form.dart';
 import 'brand_home.dart';
 import 'factory_home.dart';
+import 'reviews_details_screen.dart';
 import 'factory_dashboard.dart';
 import 'factory_active_orders_screen.dart';
 import 'done_orders.dart';
@@ -104,24 +105,24 @@ class MyApp extends StatelessWidget {
         IncomingRequestsScreen.routeName: (_) => const IncomingRequestsScreen(),
         IncomingOrderRequestsScreen.routeName: (_) =>
             const IncomingOrderRequestsScreen(),
+        ReviewsDetailsScreen.routeName: (_) => const ReviewsDetailsScreen(),
         FactoryActiveOrdersScreen.routeName: (_) =>
             const FactoryActiveOrdersScreen(),
         DoneOrdersScreen.routeName: (_) => const DoneOrdersScreen(),
         BrandOrderTrackingScreen.routeName: (_) =>
             const BrandOrderTrackingScreen(),
         '/deals': (_) => const DealsScreen(),
-'/payment': (context) {
-  final args = ModalRoute.of(context)!.settings.arguments;
-  if (args is Map<String, dynamic> && args.containsKey('isRemaining')) {
-    return PaymentScreen(
-      contract: args['contract'] as Map<String, dynamic>,
-      isRemaining: args['isRemaining'] as bool,
-    );
-    
-  }
-  return PaymentScreen(contract: args as Map<String, dynamic>);
-},
-LegalScreen.routeName: (_) => const LegalScreen(),
+        '/payment': (context) {
+          final args = ModalRoute.of(context)!.settings.arguments;
+          if (args is Map<String, dynamic> && args.containsKey('isRemaining')) {
+            return PaymentScreen(
+              contract: args['contract'] as Map<String, dynamic>,
+              isRemaining: args['isRemaining'] as bool,
+            );
+          }
+          return PaymentScreen(contract: args as Map<String, dynamic>);
+        },
+        LegalScreen.routeName: (_) => const LegalScreen(),
 
         '/change-password': (context) => const ChangePasswordScreen(),
       },

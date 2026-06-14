@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:shimmer/shimmer.dart';
 import 'package:http/http.dart' as http;
 import 'services/auto_refresh_route_aware.dart';
 import 'api/api_config.dart';
@@ -218,7 +219,7 @@ class _AllFactoriesScreenState extends State<AllFactoriesScreen>
             color: AppColors.accentBeige,
           ),
         ),
-iconTheme: const IconThemeData(color: AppColors.accentBeige),
+        iconTheme: const IconThemeData(color: AppColors.accentBeige),
       ),
       body: SafeArea(
         child: Column(
@@ -452,6 +453,60 @@ iconTheme: const IconThemeData(color: AppColors.accentBeige),
     );
   }
 
+  Widget _buildFactoryImage(String imageUrl) {
+    if (imageUrl.isEmpty) {
+      return Container(
+        width: double.infinity,
+        height: 145,
+        color: const Color(0xFFD4C4B0),
+        alignment: Alignment.center,
+        child: const Icon(Icons.image, color: Colors.white54, size: 40),
+      );
+    }
+
+    if (imageUrl.startsWith('http')) {
+      return Image.network(
+        imageUrl,
+        height: 145,
+        width: double.infinity,
+        fit: BoxFit.cover,
+        loadingBuilder: (context, child, loadingProgress) {
+          if (loadingProgress == null) return child;
+          return Shimmer.fromColors(
+            baseColor: const Color(0xFFE7E3DC),
+            highlightColor: const Color(0xFFF5F2EC),
+            child: Container(
+              height: 145,
+              width: double.infinity,
+              color: const Color(0xFFD4C4B0),
+            ),
+          );
+        },
+        errorBuilder: (_, __, ___) => Container(
+          width: double.infinity,
+          height: 145,
+          color: const Color(0xFFD4C4B0),
+          alignment: Alignment.center,
+          child: const Icon(Icons.image, color: Colors.white54, size: 40),
+        ),
+      );
+    }
+
+    return Image.asset(
+      imageUrl,
+      height: 145,
+      width: double.infinity,
+      fit: BoxFit.cover,
+      errorBuilder: (_, __, ___) => Container(
+        width: double.infinity,
+        height: 145,
+        color: const Color(0xFFD4C4B0),
+        alignment: Alignment.center,
+        child: const Icon(Icons.image, color: Colors.white54, size: 40),
+      ),
+    );
+  }
+
   Widget _buildListingCard(FactoryListingModel item) {
     final isFavorite = FavoritesManager.instance.isFavorite(item.id);
     return Container(
@@ -475,53 +530,7 @@ iconTheme: const IconThemeData(color: AppColors.accentBeige),
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(16),
                 ),
-                child: item.imageUrl.isEmpty
-                    ? Container(
-                        width: double.infinity,
-                        height: 145,
-                        color: const Color(0xFFD4C4B0),
-                        alignment: Alignment.center,
-                        child: const Icon(
-                          Icons.image,
-                          color: Colors.white54,
-                          size: 40,
-                        ),
-                      )
-                    : item.imageUrl.startsWith('http')
-                    ? Image.network(
-                        item.imageUrl,
-                        height: 145,
-                        width: double.infinity,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
-                          width: double.infinity,
-                          height: 145,
-                          color: const Color(0xFFD4C4B0),
-                          alignment: Alignment.center,
-                          child: const Icon(
-                            Icons.image,
-                            color: Colors.white54,
-                            size: 40,
-                          ),
-                        ),
-                      )
-                    : Image.asset(
-                        item.imageUrl,
-                        height: 145,
-                        width: double.infinity,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
-                          width: double.infinity,
-                          height: 145,
-                          color: const Color(0xFFD4C4B0),
-                          alignment: Alignment.center,
-                          child: const Icon(
-                            Icons.image,
-                            color: Colors.white54,
-                            size: 40,
-                          ),
-                        ),
-                      ),
+                child: _buildFactoryImage(item.imageUrl),
               ),
               Positioned(
                 top: 8,
@@ -569,7 +578,7 @@ iconTheme: const IconThemeData(color: AppColors.accentBeige),
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      if (item.rating > 0) ...[
+                      if (item.rating > 0 && item.rating <= 5) ...[
                         Text(
                           item.rating.toStringAsFixed(1),
                           style: const TextStyle(
@@ -618,14 +627,17 @@ iconTheme: const IconThemeData(color: AppColors.accentBeige),
                     ),
                   ),
                   const SizedBox(height: 6),
-                  Text(
-                    item.description,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontFamily: 'Crimson',
-                      fontSize: 11,
-                      color: AppColors.navyBlue,
+                  Flexible(
+                    child: Text(
+                      item.description,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      softWrap: true,
+                      style: const TextStyle(
+                        fontFamily: 'Crimson',
+                        fontSize: 11,
+                        color: AppColors.navyBlue,
+                      ),
                     ),
                   ),
                   const Spacer(),

@@ -17,7 +17,7 @@ double _parseFactoryRating(Map<String, dynamic> json) {
 
   for (final key in ratingKeys) {
     final parsed = _parseRatingValue(json[key]);
-    if (parsed > 0) return parsed;
+    if (parsed > 0 && parsed <= 5) return parsed;
   }
 
   for (final entry in json.entries) {
@@ -26,20 +26,20 @@ double _parseFactoryRating(Map<String, dynamic> json) {
 
     if (keyLower.contains('rating') || keyLower.contains('avg')) {
       final parsed = _parseRatingValue(value);
-      if (parsed > 0) return parsed;
+      if (parsed > 0 && parsed <= 5) return parsed;
     }
 
     if (value is Map<String, dynamic>) {
       final parsed = _parseFactoryRating(value);
-      if (parsed > 0) return parsed;
+      if (parsed > 0 && parsed <= 5) return parsed;
     } else if (value is List) {
       for (final item in value) {
         if (item is Map<String, dynamic>) {
           final parsed = _parseFactoryRating(item);
-          if (parsed > 0) return parsed;
+          if (parsed > 0 && parsed <= 5) return parsed;
         } else {
           final parsed = _parseRatingValue(item);
-          if (parsed > 0) return parsed;
+          if (parsed > 0 && parsed <= 5) return parsed;
         }
       }
     }

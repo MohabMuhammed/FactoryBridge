@@ -10,10 +10,12 @@ import 'notification_bell.dart';
 import 'widgets/role_aware_nav_bar.dart';
 import 'widgets/ai_assistant_bubble.dart';
 import 'api/factory_api.dart';
+import 'reviews_details_screen.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'api/api_config.dart';
 import 'api/notifications_api.dart';
+import 'models/review_model.dart';
 import 'profile_data_store.dart';
 import 'services/safe_state_mixin.dart';
 
@@ -297,16 +299,24 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
         return;
       }
 
-      final reviews = await FactoryApi.fetchFactoryReviews(
-        UserProfileStore.instance.userId ?? '',
+      final currentFactoryProfile = await FactoryApi.fetchCurrentFactoryProfile(
         token,
       );
+      final factoryProfileId = currentFactoryProfile?.id;
+      if (currentFactoryProfile != null && currentFactoryProfile.rating > 0) {
+        profile.rating = currentFactoryProfile.rating;
+      }
+
+      final List<ReviewModel> reviews =
+          (factoryProfileId != null && factoryProfileId.isNotEmpty)
+          ? await FactoryApi.fetchFactoryReviews(factoryProfileId, token)
+          : <ReviewModel>[];
       debugPrint('Reviews: ${reviews.length}');
 
       final average = reviews.isNotEmpty
           ? reviews.fold<double>(0.0, (sum, review) => sum + review.rating) /
                 reviews.length
-          : profile.rating;
+          : (currentFactoryProfile?.rating ?? profile.rating);
 
       final notifications = await NotificationsApi.fetchNotifications(
         token,
@@ -645,55 +655,63 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
     );
   }
 
+  void _openRatingDetails() {
+    Navigator.pushNamed(context, ReviewsDetailsScreen.routeName);
+  }
+
   Widget _buildRatingCard() {
-    return _buildSmallCard(
-      title: 'Rating',
-      valueWidget: _ratingLoading
-          ? _buildLoadingValuePlaceholder(width: 110, height: 30)
-          : Text(
-              _rating > 0 ? _rating.toStringAsFixed(1) : 'No rating yet',
-              style: const TextStyle(
-                fontSize: 23,
-                fontFamily: 'Crimson',
-                fontWeight: FontWeight.w700,
-                color: AppColors.navyBlue,
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: _openRatingDetails,
+      child: _buildSmallCard(
+        title: 'Rating',
+        valueWidget: _ratingLoading
+            ? _buildLoadingValuePlaceholder(width: 110, height: 30)
+            : Text(
+                _rating > 0 ? _rating.toStringAsFixed(1) : 'No rating yet',
+                style: const TextStyle(
+                  fontSize: 23,
+                  fontFamily: 'Crimson',
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.navyBlue,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-      trailing: SizedBox(
-        width: 48,
-        height: 48,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            const Icon(Icons.star, size: 36, color: Color(0xFFFFC107)),
-            if (_newReviewsCount > 0)
-              Positioned(
-                right: -6,
-                top: -6,
-                child: Container(
-                  padding: const EdgeInsets.all(2),
-                  decoration: const BoxDecoration(
-                    color: Colors.red,
-                    shape: BoxShape.circle,
-                  ),
-                  constraints: const BoxConstraints(
-                    minWidth: 18,
-                    minHeight: 18,
-                  ),
-                  child: Text(
-                    '$_newReviewsCount',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
+        trailing: SizedBox(
+          width: 48,
+          height: 48,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              const Icon(Icons.star, size: 36, color: Color(0xFFFFC107)),
+              if (_newReviewsCount > 0)
+                Positioned(
+                  right: -6,
+                  top: -6,
+                  child: Container(
+                    padding: const EdgeInsets.all(2),
+                    decoration: const BoxDecoration(
+                      color: Colors.red,
+                      shape: BoxShape.circle,
                     ),
-                    textAlign: TextAlign.center,
+                    constraints: const BoxConstraints(
+                      minWidth: 18,
+                      minHeight: 18,
+                    ),
+                    child: Text(
+                      '$_newReviewsCount',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

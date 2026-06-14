@@ -52,7 +52,6 @@ class _SignupScreenState extends State<SignupScreen> with SafeStateMixin {
           "Password": _passwordController.text.trim(),
           "ConfirmPassword": _confirmPasswordController.text.trim(),
           "Role": widget.selectedUserType,
-
         }),
       );
 
@@ -84,6 +83,12 @@ class _SignupScreenState extends State<SignupScreen> with SafeStateMixin {
             loginData['role']?.toString() ?? widget.selectedUserType ?? 'brand';
 
         UserProfileStore.instance.setAuthToken(token);
+        UserProfileStore.instance.setUserId(
+          loginData['_id']?.toString() ??
+              loginData['id']?.toString() ??
+              loginData['userId']?.toString() ??
+              loginData['user_id']?.toString(),
+        );
         UserProfileStore.instance.initialize(
           userType: userRole,
           username: _usernameController.text.trim(),

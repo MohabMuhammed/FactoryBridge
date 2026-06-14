@@ -29,7 +29,7 @@ class AboutFactoryBridgePage extends StatelessWidget {
                         width: 36,
                         height: 36,
                         decoration: BoxDecoration(
-                          color: AppColors.navyBlue.withOpacity(0.15),
+                          color: AppColors.navyBlue.withValues(alpha: 0.15),
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
@@ -116,10 +116,10 @@ class AboutFactoryBridgePage extends StatelessWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: const [
-                      StatItem("2500+", "Active Factories", Icons.factory),
-                      StatItem("25000+", "Active Brands", Icons.store),
+                      StatItem("200+", "Active Factories", Icons.factory),
+                      StatItem("250+", "Active Brands", Icons.store),
                       StatItem("20+", "Countries", Icons.public),
-                      StatItem("200000+", "Orders", Icons.shopping_cart),
+                      StatItem("2000+", "Orders", Icons.shopping_cart),
                     ],
                   ),
                 ),
@@ -229,7 +229,7 @@ class AboutFactoryBridgePage extends StatelessWidget {
                       ),
                       const SizedBox(height: 20),
                       Text(
-                        "Founded in 2023, FactoryBridge was born from a simple observation: finding the right manufacturing partner shouldn’t be complicated, expensive, or risky.\n\nWe’ve built a platform that brings transparency to global manufacturing, enabling brands of all sizes to connect with verified factories, compare quotes, and manage production seamlessly.\n\nToday, we’re proud to serve thousands of brands and factories across 20+ countries.",
+                        "Founded in 2026, FactoryBridge was born from a simple observation: finding the right manufacturing partner shouldn’t be complicated, expensive, or risky.\nWe’ve built a platform that brings transparency to global manufacturing, enabling brands of all sizes to connect with verified factories, compare quotes, and manage production seamlessly.\nToday, we’re proud to serve thousands of brands and factories across 20+ countries.",
                         style: TextStyle(
                           fontSize: 16,
                           height: 1.8,

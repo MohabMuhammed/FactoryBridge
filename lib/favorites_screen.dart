@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shimmer/shimmer.dart';
 import 'constants/colors.dart';
 import 'favorites_manager.dart';
 import 'factory_view.dart';
@@ -144,31 +145,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> with SafeStateMixin {
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(20),
                   ),
-                  child: factory.imageUrl.isEmpty
-                      ? Container(
-                          width: double.infinity,
-                          height: 145,
-                          color: const Color(0xFFD4C4B0),
-                          alignment: Alignment.center,
-                          child: const Icon(
-                            Icons.image,
-                            color: Colors.white54,
-                            size: 40,
-                          ),
-                        )
-                      : factory.imageUrl.startsWith('http')
-                      ? Image.network(
-                          factory.imageUrl,
-                          height: 145,
-                          width: double.infinity,
-                          fit: BoxFit.cover,
-                        )
-                      : Image.asset(
-                          factory.imageUrl,
-                          height: 145,
-                          width: double.infinity,
-                          fit: BoxFit.cover,
-                        ),
+                  child: _buildFactoryImage(factory.imageUrl),
                 ),
                 Positioned(
                   top: 8,
@@ -199,103 +176,157 @@ class _FavoritesScreenState extends State<FavoritesScreen> with SafeStateMixin {
                 ),
               ],
             ),
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    factory.factoryName,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontFamily: 'Crimson',
-                      fontWeight: FontWeight.w700,
-                      fontSize: 16,
-                      color: Colors.black87,
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      factory.factoryName,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'Crimson',
+                        fontWeight: FontWeight.w700,
+                        fontSize: 16,
+                        color: Colors.black87,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    factory.description,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontFamily: 'Crimson',
-                      color: Colors.black54,
-                      fontSize: 12,
+                    const SizedBox(height: 6),
+                    Expanded(
+                      child: Text(
+                        factory.description,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        softWrap: true,
+                        style: const TextStyle(
+                          fontFamily: 'Crimson',
+                          color: Colors.black54,
+                          fontSize: 12,
+                        ),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      if (factory.rating > 0)
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.star,
-                              color: Color(0xFFFFC107),
-                              size: 14,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              factory.rating.toStringAsFixed(1),
-                              style: const TextStyle(
-                                fontFamily: 'Crimson',
-                                fontWeight: FontWeight.w700,
-                                fontSize: 12,
+                    const SizedBox(height: 12),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Icon(
+                                factory.rating > 0
+                                    ? Icons.star
+                                    : Icons.star_border,
+                                color: factory.rating > 0
+                                    ? const Color(0xFFFFC107)
+                                    : Colors.black26,
+                                size: 14,
                               ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  factory.rating > 0
+                                      ? factory.rating.toStringAsFixed(1)
+                                      : 'No rating yet',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontFamily: 'Crimson',
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12,
+                                    color: factory.rating > 0
+                                        ? Colors.black87
+                                        : Colors.black38,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (factory.isBestSeller)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
                             ),
-                          ],
-                        )
-                      else
-                        Row(
-                          children: const [
-                            Icon(
-                              Icons.star_border,
-                              color: Colors.black26,
-                              size: 14,
+                            decoration: BoxDecoration(
+                              color: AppColors.primaryBlue,
+                              borderRadius: BorderRadius.circular(14),
                             ),
-                            SizedBox(width: 4),
-                            Text(
-                              'No rating yet',
+                            child: const Text(
+                              'BestFactory',
                               style: TextStyle(
                                 fontFamily: 'Crimson',
+                                fontSize: 10,
                                 fontWeight: FontWeight.w700,
-                                fontSize: 12,
-                                color: Colors.black38,
+                                color: Colors.white,
                               ),
                             ),
-                          ],
-                        ),
-                      if (factory.isBestSeller)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
                           ),
-                          decoration: BoxDecoration(
-                            color: AppColors.primaryBlue,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: const Text(
-                            'BestFactory',
-                            style: TextStyle(
-                              fontFamily: 'Crimson',
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildFactoryImage(String imageUrl) {
+    if (imageUrl.isEmpty) {
+      return Container(
+        width: double.infinity,
+        height: 145,
+        color: const Color(0xFFD4C4B0),
+        alignment: Alignment.center,
+        child: const Icon(Icons.image, color: Colors.white54, size: 40),
+      );
+    }
+
+    if (imageUrl.startsWith('http')) {
+      return Image.network(
+        imageUrl,
+        height: 145,
+        width: double.infinity,
+        fit: BoxFit.cover,
+        loadingBuilder: (context, child, loadingProgress) {
+          if (loadingProgress == null) return child;
+          return Shimmer.fromColors(
+            baseColor: const Color(0xFFE7E3DC),
+            highlightColor: const Color(0xFFF5F2EC),
+            child: Container(
+              height: 145,
+              width: double.infinity,
+              color: const Color(0xFFD4C4B0),
+            ),
+          );
+        },
+        errorBuilder: (context, error, stackTrace) => Container(
+          width: double.infinity,
+          height: 145,
+          color: const Color(0xFFD4C4B0),
+          alignment: Alignment.center,
+          child: const Icon(Icons.image, color: Colors.white54, size: 40),
+        ),
+      );
+    }
+
+    return Image.asset(
+      imageUrl,
+      height: 145,
+      width: double.infinity,
+      fit: BoxFit.cover,
+      errorBuilder: (context, error, stackTrace) => Container(
+        width: double.infinity,
+        height: 145,
+        color: const Color(0xFFD4C4B0),
+        alignment: Alignment.center,
+        child: const Icon(Icons.image, color: Colors.white54, size: 40),
       ),
     );
   }
