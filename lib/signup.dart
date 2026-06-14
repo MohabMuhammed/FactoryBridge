@@ -33,94 +33,58 @@ class _SignupScreenState extends State<SignupScreen> with SafeStateMixin {
 
   bool _isValidEmail(String email) =>
       RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email);
+Future<void> signupUser() async {
+  final url = apiUri('auth/signup');
+  try {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
 
-  Future<void> signupUser() async {
-    final url = apiUri('auth/signup');
-    try {
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => const Center(child: CircularProgressIndicator()),
+    final response = await http.post(
+      url,
+      headers: {"Content-Type": "application/json"},
+      body: jsonEncode({
+        "UserName": _usernameController.text.trim(),
+        "Email": _emailController.text.trim(),
+        "Password": _passwordController.text.trim(),
+        "ConfirmPassword": _confirmPasswordController.text.trim(),
+        "Role": widget.selectedUserType,
+      }),
+    );
+
+    if (!mounted) return;
+    Navigator.pop(context);
+
+    final data = jsonDecode(response.body);
+
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Signup successful! Please login.")),
       );
-
-      final response = await http.post(
-        url,
-        headers: {"Content-Type": "application/json"},
-        body: jsonEncode({
-          "UserName": _usernameController.text.trim(),
-          "Email": _emailController.text.trim(),
-          "Password": _passwordController.text.trim(),
-          "ConfirmPassword": _confirmPasswordController.text.trim(),
-          "Role": widget.selectedUserType,
-        }),
-      );
-
-      if (!mounted) return;
-      Navigator.pop(context);
-
-      final data = jsonDecode(response.body);
-
-      if (response.statusCode == 201 || response.statusCode == 200) {
-        final loginUrl = apiUri('auth/login');
-        final loginResponse = await http.post(
-          loginUrl,
-          headers: {"Content-Type": "application/json"},
-          body: jsonEncode({
-            "Email": _emailController.text.trim(),
-            "Password": _passwordController.text.trim(),
-          }),
-        );
-
-        final loginData = jsonDecode(loginResponse.body);
-        if (loginResponse.statusCode != 200 || loginData['token'] == null) {
-          throw Exception(
-            loginData['message'] ?? 'Signup succeeded, but login failed.',
+      Future.delayed(const Duration(milliseconds: 1500), () {
+        if (mounted) {
+          Navigator.pushReplacementNamed(
+            context,
+            '/login',
+            arguments: widget.selectedUserType,
           );
         }
-
-        final token = loginData['token'].toString();
-        final userRole =
-            loginData['role']?.toString() ?? widget.selectedUserType ?? 'brand';
-
-        UserProfileStore.instance.setAuthToken(token);
-        UserProfileStore.instance.setUserId(
-          loginData['_id']?.toString() ??
-              loginData['id']?.toString() ??
-              loginData['userId']?.toString() ??
-              loginData['user_id']?.toString(),
-        );
-        UserProfileStore.instance.initialize(
-          userType: userRole,
-          username: _usernameController.text.trim(),
-          email: _emailController.text.trim(),
-        );
-
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text("Signup successful")));
-
-        Future.delayed(const Duration(milliseconds: 1500), () {
-          if (mounted) {
-            Navigator.pushReplacementNamed(
-              context,
-              UserProfileForm.routeName,
-              arguments: userRole,
-            );
-          }
-        });
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(data["message"] ?? "Signup failed")),
-        );
-      }
-    } catch (e) {
-      if (!mounted) return;
-      Navigator.pop(context);
+      });
+    } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Error: Server connection failed")),
+        SnackBar(content: Text(data["message"] ?? "Signup failed")),
       );
     }
+  } catch (e) {
+    if (!mounted) return;
+    try { Navigator.pop(context); } catch (_) {}
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text("Error: ${e.toString()}")),
+    );
   }
+}
 
   @override
   void initState() {
@@ -354,13 +318,16 @@ class _SignupScreenState extends State<SignupScreen> with SafeStateMixin {
                               onToggle: () => safeSetState(
                                 () => _showPassword = !_showPassword,
                               ),
-                              validator: (v) {
-                                if (v == null || v.isEmpty)
-                                  return 'Password is required';
-                                if (v.length < 6)
-                                  return 'At least 6 characters';
-                                return null;
-                              },
+               validator: (v) {
+  if (v == null || v.isEmpty) return 'Password is required';
+  if (v.length < 8) return 'At least 8 characters';
+  if (!RegExp(r'[A-Z]').hasMatch(v)) return 'Add at least one uppercase letter';
+  if (!RegExp(r'[0-9]').hasMatch(v)) return 'Add at least one number';
+  if (!RegExp(r'[!@#\$%^&*(),.?":{}|<>]').hasMatch(v)) return 'Add at least one special character';
+  const commonPasswords = ['12345678', 'password', 'password1', '123456789', 'qwerty123', 'iloveyou', 'admin123'];
+  if (commonPasswords.contains(v.toLowerCase())) return 'Password is too common. Please choose another.';
+  return null;
+},
                             ),
                             const SizedBox(height: 14),
                             _buildField(
