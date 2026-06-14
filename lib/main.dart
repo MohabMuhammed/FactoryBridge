@@ -34,6 +34,8 @@ import 'brand_order_tracking_screen.dart';
 import 'payment_screen.dart';
 import 'change_password_screen.dart';
 import 'Legal_Screen.dart';
+import 'verify_email_screen.dart';
+
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -125,6 +127,8 @@ class MyApp extends StatelessWidget {
         LegalScreen.routeName: (_) => const LegalScreen(),
 
         '/change-password': (context) => const ChangePasswordScreen(),
+        VerifyEmailScreen.routeName: (_) => const VerifyEmailScreen(),
+
       },
     );
   }

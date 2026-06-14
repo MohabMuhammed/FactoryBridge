@@ -60,18 +60,15 @@ Future<void> signupUser() async {
     final data = jsonDecode(response.body);
 
     if (response.statusCode == 200 || response.statusCode == 201) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Signup successful! Please login.")),
+      Navigator.pushNamed(
+        context,
+        '/verify-email',
+        arguments: {
+          'email': _emailController.text.trim(),
+          'password': _passwordController.text.trim(),
+          'role': widget.selectedUserType,
+        },
       );
-      Future.delayed(const Duration(milliseconds: 1500), () {
-        if (mounted) {
-          Navigator.pushReplacementNamed(
-            context,
-            '/login',
-            arguments: widget.selectedUserType,
-          );
-        }
-      });
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(data["message"] ?? "Signup failed")),
