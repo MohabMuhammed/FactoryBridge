@@ -1250,7 +1250,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'Offers up to\n50% off',
+                      'Offers up to\n40% off',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 26,
