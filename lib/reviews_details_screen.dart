@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'constants/colors.dart';
+import 'api/api_config.dart';
 import 'api/factory_api.dart';
 import 'models/review_model.dart';
 import 'profile_data_store.dart';
@@ -99,11 +100,27 @@ class _ReviewsDetailsScreenState extends State<ReviewsDetailsScreen> {
     final comment = review.comment.trim();
     final hasComment = comment.isNotEmpty;
     final userImageUrl = review.userImageUrl?.trim();
+    final hasBrandImageRaw = userImageUrl != null && userImageUrl.isNotEmpty;
+    String? resolvedImageUrl;
+    if (hasBrandImageRaw) {
+      if (userImageUrl.startsWith('http://') ||
+          userImageUrl.startsWith('https://')) {
+        resolvedImageUrl = userImageUrl;
+      } else {
+        final apiOrigin = kApiBaseUrl.replaceFirst(RegExp(r'/api/?$'), '');
+        resolvedImageUrl =
+            apiOrigin +
+            (userImageUrl.startsWith('/') ? '' : '/') +
+            userImageUrl;
+      }
+    }
+    debugPrint('Review userImageUrl: $userImageUrl');
+    debugPrint(
+      'Resolved review image URL (before fallback): $resolvedImageUrl',
+    );
+
     final hasBrandImage =
-        userImageUrl != null &&
-        userImageUrl.isNotEmpty &&
-        (userImageUrl.startsWith('http://') ||
-            userImageUrl.startsWith('https://'));
+        resolvedImageUrl != null && resolvedImageUrl.isNotEmpty;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
       margin: const EdgeInsets.only(bottom: 16),
@@ -120,6 +137,7 @@ class _ReviewsDetailsScreenState extends State<ReviewsDetailsScreen> {
         ],
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           Container(
             width: double.infinity,
@@ -142,33 +160,15 @@ class _ReviewsDetailsScreenState extends State<ReviewsDetailsScreen> {
                       width: 2,
                     ),
                   ),
-                  clipBehavior: Clip.hardEdge,
-                  child: hasBrandImage
-                      ? Image.network(
-                          userImageUrl!,
-                          fit: BoxFit.cover,
-                          width: 50,
-                          height: 50,
-                          errorBuilder: (_, __, ___) => Container(
-                            color: _gold.withValues(alpha: 0.14),
-                            alignment: Alignment.center,
-                            child: Text(
-                              review.userName.isNotEmpty
-                                  ? review.userName[0].toUpperCase()
-                                  : 'B',
-                              style: const TextStyle(
-                                color: _gold,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 20,
-                                fontFamily: 'Crimson',
-                              ),
-                            ),
-                          ),
-                        )
-                      : Container(
-                          color: _gold.withValues(alpha: 0.14),
-                          alignment: Alignment.center,
-                          child: Text(
+                  child: CircleAvatar(
+                    radius: 25,
+                    backgroundColor: _gold.withValues(alpha: 0.14),
+                    backgroundImage: hasBrandImage
+                        ? NetworkImage(resolvedImageUrl)
+                        : null,
+                    child: hasBrandImage
+                        ? null
+                        : Text(
                             review.userName.isNotEmpty
                                 ? review.userName[0].toUpperCase()
                                 : 'B',
@@ -179,7 +179,7 @@ class _ReviewsDetailsScreenState extends State<ReviewsDetailsScreen> {
                               fontFamily: 'Crimson',
                             ),
                           ),
-                        ),
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -242,6 +242,7 @@ class _ReviewsDetailsScreenState extends State<ReviewsDetailsScreen> {
           Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
@@ -253,15 +254,17 @@ class _ReviewsDetailsScreenState extends State<ReviewsDetailsScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                Text(
-                  hasComment
-                      ? comment
-                      : 'This review did not include a comment.',
-                  style: TextStyle(
-                    fontSize: 15,
-                    color: hasComment ? _textPrimary : _textSecondary,
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    hasComment
+                        ? comment
+                        : 'This review did not include a comment.',
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: hasComment ? _textPrimary : _textSecondary,
+                    ),
                   ),
-                  textAlign: TextAlign.left,
                 ),
               ],
             ),

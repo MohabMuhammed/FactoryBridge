@@ -16,7 +16,8 @@ class FactoryProductSetupScreen extends StatefulWidget {
       _FactoryProductSetupScreenState();
 }
 
-class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> with SafeStateMixin {
+class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen>
+    with SafeStateMixin {
   final _formKey = GlobalKey<FormState>();
   late List<FactoryProductOption> _products;
   late String _factoryCategory;
@@ -316,12 +317,12 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> w
                                   Row(
                                     children: [
                                       Expanded(
-                                        flex: 2,
+                                        flex: 3,
                                         child: _buildDropdownField(product),
                                       ),
                                       const SizedBox(width: 14),
                                       Expanded(
-                                        flex: 3,
+                                        flex: 2,
                                         child: _buildTextField(
                                           label: 'Price',
                                           initialValue: product.price,
@@ -756,8 +757,9 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen> w
                   (color) => Chip(
                     label: Text(color, style: const TextStyle(fontSize: 12)),
                     deleteIcon: const Icon(Icons.close, size: 16),
-                    onDeleted: () =>
-                        safeSetState(() => product.availableColors.remove(color)),
+                    onDeleted: () => safeSetState(
+                      () => product.availableColors.remove(color),
+                    ),
                     backgroundColor: AppColors.lightBackground.withAlpha(120),
                     side: BorderSide(
                       color: AppColors.buttonBlue.withValues(alpha: 0.3),

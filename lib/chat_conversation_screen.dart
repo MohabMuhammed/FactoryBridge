@@ -606,7 +606,22 @@ class _ChatConversationScreenState extends State<ChatConversationScreen>
                   ),
                 ),
               )
-            else if (message.text.isNotEmpty)
+            else if (message.text.isNotEmpty && message.attachmentName == null)
+              Text(
+                message.text,
+                style: TextStyle(
+                  color: isMe ? Colors.white : const Color(0xFF2D3142),
+                  fontSize: 15,
+                  fontFamily: 'Crimson',
+                ),
+              )
+            else if (message.text.isNotEmpty &&
+                message.attachmentName != null &&
+                !(message.attachmentType?.toLowerCase().contains('image') ??
+                    false) &&
+                !RegExp(
+                  r'\.(jpg|jpeg|png|gif)$',
+                ).hasMatch(message.attachmentName ?? ''))
               Text(
                 message.text,
                 style: TextStyle(
@@ -616,7 +631,13 @@ class _ChatConversationScreenState extends State<ChatConversationScreen>
                 ),
               ),
             if (message.attachmentName != null) ...[
-              if (message.text.isNotEmpty) const SizedBox(height: 8),
+              if (message.text.isNotEmpty &&
+                  !(message.attachmentType?.toLowerCase().contains('image') ??
+                      false) &&
+                  !RegExp(
+                    r'\.(jpg|jpeg|png|gif)$',
+                  ).hasMatch(message.attachmentName ?? ''))
+                const SizedBox(height: 8),
               _buildAttachmentPreview(message, isMe),
             ],
           ],
@@ -635,7 +656,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen>
 
     final attachmentUrl = message.attachmentUrl;
     return Container(
-      width: 220,
+      constraints: isImage
+          ? const BoxConstraints(maxWidth: 280)
+          : BoxConstraints(maxWidth: 220),
       padding: isImage ? const EdgeInsets.all(0) : const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: isImage
@@ -660,9 +683,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen>
                 borderRadius: BorderRadius.circular(12),
                 child: Image.network(
                   attachmentUrl,
-                  height: 200,
-                  width: 220,
-                  fit: BoxFit.cover,
+                  fit: BoxFit.contain,
                   errorBuilder: (context, error, stackTrace) => Container(
                     height: 200,
                     width: 220,

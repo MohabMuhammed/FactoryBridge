@@ -1103,7 +1103,7 @@ Widget _buildActionRow() {
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: _mediaUrls.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 10),
+        separatorBuilder: (_, _) => const SizedBox(width: 10),
         itemBuilder: (context, index) {
           final url = _mediaUrls[index];
           final isVideo =
@@ -1148,7 +1148,7 @@ Widget _buildActionRow() {
                               ),
                             );
                           },
-                          errorBuilder: (_, __, ___) => Container(
+                          errorBuilder: (_, _, _) => Container(
                             width: 160,
                             height: 160,
                             color: AppColors.lightBackground,
@@ -2411,7 +2411,7 @@ class _CreateOrderSheetState extends State<CreateOrderSheet>
                                 width: 40,
                                 height: 40,
                                 fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) =>
+                                errorBuilder: (_, _, _) =>
                                     _productImagePlaceholder(),
                               )
                             : _productImagePlaceholder(),

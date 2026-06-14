@@ -271,7 +271,7 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           itemCount: _categories.length,
-          separatorBuilder: (_, __) => const SizedBox(width: 8),
+          separatorBuilder: (_, _) => const SizedBox(width: 8),
           itemBuilder: (context, i) {
             final cat = _categories[i];
             final isActive = _selectedCategory == cat;
@@ -408,7 +408,7 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
                                 ),
                               );
                             },
-                            errorBuilder: (_, __, ___) => _imagePlaceholder(),
+                            errorBuilder: (_, _, _) => _imagePlaceholder(),
                           ),
                         )
                       : _imagePlaceholder(),
@@ -804,7 +804,7 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
       PageRouteBuilder(
         opaque: false,
         barrierColor: Colors.black87,
-        pageBuilder: (_, animation, __) => FadeTransition(
+        pageBuilder: (_, animation, _) => FadeTransition(
           opacity: animation,
           child: _ImageViewerPage(
             imageUrl: imageUrl,
@@ -1161,7 +1161,7 @@ Widget _summaryRow(String label, String value) {
           mainAxisSpacing: 12,
         ),
         itemCount: 6,
-        itemBuilder: (_, __) => Shimmer.fromColors(
+        itemBuilder: (_, _) => Shimmer.fromColors(
           baseColor: AppColors.borderGray,
           highlightColor: AppColors.lightBackground,
           child: Container(
