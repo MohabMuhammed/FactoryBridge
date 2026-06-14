@@ -54,7 +54,7 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen>
                   details: item.details,
                   availableColors: item.availableColors,
                   availableSizes: item.availableSizes,
-                  imageUrl: item.imageUrl, // ← أضيفي السطر ده
+                  imageUrl: item.imageUrl,
                 ),
               )
               .toList()
@@ -67,7 +67,7 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen>
           ];
     _productImageFiles.addAll(
       List.filled(_products.length, null),
-    ); // ← هنا
+    );
   }
 
   List<String> get _unitOptions => _unitsForCategory(_factoryCategory);
@@ -110,14 +110,14 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen>
           price: '',
         ),
       );
-      _productImageFiles.add(null); // ← هنا
+      _productImageFiles.add(null);
     });
   }
 
   void _removeProductRow(int index) {
     safeSetState(() {
       _products.removeAt(index);
-      _productImageFiles.removeAt(index); // ← محتاجة تضيفيها هنا
+      _productImageFiles.removeAt(index);
 
       if (_products.isEmpty) {
         _products.add(
@@ -313,7 +313,7 @@ class _FactoryProductSetupScreenState extends State<FactoryProductSetupScreen>
                                   const SizedBox(height: 12),
                                   _buildProductImagePicker(
                                     index,
-                                  ), // ← هنا
+                                  ),
                                   Row(
                                     children: [
                                       Expanded(

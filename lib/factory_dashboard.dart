@@ -105,9 +105,7 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
         _completedOrders = completed.length + delivering.length;
         _recentJobs = recent;
       });
-    } catch (e) {
-      debugPrint('Failed to load active orders data: $e');
-    }
+    } catch (e) {}
     await Future.delayed(_minLoadDuration);
     safeSetState(() => _ordersLoading = false);
   }
@@ -161,9 +159,6 @@ class _FactoryDashboardScreenState extends State<FactoryDashboardScreen>
       }).toList();
       return mapped.take(3).toList();
     } catch (e) {
-      debugPrint(
-        'Failed to fetch recent jobs from backend, falling back to notifications: $e',
-      );
       final notifications = await NotificationsApi.fetchNotifications(
         token,
         limit: 200,

@@ -10,7 +10,7 @@ class ContractApi {
     };
   }
 
-  // جيب الـ Contract بتاع Order معين
+
   static Future<Map<String, dynamic>> getContractByOrder(
     String orderId,
     String token,
@@ -25,7 +25,7 @@ class ContractApi {
     }
   }
 
-  // وافق على الـ Contract
+
   static Future<Map<String, dynamic>> approveContract(
     String contractId,
     String role, // 'brand' or 'factory'
@@ -44,7 +44,7 @@ class ContractApi {
     }
   }
 
-  // ارفض الـ Contract
+
   static Future<Map<String, dynamic>> rejectContract(
     String contractId,
     String token,
@@ -60,7 +60,7 @@ class ContractApi {
       throw Exception('Failed to reject contract: ${response.statusCode}');
     }
   }
-  // notify البrand إن الـ Contract active
+
   static Future<void> notifyBrand(
     String contractId,
     String token,

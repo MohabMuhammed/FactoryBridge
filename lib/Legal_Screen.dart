@@ -21,9 +21,7 @@ class LegalScreen extends StatelessWidget {
               fontFamily: 'Crimson',
               fontSize: isHeading ? 16 : 14,
               fontWeight: isHeading ? FontWeight.w700 : FontWeight.normal,
-              color: isDate
-                  ? const Color(0x99081B36)
-                  : const Color(0xFF081B36),
+              color: isDate ? const Color(0x99081B36) : const Color(0xFF081B36),
               height: 1.6,
             ),
           ),
@@ -34,9 +32,10 @@ class LegalScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final args = ModalRoute.of(context)!.settings.arguments as Map<String, String>;
-    final title = args['title'] ?? '';
-    final content = args['content'] ?? '';
+    final args =
+        ModalRoute.of(context)?.settings.arguments as Map<String, String>?;
+    final title = args?['title'] ?? 'Legal';
+    final content = args?['content'] ?? '';
 
     return Scaffold(
       backgroundColor: const Color(0xFFF0E8DE),

@@ -78,19 +78,19 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
     try {
       _refreshProductOptions();
       _loadFactoryRating(showShimmer: true).catchError((e) {
-        print('Error loading factory rating: $e');
+
       });
       _loadIncomingRequestsCount(showShimmer: true).catchError((e) {
-        print('Error loading incoming requests: $e');
+
       });
     } catch (e) {
-      print('Error in FactoryHomeScreen initState: $e');
+
     }
 
     _incomingCountTimer = Timer.periodic(
       const Duration(seconds: 10),
       (_) => _loadIncomingRequestsCount().catchError((e) {
-        print('Error in periodic requests load: $e');
+
       }),
     );
   }
@@ -151,7 +151,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
           sampleRequests = List<Map<String, dynamic>>.from(body['data'] ?? []);
         }
       } catch (e) {
-        debugPrint('Failed to load sample requests from backend: $e');
+
       }
 
       // Merge notifications and backend sample requests, dedupe by id
@@ -216,7 +216,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
         _incomingHasLoaded = true;
       }
     } catch (e) {
-      print('Error loading incoming requests: $e');
+
       if (mounted) {
         final elapsed = DateTime.now().difference(startTime);
         if (elapsed < _minLoadDuration) {
@@ -283,7 +283,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
     if (showShimmer) safeSetState(() => _ratingLoading = true);
     final token = UserProfileStore.instance.authToken;
     if (token == null || token.isEmpty) {
-      debugPrint('Warning: No token available for loading factory rating');
+
       final elapsed = DateTime.now().difference(startTime);
       if (elapsed < _minLoadDuration) {
         await Future.delayed(_minLoadDuration - elapsed);
@@ -311,7 +311,6 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
           (factoryProfileId != null && factoryProfileId.isNotEmpty)
           ? await FactoryApi.fetchFactoryReviews(factoryProfileId, token)
           : <ReviewModel>[];
-      debugPrint('Reviews: ${reviews.length}');
 
       final average = reviews.isNotEmpty
           ? reviews.fold<double>(0.0, (sum, review) => sum + review.rating) /
@@ -322,12 +321,10 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
         token,
         limit: 100,
       );
-      debugPrint('Notifications: ${notifications.length}');
 
       final newReviews = notifications
           .where((n) => n.type == 'review' && !n.isRead)
           .length;
-      debugPrint('Review notifs: $newReviews');
 
       if (mounted) {
         final elapsed = DateTime.now().difference(startTime);
@@ -347,7 +344,7 @@ class _FactoryHomeScreenState extends State<FactoryHomeScreen>
         await UserProfileStore.instance.saveSession();
       }
     } catch (error) {
-      debugPrint('Error loading factory rating: $error');
+
       if (mounted) {
         final elapsed = DateTime.now().difference(startTime);
         if (elapsed < _minLoadDuration) {

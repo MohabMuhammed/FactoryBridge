@@ -59,7 +59,7 @@ class _LoginScreenState extends State<LoginScreen> with SafeStateMixin {
       final data = jsonDecode(response.body);
 
       if (response.statusCode == 200) {
-        print('login response: ${response.body}');
+
         final token = data['token']?.toString();
         final userRole = data['role']?.toString() ?? 'brand';
         final email =
@@ -99,7 +99,7 @@ class _LoginScreenState extends State<LoginScreen> with SafeStateMixin {
             );
           }
         } catch (profileError) {
-          print('Error fetching profile: $profileError');
+
           // Initialize with basic data if profile fetch fails
           UserProfileStore.instance.initialize(
             userType: userRole,
@@ -135,7 +135,7 @@ class _LoginScreenState extends State<LoginScreen> with SafeStateMixin {
         );
       }
     } catch (e) {
-      print('Login error: $e');
+
       if (!mounted) return;
       try {
         Navigator.pop(context);

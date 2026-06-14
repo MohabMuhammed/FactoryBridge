@@ -193,7 +193,7 @@ class UserProfileApi {
     final url = apiUri('${profile.userType}/profile');
     http.StreamedResponse streamed;
 
-    if (profile.userType == 'factory') {  // ← شيلنا الشرط الزيادة
+    if (profile.userType == 'factory') {
       streamed = await _sendMultipartWithMedia(
         method: 'POST',
         url: url,

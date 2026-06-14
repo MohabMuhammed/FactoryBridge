@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'api_config.dart';
 import '../profile_data_store.dart';
@@ -92,8 +91,6 @@ class FactoryApi {
     if (response.statusCode != 200) {
       return null;
     }
-
-    debugPrint('Profile response: ${response.body}');
 
     final body = jsonDecode(response.body) as Map<String, dynamic>;
     final data =

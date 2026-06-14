@@ -168,7 +168,7 @@ class NotificationsApi {
     String status,
     String? token,
   ) async {
-    print('URL: sample-requests/$requestId/status');
+
     final url = apiUri('sample-requests/$requestId/status');
     final response = await http.put(
       url,

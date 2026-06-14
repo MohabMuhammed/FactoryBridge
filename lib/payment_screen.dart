@@ -11,7 +11,7 @@ import 'api/api_config.dart';
 class PaymentScreen extends StatefulWidget {
   static const routeName = '/payment';
   final Map<String, dynamic> contract;
-  final bool isRemaining; // ← أضيفي دي
+  final bool isRemaining;
 
   const PaymentScreen({super.key, required this.contract, this.isRemaining = false});
 

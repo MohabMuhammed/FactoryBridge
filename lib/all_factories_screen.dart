@@ -232,7 +232,7 @@ class _AllFactoriesScreenState extends State<AllFactoriesScreen>
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(30),
                   border: Border.all(
-                    color: AppColors.primaryBlue.withOpacity(0.18),
+                    color: AppColors.primaryBlue.withValues(alpha: 0.18),
                   ),
                 ),
                 child: TextField(
@@ -391,7 +391,7 @@ class _AllFactoriesScreenState extends State<AllFactoriesScreen>
                   style: TextStyle(
                     fontFamily: 'Crimson',
                     fontSize: 13,
-                    color: AppColors.primaryBlue.withOpacity(0.8),
+                    color: AppColors.primaryBlue.withValues(alpha: 0.8),
                   ),
                 ),
             ],
@@ -515,7 +515,7 @@ class _AllFactoriesScreenState extends State<AllFactoriesScreen>
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.12),
+            color: Colors.black.withValues(alpha: 0.12),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -569,7 +569,7 @@ class _AllFactoriesScreenState extends State<AllFactoriesScreen>
                     borderRadius: BorderRadius.circular(12),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
+                        color: Colors.black.withValues(alpha: 0.1),
                         blurRadius: 4,
                       ),
                     ],

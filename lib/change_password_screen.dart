@@ -58,7 +58,6 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen>
     try {
       final prefs = await SharedPreferences.getInstance();
       final token = prefs.getString('token') ?? '';
-      print('TOKEN: $token');
 
       final res = await http.put(
         Uri.parse(

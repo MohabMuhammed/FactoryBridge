@@ -6,7 +6,7 @@ import 'chat_screen.dart';
 import 'api/api_config.dart';
 import 'profile_data_store.dart';
 
-// ⬇️ New: link with local articles
+
 import 'help_data.dart' as help_data;
 import 'articles_list_screen.dart';
 import 'services/safe_state_mixin.dart';
@@ -588,7 +588,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> with SafeStateMixin
     required IconData icon,
     required String articleCount,
   }) {
-    // ⬇️ New: wrap the entire card with a GestureDetector to make it tappable
+
     return GestureDetector(
       onTap: () => _openArticles(title),
       child: Container(
@@ -615,7 +615,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> with SafeStateMixin
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: AppColors.accentBeige.withOpacity(0.5),
+                    color: AppColors.accentBeige.withValues(alpha: 0.5),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Icon(icon, color: AppColors.primaryBlue),
@@ -694,7 +694,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> with SafeStateMixin
         children: [
           CircleAvatar(
             radius: 25,
-            backgroundColor: AppColors.accentBeige.withOpacity(0.5),
+            backgroundColor: AppColors.accentBeige.withValues(alpha: 0.5),
             child: Icon(icon, color: AppColors.primaryBlue),
           ),
           const SizedBox(height: 12),

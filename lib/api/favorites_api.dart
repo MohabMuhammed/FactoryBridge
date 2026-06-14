@@ -89,11 +89,11 @@ Future<String?> uploadFactoryLogo(XFile imageFile, String token) async {
       final body = jsonDecode(response.body);
       return body['data']['logo'] as String?;
     } else {
-      print('Upload failed: ${response.statusCode}');
+
       return null;
     }
   } catch (e) {
-    print('Error uploading logo: $e');
+
     return null;
   }
 }

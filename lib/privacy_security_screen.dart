@@ -16,7 +16,8 @@ class PrivacySecurityScreen extends StatefulWidget {
   State<PrivacySecurityScreen> createState() => _PrivacySecurityScreenState();
 }
 
-class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> with SafeStateMixin {
+class _PrivacySecurityScreenState extends State<PrivacySecurityScreen>
+    with SafeStateMixin {
   static const _navy = Color(0xFF081B36);
   static const _beige = Color(0xFFE8D8C4);
 
@@ -29,18 +30,18 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> with Safe
   PrivacyApi? _api;
 
   @override
-void initState() {
-  super.initState();
-  _initAndLoad().then((_) {
-  if (!mounted) return;
-  WidgetsBinding.instance.addPostFrameCallback((_) {
-    final args = ModalRoute.of(context)?.settings.arguments;
-    if (args is Map && args['openReport'] == true) {
-      _showReportDialog();
-    }
-  });
-});
-}
+  void initState() {
+    super.initState();
+    _initAndLoad().then((_) {
+      if (!mounted) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final args = ModalRoute.of(context)?.settings.arguments;
+        if (args is Map && args['openReport'] == true) {
+          _showReportDialog();
+        }
+      });
+    });
+  }
 
   Future<void> _initAndLoad() async {
     final token = UserProfileStore.instance.authToken ?? '';
@@ -209,7 +210,6 @@ void initState() {
     );
   }
 
-  // ── helper: بيبني نص الـ order في الـ dropdown ──
   String _orderLabel(Map<String, dynamic> o) {
     final product = o['productType'] ?? o['productName'] ?? 'Order';
     final qty = o['quantity']?.toString() ?? '';
@@ -229,379 +229,531 @@ void initState() {
     return parts.join(' · ');
   }
 
- Future<void> _showReportDialog() async {
-final role = UserProfileStore.instance.current?.userType ?? 'brand';
-  final descCtrl = TextEditingController();
+  Future<void> _showReportDialog() async {
+    final role = UserProfileStore.instance.current?.userType ?? 'brand';
+    final descCtrl = TextEditingController();
 
-  String? _selectedReason;
-  Map<String, dynamic>? _selectedFactory;
-  Map<String, dynamic>? _selectedOrder;
-  List<Map<String, dynamic>> _factories = [];
-  List<Map<String, dynamic>> _orders = [];
-  String? _screenshotPath;
-  Uint8List? _screenshotBytes;
-  bool _uploadingScreenshot = false;
-  bool _loadingFactories = true;
-  bool _loadingOrders = false;
+    String? _selectedReason;
+    Map<String, dynamic>? _selectedFactory;
+    Map<String, dynamic>? _selectedOrder;
+    List<Map<String, dynamic>> _factories = [];
+    List<Map<String, dynamic>> _orders = [];
+    String? _screenshotPath;
+    Uint8List? _screenshotBytes;
+    bool _uploadingScreenshot = false;
+    bool _loadingFactories = true;
+    bool _loadingOrders = false;
 
-  final token = UserProfileStore.instance.authToken ?? '';
+    final token = UserProfileStore.instance.authToken ?? '';
 
-  // ① جيبي المصانع
-  try {
-    final uri = Uri.parse(
-role == 'factory'
-  ? 'https://factorybridge-backend-production-5b48.up.railway.app/api/brand/search-brands?q='
-  : 'https://factorybridge-backend-production-5b48.up.railway.app/api/factory/search-factories?q='
-    );
-    final res = await http.get(uri, headers: {'Content-Type': 'application/json'});
-    if (res.statusCode == 200) {
-      final List<dynamic> data = jsonDecode(res.body);
-      _factories = data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
-    }
-  } catch (_) {}
-  _loadingFactories = false;
+    try {
+      final uri = Uri.parse(
+        role == 'factory'
+            ? 'https://factorybridge-backend-production-5b48.up.railway.app/api/brand/search-brands?q='
+            : 'https://factorybridge-backend-production-5b48.up.railway.app/api/factory/search-factories?q=',
+      );
+      final res = await http.get(
+        uri,
+        headers: {'Content-Type': 'application/json'},
+      );
+      if (res.statusCode == 200) {
+        final List<dynamic> data = jsonDecode(res.body);
+        _factories = data
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
+      }
+    } catch (_) {}
+    _loadingFactories = false;
 
-final reasons = role == 'factory'
-    ? ['Payment Delay', 'Order Cancellation', 'Unresponsive Brand', 'False Information', 'Fraud / Scam', 'Other']
-    : ['Fraud / Scam', 'Payment Issue', 'Product Quality', 'Delivery Problem', 'Contract Violation', 'Other'];
+    final reasons = role == 'factory'
+        ? [
+            'Payment Delay',
+            'Order Cancellation',
+            'Unresponsive Brand',
+            'False Information',
+            'Fraud / Scam',
+            'Other',
+          ]
+        : [
+            'Fraud / Scam',
+            'Payment Issue',
+            'Product Quality',
+            'Delivery Problem',
+            'Contract Violation',
+            'Other',
+          ];
 
-final orderReasons = role == 'factory'
-    ? ['Payment Delay', 'Order Cancellation']
-    : ['Payment Issue', 'Product Quality', 'Delivery Problem', 'Contract Violation'];
+    final orderReasons = role == 'factory'
+        ? ['Payment Delay', 'Order Cancellation']
+        : [
+            'Payment Issue',
+            'Product Quality',
+            'Delivery Problem',
+            'Contract Violation',
+          ];
 
-final needsFactory = role == 'factory'
-    ? ['Payment Delay', 'Order Cancellation', 'Unresponsive Brand', 'False Information', 'Fraud / Scam']
-    : ['Fraud / Scam', 'Payment Issue', 'Product Quality', 'Delivery Problem', 'Contract Violation'];
+    final needsFactory = role == 'factory'
+        ? [
+            'Payment Delay',
+            'Order Cancellation',
+            'Unresponsive Brand',
+            'False Information',
+            'Fraud / Scam',
+          ]
+        : [
+            'Fraud / Scam',
+            'Payment Issue',
+            'Product Quality',
+            'Delivery Problem',
+            'Contract Violation',
+          ];
 
-  await showDialog(
-    context: context,
-    builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setStateDialog) {
-        final bool showFactory    = needsFactory.contains(_selectedReason);
-        final bool showOrder      = orderReasons.contains(_selectedReason);
-        final bool showScreenshot = needsFactory.contains(_selectedReason);
-        final bool isOther        = _selectedReason == 'Other';
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setStateDialog) {
+          final bool showFactory = needsFactory.contains(_selectedReason);
+          final bool showOrder = orderReasons.contains(_selectedReason);
+          final bool showScreenshot = needsFactory.contains(_selectedReason);
+          final bool isOther = _selectedReason == 'Other';
 
-        final bool factoryMissing    = showFactory    && _selectedFactory == null;
-        final bool orderMissing      = showOrder      && _selectedOrder   == null;
-        final bool screenshotMissing = showScreenshot && _screenshotPath  == null;
+          final bool factoryMissing = showFactory && _selectedFactory == null;
+          final bool orderMissing = showOrder && _selectedOrder == null;
+          final bool screenshotMissing =
+              showScreenshot && _screenshotPath == null;
 
-        // ② جيبي الأوردرات لما تختار مصنع
-      Future<void> fetchOrders(String selectedId) async {
-  setStateDialog(() { _loadingOrders = true; _orders = []; _selectedOrder = null; });
-  try {
-    final url = role == 'factory'
-        ? 'https://factorybridge-backend-production-5b48.up.railway.app/api/orders/factory-orders?brandId=$selectedId'
-        : 'https://factorybridge-backend-production-5b48.up.railway.app/api/orders/my-orders?factoryId=$selectedId';
-    final res = await http.get(
-      Uri.parse(url),
-      headers: {'Authorization': 'Bearer $token'},
-    );
-    print('📦 Status: ${res.statusCode}');
-    print('📦 Body: ${res.body}');
-    if (res.statusCode == 200) {
-      final body = jsonDecode(res.body);
-      _orders = List<Map<String, dynamic>>.from(body['data'] ?? body ?? []);
-    }
-  } catch (_) {}
-  setStateDialog(() => _loadingOrders = false);
-}
-
-        Future<void> pickScreenshot() async {
-          final picker = ImagePicker();
-          final picked = await picker.pickImage(source: ImageSource.gallery, imageQuality: 80);
-          if (picked == null) return;
-          setStateDialog(() => _uploadingScreenshot = true);
-          try {
-            final bytes = await picked.readAsBytes();
-            final request = http.MultipartRequest(
-              'POST',
-              Uri.parse('https://factorybridge-backend-production-5b48.up.railway.app/api/privacy/upload-screenshot'),
-            );
-            request.headers['Authorization'] = 'Bearer $token';
-            request.files.add(http.MultipartFile.fromBytes(
-              'file', bytes,
-              filename: picked.name,
-              contentType: MediaType('image', 'jpeg'),
-            ));
-            final uploadRes  = await request.send();
-            final uploadBody = jsonDecode(await uploadRes.stream.bytesToString());
+          Future<void> fetchOrders(String selectedId) async {
             setStateDialog(() {
-              _screenshotPath  = uploadBody['url'] as String?;
-              _screenshotBytes = bytes;
-              _uploadingScreenshot = false;
+              _loadingOrders = true;
+              _orders = [];
+              _selectedOrder = null;
             });
-          } catch (_) {
-            setStateDialog(() => _uploadingScreenshot = false);
+            try {
+              final url = role == 'factory'
+                  ? 'https://factorybridge-backend-production-5b48.up.railway.app/api/orders/factory-orders?brandId=$selectedId'
+                  : 'https://factorybridge-backend-production-5b48.up.railway.app/api/orders/my-orders?factoryId=$selectedId';
+              final res = await http.get(
+                Uri.parse(url),
+                headers: {'Authorization': 'Bearer $token'},
+              );
+
+              if (res.statusCode == 200) {
+                final body = jsonDecode(res.body);
+                _orders = List<Map<String, dynamic>>.from(
+                  body['data'] ?? body ?? [],
+                );
+              }
+            } catch (_) {}
+            setStateDialog(() => _loadingOrders = false);
           }
-        }
 
-        return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Row(
-            children: [
-              Icon(Icons.flag_rounded, color: Colors.orange, size: 22),
-              SizedBox(width: 8),
-              Text('Report a Problem',
-                  style: TextStyle(fontFamily: 'Crimson', fontWeight: FontWeight.w700)),
-            ],
-          ),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-
-                // ── Reason ──
-                DropdownButtonFormField<String>(
-                  value: _selectedReason,
-                  decoration: const InputDecoration(
-                    labelText: 'Reason *',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.report_outlined),
-                  ),
-                  items: reasons.map((r) => DropdownMenuItem(
-                    value: r,
-                    child: Text(r, style: const TextStyle(fontFamily: 'Crimson', fontSize: 14)),
-                  )).toList(),
-                  onChanged: (v) => setStateDialog(() {
-                    _selectedReason  = v;
-                    _selectedFactory = null;
-                    _selectedOrder   = null;
-                    _orders          = [];
-                    _screenshotPath  = null;
-                    _screenshotBytes = null;
-                  }),
+          Future<void> pickScreenshot() async {
+            final picker = ImagePicker();
+            final picked = await picker.pickImage(
+              source: ImageSource.gallery,
+              imageQuality: 80,
+            );
+            if (picked == null) return;
+            setStateDialog(() => _uploadingScreenshot = true);
+            try {
+              final bytes = await picked.readAsBytes();
+              final request = http.MultipartRequest(
+                'POST',
+                Uri.parse(
+                  'https://factorybridge-backend-production-5b48.up.railway.app/api/privacy/upload-screenshot',
                 ),
+              );
+              request.headers['Authorization'] = 'Bearer $token';
+              request.files.add(
+                http.MultipartFile.fromBytes(
+                  'file',
+                  bytes,
+                  filename: picked.name,
+                  contentType: MediaType('image', 'jpeg'),
+                ),
+              );
+              final uploadRes = await request.send();
+              final uploadBody = jsonDecode(
+                await uploadRes.stream.bytesToString(),
+              );
+              setStateDialog(() {
+                _screenshotPath = uploadBody['url'] as String?;
+                _screenshotBytes = bytes;
+                _uploadingScreenshot = false;
+              });
+            } catch (_) {
+              setStateDialog(() => _uploadingScreenshot = false);
+            }
+          }
 
-                // ── Factory dropdown ──
-                if (showFactory) ...[
-                  const SizedBox(height: 12),
-                  _loadingFactories
-                      ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
-                      : DropdownButtonFormField<Map<String, dynamic>>(
-                          value: _selectedFactory,
-                          decoration: InputDecoration(
-labelText: role == 'factory' ? 'Brand Name *' : 'Factory Name *',
-
-                            border: const OutlineInputBorder(),
-                            prefixIcon: const Icon(Icons.factory_outlined),
-                            enabledBorder: factoryMissing
-                                ? OutlineInputBorder(
-                                    borderSide: BorderSide(color: Colors.red.shade300))
-                                : const OutlineInputBorder(),
-                            helperText: factoryMissing ? 'Please select a factory' : null,
-                            helperStyle: const TextStyle(
-                                fontFamily: 'Crimson', fontSize: 11, color: Colors.red),
-                          ),
-                          isExpanded: true,
-                          items: _factories.map((f) => DropdownMenuItem(
-                            value: f,
-                          child: Text(
-  role == 'factory'
-    ? (f['brandName']?.toString() ?? f['name']?.toString() ?? 'Brand')
-    : (f['factoryName']?.toString() ?? f['name']?.toString() ?? 'Factory'),
-                              style: const TextStyle(fontFamily: 'Crimson', fontSize: 14),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          )).toList(),
-onChanged: (f) {
-  setStateDialog(() => _selectedFactory = f);
-  if (f != null) {
-    print('🏷️ Brand object: $f'); // ← شوفي الـ console
-    final id = f['_id']?.toString() ?? f['id']?.toString() ?? '';
-    print('🆔 Brand ID: $id');
-    if (id.isNotEmpty) fetchOrders(id);
-  }
-},
-                        ),
-                ],
-
-                // ── Related Order ──
-                if (showOrder) ...[
-                  const SizedBox(height: 12),
-                  _loadingOrders
-                      ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
-                      : DropdownButtonFormField<Map<String, dynamic>>(
-                          value: _selectedOrder,
-                          decoration: InputDecoration(
-                            labelText: 'Related Order *',
-                            border: const OutlineInputBorder(),
-                            prefixIcon: const Icon(Icons.receipt_outlined),
-                            enabledBorder: orderMissing
-                                ? OutlineInputBorder(
-                                    borderSide: BorderSide(color: Colors.red.shade300))
-                                : const OutlineInputBorder(),
-                            helperText: _selectedFactory == null
-                                ? 'Select a factory first'
-                                : orderMissing
-                                    ? 'Please select the related order'
-                                    : null,
-                            helperStyle: TextStyle(
-                              fontFamily: 'Crimson',
-                              fontSize: 11,
-                              color: _selectedFactory == null ? Colors.grey : Colors.red,
-                            ),
-                          ),
-                          isExpanded: true,
-                          items: _orders.isEmpty
-                              ? [const DropdownMenuItem(
-                                  value: null,
-                                  child: Text('No orders found',
-                                      style: TextStyle(
-                                          fontFamily: 'Crimson',
-                                          fontSize: 13,
-                                          color: Colors.black45)),
-                                )]
-                              : _orders.map((o) => DropdownMenuItem(
-                                  value: o,
-                                  child: Text(_orderLabel(o),
-                                      style: const TextStyle(
-                                          fontFamily: 'Crimson', fontSize: 13),
-                                      overflow: TextOverflow.ellipsis),
-                                )).toList(),
-                          onChanged: _selectedFactory == null
-                              ? null
-                              : (v) => setStateDialog(() => _selectedOrder = v),
-                        ),
-                ],
-
-                // ── Screenshot ──
-                if (showScreenshot) ...[
-                  const SizedBox(height: 12),
-                  GestureDetector(
-                    onTap: _uploadingScreenshot ? null : pickScreenshot,
-                    child: Container(
-                      width: double.infinity,
-                      height: _screenshotBytes != null ? 160 : 80,
-                      decoration: BoxDecoration(
-                        color: screenshotMissing ? Colors.red.shade50 : const Color(0xFFF5F0EA),
-                        border: Border.all(
-                          color: screenshotMissing ? Colors.red.shade300 : const Color(0xFFCBBDA8),
-                          width: 1.5,
-                        ),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: _uploadingScreenshot
-                          ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
-                          : _screenshotBytes != null
-                              ? Stack(fit: StackFit.expand, children: [
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(9),
-                                    child: Image.memory(_screenshotBytes!, fit: BoxFit.cover),
-                                  ),
-                                  Positioned(
-                                    top: 6, right: 6,
-                                    child: GestureDetector(
-                                      onTap: () => setStateDialog(() {
-                                        _screenshotBytes = null;
-                                        _screenshotPath  = null;
-                                      }),
-                                      child: Container(
-                                        decoration: BoxDecoration(
-                                          color: Colors.black54,
-                                          borderRadius: BorderRadius.circular(12),
-                                        ),
-                                        padding: const EdgeInsets.all(4),
-                                        child: const Icon(Icons.close, color: Colors.white, size: 14),
-                                      ),
-                                    ),
-                                  ),
-                                ])
-                              : Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(Icons.add_photo_alternate_outlined,
-                                        size: 28,
-                                        color: screenshotMissing
-                                            ? Colors.red.shade400
-                                            : const Color(0xFF081B36)),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      screenshotMissing ? 'Screenshot is required *' : 'Add Screenshot *',
-                                      style: TextStyle(
-                                        fontFamily: 'Crimson', fontSize: 13,
-                                        color: screenshotMissing
-                                            ? Colors.red.shade400
-                                            : const Color(0xFF081B36),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                    ),
-                  ),
-                ],
-
-                // ── Description ──
-                const SizedBox(height: 12),
-                TextField(
-                  controller: descCtrl,
-                  maxLines: 3,
-                  decoration: InputDecoration(
-                    labelText: isOther ? 'Description *' : 'Description (optional)',
-                    border: const OutlineInputBorder(),
-                    prefixIcon: const Icon(Icons.description_outlined),
+          return AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
+            title: const Row(
+              children: [
+                Icon(Icons.flag_rounded, color: Colors.orange, size: 22),
+                SizedBox(width: 8),
+                Text(
+                  'Report a Problem',
+                  style: TextStyle(
+                    fontFamily: 'Crimson',
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ],
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // ── Reason ──
+                  DropdownButtonFormField<String>(
+                    value: _selectedReason,
+                    decoration: const InputDecoration(
+                      labelText: 'Reason *',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.report_outlined),
+                    ),
+                    items: reasons
+                        .map(
+                          (r) => DropdownMenuItem(
+                            value: r,
+                            child: Text(
+                              r,
+                              style: const TextStyle(
+                                fontFamily: 'Crimson',
+                                fontSize: 14,
+                              ),
+                            ),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (v) => setStateDialog(() {
+                      _selectedReason = v;
+                      _selectedFactory = null;
+                      _selectedOrder = null;
+                      _orders = [];
+                      _screenshotPath = null;
+                      _screenshotBytes = null;
+                    }),
+                  ),
+
+                  // ── Factory dropdown ──
+                  if (showFactory) ...[
+                    const SizedBox(height: 12),
+                    _loadingFactories
+                        ? const Center(
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : DropdownButtonFormField<Map<String, dynamic>>(
+                            value: _selectedFactory,
+                            decoration: InputDecoration(
+                              labelText: role == 'factory'
+                                  ? 'Brand Name *'
+                                  : 'Factory Name *',
+
+                              border: const OutlineInputBorder(),
+                              prefixIcon: const Icon(Icons.factory_outlined),
+                              enabledBorder: factoryMissing
+                                  ? OutlineInputBorder(
+                                      borderSide: BorderSide(
+                                        color: Colors.red.shade300,
+                                      ),
+                                    )
+                                  : const OutlineInputBorder(),
+                              helperText: factoryMissing
+                                  ? 'Please select a factory'
+                                  : null,
+                              helperStyle: const TextStyle(
+                                fontFamily: 'Crimson',
+                                fontSize: 11,
+                                color: Colors.red,
+                              ),
+                            ),
+                            isExpanded: true,
+                            items: _factories
+                                .map(
+                                  (f) => DropdownMenuItem(
+                                    value: f,
+                                    child: Text(
+                                      role == 'factory'
+                                          ? (f['brandName']?.toString() ??
+                                                f['name']?.toString() ??
+                                                'Brand')
+                                          : (f['factoryName']?.toString() ??
+                                                f['name']?.toString() ??
+                                                'Factory'),
+                                      style: const TextStyle(
+                                        fontFamily: 'Crimson',
+                                        fontSize: 14,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (f) {
+                              setStateDialog(() => _selectedFactory = f);
+                              if (f != null) {
+                                final id =
+                                    f['_id']?.toString() ??
+                                    f['id']?.toString() ??
+                                    '';
+
+                                if (id.isNotEmpty) fetchOrders(id);
+                              }
+                            },
+                          ),
+                  ],
+
+                  // ── Related Order ──
+                  if (showOrder) ...[
+                    const SizedBox(height: 12),
+                    _loadingOrders
+                        ? const Center(
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : DropdownButtonFormField<Map<String, dynamic>>(
+                            value: _selectedOrder,
+                            decoration: InputDecoration(
+                              labelText: 'Related Order *',
+                              border: const OutlineInputBorder(),
+                              prefixIcon: const Icon(Icons.receipt_outlined),
+                              enabledBorder: orderMissing
+                                  ? OutlineInputBorder(
+                                      borderSide: BorderSide(
+                                        color: Colors.red.shade300,
+                                      ),
+                                    )
+                                  : const OutlineInputBorder(),
+                              helperText: _selectedFactory == null
+                                  ? 'Select a factory first'
+                                  : orderMissing
+                                  ? 'Please select the related order'
+                                  : null,
+                              helperStyle: TextStyle(
+                                fontFamily: 'Crimson',
+                                fontSize: 11,
+                                color: _selectedFactory == null
+                                    ? Colors.grey
+                                    : Colors.red,
+                              ),
+                            ),
+                            isExpanded: true,
+                            items: _orders.isEmpty
+                                ? [
+                                    const DropdownMenuItem(
+                                      value: null,
+                                      child: Text(
+                                        'No orders found',
+                                        style: TextStyle(
+                                          fontFamily: 'Crimson',
+                                          fontSize: 13,
+                                          color: Colors.black45,
+                                        ),
+                                      ),
+                                    ),
+                                  ]
+                                : _orders
+                                      .map(
+                                        (o) => DropdownMenuItem(
+                                          value: o,
+                                          child: Text(
+                                            _orderLabel(o),
+                                            style: const TextStyle(
+                                              fontFamily: 'Crimson',
+                                              fontSize: 13,
+                                            ),
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                      )
+                                      .toList(),
+                            onChanged: _selectedFactory == null
+                                ? null
+                                : (v) =>
+                                      setStateDialog(() => _selectedOrder = v),
+                          ),
+                  ],
+
+                  // ── Screenshot ──
+                  if (showScreenshot) ...[
+                    const SizedBox(height: 12),
+                    GestureDetector(
+                      onTap: _uploadingScreenshot ? null : pickScreenshot,
+                      child: Container(
+                        width: double.infinity,
+                        height: _screenshotBytes != null ? 160 : 80,
+                        decoration: BoxDecoration(
+                          color: screenshotMissing
+                              ? Colors.red.shade50
+                              : const Color(0xFFF5F0EA),
+                          border: Border.all(
+                            color: screenshotMissing
+                                ? Colors.red.shade300
+                                : const Color(0xFFCBBDA8),
+                            width: 1.5,
+                          ),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: _uploadingScreenshot
+                            ? const Center(
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : _screenshotBytes != null
+                            ? Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(9),
+                                    child: Image.memory(
+                                      _screenshotBytes!,
+                                      fit: BoxFit.cover,
+                                    ),
+                                  ),
+                                  Positioned(
+                                    top: 6,
+                                    right: 6,
+                                    child: GestureDetector(
+                                      onTap: () => setStateDialog(() {
+                                        _screenshotBytes = null;
+                                        _screenshotPath = null;
+                                      }),
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          color: Colors.black54,
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                        ),
+                                        padding: const EdgeInsets.all(4),
+                                        child: const Icon(
+                                          Icons.close,
+                                          color: Colors.white,
+                                          size: 14,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.add_photo_alternate_outlined,
+                                    size: 28,
+                                    color: screenshotMissing
+                                        ? Colors.red.shade400
+                                        : const Color(0xFF081B36),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    screenshotMissing
+                                        ? 'Screenshot is required *'
+                                        : 'Add Screenshot *',
+                                    style: TextStyle(
+                                      fontFamily: 'Crimson',
+                                      fontSize: 13,
+                                      color: screenshotMissing
+                                          ? Colors.red.shade400
+                                          : const Color(0xFF081B36),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                      ),
+                    ),
+                  ],
+
+                  // ── Description ──
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: descCtrl,
+                    maxLines: 3,
+                    decoration: InputDecoration(
+                      labelText: isOther
+                          ? 'Description *'
+                          : 'Description (optional)',
+                      border: const OutlineInputBorder(),
+                      prefixIcon: const Icon(Icons.description_outlined),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: _navy),
-              onPressed: () async {
-                if (_selectedReason == null) return;
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: _navy),
+                onPressed: () async {
+                  if (_selectedReason == null) return;
 
-                bool hasError = false;
-                if (showFactory    && _selectedFactory == null)  hasError = true;
-                if (showOrder      && _selectedOrder   == null)  hasError = true;
-                if (showScreenshot && _screenshotPath  == null)  hasError = true;
-                if (isOther        && descCtrl.text.trim().isEmpty) hasError = true;
+                  bool hasError = false;
+                  if (showFactory && _selectedFactory == null) hasError = true;
+                  if (showOrder && _selectedOrder == null) hasError = true;
+                  if (showScreenshot && _screenshotPath == null)
+                    hasError = true;
+                  if (isOther && descCtrl.text.trim().isEmpty) hasError = true;
 
-                if (hasError) {
-                  setStateDialog(() {});
-                  ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(
-                    content: Text('Please fill all required fields'),
-                    backgroundColor: Colors.red,
-                  ));
-                  return;
-                }
+                  if (hasError) {
+                    setStateDialog(() {});
+                    ScaffoldMessenger.of(ctx).showSnackBar(
+                      const SnackBar(
+                        content: Text('Please fill all required fields'),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
+                    return;
+                  }
 
-                Navigator.pop(ctx);
-           // بده ✅
-final factoryName = role == 'factory'
-    ? ''
-    : (_selectedFactory?['factoryName']?.toString() ?? _selectedFactory?['name']?.toString() ?? '');
+                  Navigator.pop(ctx);
 
-final brandName = role == 'factory'
-    ? (_selectedFactory?['brandName']?.toString() ?? _selectedFactory?['name']?.toString() ?? '')
-    : '';
+                  final factoryName = role == 'factory'
+                      ? ''
+                      : (_selectedFactory?['factoryName']?.toString() ??
+                            _selectedFactory?['name']?.toString() ??
+                            '');
 
-                final result = await _api!.reportProblem(
-                  reason:        _selectedReason!,
-                  description:   descCtrl.text.trim(),
-                  factoryName:   factoryName,
-                    brandName:     brandName,   // ← ضيف السطر ده
-                  orderId:       _selectedOrder?['_id']?.toString() ?? '',
-                  screenshotUrl: _screenshotPath ?? '',
-                );
-                if (!mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(result['message'] ?? 'Report submitted')),
-                );
-              },
-              child: const Text('Submit', style: TextStyle(color: Colors.white)),
-            ),
-          ],
-        );
-      },
-    ),
-  );
-}
+                  final brandName = role == 'factory'
+                      ? (_selectedFactory?['brandName']?.toString() ??
+                            _selectedFactory?['name']?.toString() ??
+                            '')
+                      : '';
+
+                  final result = await _api!.reportProblem(
+                    reason: _selectedReason!,
+                    description: descCtrl.text.trim(),
+                    factoryName: factoryName,
+                    brandName: brandName,
+                    orderId: _selectedOrder?['_id']?.toString() ?? '',
+                    screenshotUrl: _screenshotPath ?? '',
+                  );
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(result['message'] ?? 'Report submitted'),
+                    ),
+                  );
+                },
+                child: const Text(
+                  'Submit',
+                  style: TextStyle(color: Colors.white),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
 
   Future<void> _showBlockUsersScreen() async {
     final blocked = await _api!.getBlockedUsers();
@@ -947,12 +1099,12 @@ final brandName = role == 'factory'
                               icon: Icons.policy_outlined,
                               title: 'Privacy Policy',
                               subtitle: 'Read our privacy policy',
-onTap: () => Navigator.pushNamed(
-  context,
-  '/legal',
-  arguments: {
-    'title': 'Privacy Policy',
-    'content': '''Last updated: June 2025
+                              onTap: () => Navigator.pushNamed(
+                                context,
+                                '/legal',
+                                arguments: {
+                                  'title': 'Privacy Policy',
+                                  'content': '''Last updated: June 2025
 
 1. Information We Collect
 FactoryBridge collects information you provide when creating an account, including your name, email address, company name, and role (Brand or Factory). We also collect usage data to improve our services.
@@ -971,18 +1123,19 @@ You have the right to access, update, or delete your personal data at any time t
 
 6. Contact Us
 For privacy-related inquiries, please contact us at privacy@factorybridge.com.''',
-  },
-),                            ),
+                                },
+                              ),
+                            ),
                             _buildItem(
                               icon: Icons.description_outlined,
                               title: 'Terms & Conditions',
                               subtitle: 'Read our terms and conditions',
-                             onTap: () => Navigator.pushNamed(
-  context,
-  '/legal',
-  arguments: {
-    'title': 'Terms & Conditions',
-    'content': '''Last updated: June 2025
+                              onTap: () => Navigator.pushNamed(
+                                context,
+                                '/legal',
+                                arguments: {
+                                  'title': 'Terms & Conditions',
+                                  'content': '''Last updated: June 2025
 
 1. Acceptance of Terms
 By using FactoryBridge, you agree to these Terms & Conditions. If you do not agree, please discontinue use of the platform.
@@ -1007,8 +1160,8 @@ FactoryBridge is not liable for any indirect or consequential damages arising fr
 
 8. Contact Us
 For legal inquiries, please contact us at legal@factorybridge.com.''',
-  },
-),
+                                },
+                              ),
                               isLast: true,
                             ),
                           ]),

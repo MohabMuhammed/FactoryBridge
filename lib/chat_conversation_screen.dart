@@ -360,7 +360,6 @@ class _ChatConversationScreenState extends State<ChatConversationScreen>
   // ============================================================
   Future<void> _sendLocation() async {
     try {
-      // 1. تأكدي من الـ permission
       LocationPermission permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
@@ -387,7 +386,6 @@ class _ChatConversationScreenState extends State<ChatConversationScreen>
         return;
       }
 
-      // 2. جيبي الـ location
       final position = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.high,
       );

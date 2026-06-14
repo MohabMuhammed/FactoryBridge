@@ -56,7 +56,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
         return;
       }
 
-      // 2) login تلقائي
+
       final loginRes = await http.post(
         apiUri('auth/login'),
         headers: {"Content-Type": "application/json"},

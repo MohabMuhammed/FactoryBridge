@@ -105,9 +105,9 @@ Future<Map<String, dynamic>> reportProblem({
   required String reason,
   String description = '',
   String factoryName = '',
-    String brandName = '',    // ← ضيف ده
+    String brandName = '',
   String orderId = '',
-    String screenshotUrl = '',   // ← ضيفي السطر ده
+    String screenshotUrl = '',
 
 }) async {
   final res = await http.post(
@@ -117,7 +117,7 @@ Future<Map<String, dynamic>> reportProblem({
       'reason': reason,
       'description': description,
       if (factoryName.isNotEmpty) 'factoryName': factoryName,
-      if (brandName.isNotEmpty) 'brandName': brandName,    // ← وده
+      if (brandName.isNotEmpty) 'brandName': brandName,
       if (orderId.isNotEmpty) 'orderId': orderId,
       'screenshotUrl': screenshotUrl,
     }),

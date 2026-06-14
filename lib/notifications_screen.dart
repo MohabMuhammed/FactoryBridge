@@ -439,7 +439,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
          if (isContractNotif) {
   final orderId = notification.data?['orderId']?.toString() ?? '';
   final contractId = notification.data?['contractId']?.toString() ?? '';
-  debugPrint('orderId: $orderId, contractId: $contractId');
+
   if (orderId.isNotEmpty) {
     await Navigator.push(
       context,
@@ -851,7 +851,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                                         final token =
                                             UserProfileStore.instance.authToken;
 
-                                        // ← تأكد إن الاسم موجود
+
 
                                         final name =
                                             (factoryName != null &&
@@ -874,7 +874,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                                               otherId: factoryUserId,
 
                                               otherName:
-                                                  name, // ← بيوصل صح دلوقتي
+                                                  name,
 
                                               otherImageUrl: logo,
 
@@ -1056,9 +1056,9 @@ class _NotificationsScreenState extends State<NotificationsScreen>
 
       case 'system':
         return Icons.info;
-      case 'contract': // ✅ هنا
+      case 'contract':
         return Icons.description_outlined;
-      case 'warning': // ← ضيفي هنا ✅
+      case 'warning':
         return Icons.warning_amber_rounded;
       default:
         return Icons.notifications;

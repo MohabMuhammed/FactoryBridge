@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:factorybridge/constants/colors.dart';
-import 'package:socket_io_client/socket_io_client.dart' as IO;
+import 'package:socket_io_client/socket_io_client.dart' as io;
 import 'services/safe_state_mixin.dart';
 
 const String kSocketUrl =
@@ -17,7 +17,7 @@ class ChatScreen extends StatefulWidget {
 class _ChatScreenState extends State<ChatScreen> with SafeStateMixin {
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
-  late IO.Socket _socket;
+  late io.Socket _socket;
 
   final List<Map<String, dynamic>> _messages = [];
   bool _isConnected = false;
@@ -30,21 +30,21 @@ class _ChatScreenState extends State<ChatScreen> with SafeStateMixin {
   }
 
   void _connectSocket() {
-    print('Creating socket connection...');
-    _socket = IO.io(kSocketUrl, <String, dynamic>{
+
+    _socket = io.io(kSocketUrl, <String, dynamic>{
       'transports': ['websocket'],
       'autoConnect': true,
     });
 
     _socket.onConnect((_) {
-      print('Socket connected');
+
       if (!mounted) return;
       safeSetState(() => _isConnected = true);
       _socket.emit('join_room', widget.userId);
     });
 
     _socket.onDisconnect((_) {
-      print('Socket disconnected');
+
       if (!mounted) return;
       safeSetState(() => _isConnected = false);
     });
@@ -69,13 +69,13 @@ class _ChatScreenState extends State<ChatScreen> with SafeStateMixin {
 
     // Explicitly connect if not already
     if (!_socket.connected) {
-      print('Connecting socket...');
+
       _socket.connect();
     }
 
     // Check if already connected
     if (_socket.connected) {
-      print('Socket already connected');
+
       if (!mounted) return;
       safeSetState(() => _isConnected = true);
       _socket.emit('join_room', widget.userId);

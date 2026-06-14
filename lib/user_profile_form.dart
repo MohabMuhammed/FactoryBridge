@@ -611,7 +611,7 @@ class _UserProfileFormState extends State<UserProfileForm> with SafeStateMixin {
                 width: hasFile ? 2 : 1.5,
               ),
               borderRadius: BorderRadius.circular(12),
-              color: AppColors.accentBeige.withOpacity(0.3),
+              color: AppColors.accentBeige.withValues(alpha: 0.3),
             ),
             padding: const EdgeInsets.all(24),
             child: Column(
@@ -734,7 +734,7 @@ class _UserProfileFormState extends State<UserProfileForm> with SafeStateMixin {
             child: Text(
               'Skip',
               style: TextStyle(
-                color: AppColors.accentBeige.withOpacity(0.9),
+                color: AppColors.accentBeige.withValues(alpha: 0.9),
                 fontSize: 15,
                 fontWeight: FontWeight.w500,
               ),
@@ -757,7 +757,7 @@ class _UserProfileFormState extends State<UserProfileForm> with SafeStateMixin {
                   color: AppColors.accentBeige,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: AppColors.primaryBlue.withOpacity(0.15),
+                    color: AppColors.primaryBlue.withValues(alpha: 0.15),
                     width: 1,
                   ),
                 ),
@@ -815,7 +815,7 @@ class _UserProfileFormState extends State<UserProfileForm> with SafeStateMixin {
                     vertical: 12,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.errorRed.withOpacity(0.08),
+                    color: AppColors.errorRed.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: AppColors.errorRed),
                   ),
@@ -853,7 +853,7 @@ class _UserProfileFormState extends State<UserProfileForm> with SafeStateMixin {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primaryBlue,
                     disabledBackgroundColor:
-                        AppColors.primaryBlue.withOpacity(0.5),
+                        AppColors.primaryBlue.withValues(alpha: 0.5),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),

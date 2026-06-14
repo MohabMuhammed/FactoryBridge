@@ -91,7 +91,7 @@ class _LoadingScreenState extends State<LoadingScreen>
         Navigator.pushReplacementNamed(context, SelectUserScreen.routeName);
       }
     } catch (e) {
-      print('Error in _checkSessionAndNavigate: $e');
+
       if (!mounted) return;
       // If anything goes wrong, clear session and go to select user screen
       await UserProfileStore.instance.clearSession();

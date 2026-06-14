@@ -150,7 +150,7 @@ final isSampleContract = (deposit == null || deposit == 0);
         ? totalPrice
         : (totalPrice != null && deposit != null ? (totalPrice - deposit) : null);
 
-    // ✅ Payment Terms widget مشترك
+
     Widget paymentTerms = _sectionCard(
       title: 'Payment Terms',
       icon: Icons.payments_outlined,
@@ -164,7 +164,7 @@ final isSampleContract = (deposit == null || deposit == 0);
       ),
     );
 
-    // ✅ Agreement Details widget مشترك
+
     Widget agreementDetails = _sectionCard(
       title: 'Agreement Details',
       icon: Icons.inventory_2_outlined,

@@ -562,10 +562,9 @@ class _OrderDetailsBottomSheetState extends State<_OrderDetailsBottomSheet> {
     final factoryName =
         UserProfileStore.instance.current?.businessName ?? 'the factory';
 
-    print('=== REMIND DEBUG ===');
-    print('brandUserId: $brandUserId');
-    print('productName: $productName');
-    print('factoryName: $factoryName');
+
+
+
 
     if (brandUserId.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -588,11 +587,10 @@ class _OrderDetailsBottomSheetState extends State<_OrderDetailsBottomSheet> {
           'title': '⏰ Deposit Payment Reminder',
           'message':
               'Please complete your deposit payment for "$productName" from $factoryName to proceed with your order.',
-          'type': 'system', // بدل 'reminder'
+          'type': 'system',
         }),
       );
-      print('status: ${res.statusCode}');
-      print('body: ${res.body}');
+
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

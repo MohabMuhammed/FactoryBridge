@@ -123,7 +123,6 @@ class _BrandHomeScreenState extends State<BrandHomeScreen>
   @override
   void initState() {
     super.initState();
-    print('BrandHomeScreen initState starting...');
 
     try {
       FavoritesManager.instance
@@ -133,25 +132,25 @@ class _BrandHomeScreenState extends State<BrandHomeScreen>
             safeSetState(() {});
           })
           .catchError((e) {
-            print('Error loading favorites: $e');
+
           });
     } catch (e) {
-      print('Error initializing FavoritesManager: $e');
+
     }
 
     try {
       _fetchRecommended();
     } catch (e) {
-      print('Error in _fetchRecommended init: $e');
+
     }
 
     try {
       _fetchTopDeals();
     } catch (e) {
-      print('Error in _fetchTopDeals init: $e');
+
     }
 
-    print('BrandHomeScreen initState completed');
+
   }
 
   @override
@@ -170,7 +169,6 @@ class _BrandHomeScreenState extends State<BrandHomeScreen>
 
   Future<void> _fetchRecommended() async {
     try {
-      print('_fetchRecommended: Starting...');
 
       if (!mounted) return;
       safeSetState(() {
@@ -179,7 +177,6 @@ class _BrandHomeScreenState extends State<BrandHomeScreen>
       });
 
       final profile = UserProfileStore.instance.current;
-      print('_fetchRecommended: profile = $profile');
 
       if (profile == null) {
         if (!mounted) return;
@@ -191,7 +188,6 @@ class _BrandHomeScreenState extends State<BrandHomeScreen>
       }
 
       final brandCategory = profile.productCategories ?? '';
-      print('_fetchRecommended: brandCategory = "$brandCategory"');
 
       if (brandCategory.isEmpty) {
         if (!mounted) return;
@@ -206,19 +202,16 @@ class _BrandHomeScreenState extends State<BrandHomeScreen>
           ? 'factory/ai-recommended?category=${Uri.encodeComponent(brandCategory)}'
           : 'factory/recommended';
 
-      print('_fetchRecommended: endpoint = $endpoint');
 
       final uri = apiUri(endpoint);
       final response = await http
           .get(uri, headers: {'Content-Type': 'application/json'})
           .timeout(const Duration(seconds: 20));
 
-      print('_fetchRecommended: response.statusCode = ${response.statusCode}');
 
       if (!mounted) return;
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(response.body);
-        print('_fetchRecommended: data count = ${data.length}');
 
         if (!mounted) return;
         safeSetState(() {
@@ -239,7 +232,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen>
         });
       }
     } catch (e) {
-      print('Error fetching recommended: $e');
+
       if (!mounted) return;
       safeSetState(() {
         _recommendedError = 'Connection error. Check your internet.';
@@ -250,7 +243,6 @@ class _BrandHomeScreenState extends State<BrandHomeScreen>
 
   Future<void> _fetchTopDeals() async {
     try {
-      print('_fetchTopDeals: Starting...');
 
       if (!mounted) return;
       safeSetState(() {
@@ -259,7 +251,6 @@ class _BrandHomeScreenState extends State<BrandHomeScreen>
       });
 
       final profile = UserProfileStore.instance.current;
-      print('_fetchTopDeals: profile = $profile');
 
       if (profile == null) {
         if (!mounted) return;
@@ -271,25 +262,21 @@ class _BrandHomeScreenState extends State<BrandHomeScreen>
       }
 
       final brandCategory = profile.productCategories ?? '';
-      print('_fetchTopDeals: brandCategory = "$brandCategory"');
 
       final endpoint = brandCategory.isNotEmpty
           ? 'factory/top-deals?category=${Uri.encodeComponent(brandCategory)}'
           : 'factory/top-deals';
 
-      print('_fetchTopDeals: endpoint = $endpoint');
 
       final uri = apiUri(endpoint);
       final response = await http
           .get(uri, headers: {'Content-Type': 'application/json'})
           .timeout(const Duration(seconds: 15));
 
-      print('_fetchTopDeals: response.statusCode = ${response.statusCode}');
 
       if (!mounted) return;
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(response.body);
-        print('_fetchTopDeals: data count = ${data.length}');
 
         if (!mounted) return;
         safeSetState(() {
@@ -308,7 +295,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen>
         });
       }
     } catch (e) {
-      print('Error fetching top deals: $e');
+
       if (!mounted) return;
       safeSetState(() {
         _topDealsError = 'Connection error. Check your internet.';
@@ -323,7 +310,7 @@ class _BrandHomeScreenState extends State<BrandHomeScreen>
 
     // Don't try to fetch ratings if no token is available
     if (token == null || token.isEmpty) {
-      print('Warning: No auth token available for prefetching ratings');
+
       return;
     }
 

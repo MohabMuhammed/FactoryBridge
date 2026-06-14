@@ -114,10 +114,6 @@ class _ReviewsDetailsScreenState extends State<ReviewsDetailsScreen> {
             userImageUrl;
       }
     }
-    debugPrint('Review userImageUrl: $userImageUrl');
-    debugPrint(
-      'Resolved review image URL (before fallback): $resolvedImageUrl',
-    );
 
     final hasBrandImage =
         resolvedImageUrl != null && resolvedImageUrl.isNotEmpty;

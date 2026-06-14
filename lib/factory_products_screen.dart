@@ -107,7 +107,7 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
     );
   }
 
-  // ── Hero banner (زي الـ security screen بالظبط) ──────────────────────────
+
   Widget _buildHeroBanner() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
@@ -120,7 +120,7 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
               width: 34,
               height: 34,
               decoration: BoxDecoration(
-                color: AppColors.navyBlue.withOpacity(0.1),
+                color: AppColors.navyBlue.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: const Icon(
@@ -133,7 +133,7 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
           const SizedBox(height: 12),
           Stack(
             children: [
-              // الكارد الـ navy
+
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.fromLTRB(20, 22, 80, 22),
@@ -162,7 +162,7 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
                       style: TextStyle(
                         fontFamily: 'Crimson',
                         fontSize: 13,
-                        color: AppColors.accentBeige.withOpacity(0.75),
+                        color: AppColors.accentBeige.withValues(alpha: 0.75),
                         height: 1.4,
                       ),
                     ),
@@ -170,7 +170,7 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
                 ),
               ),
 
-              // أيقونة يمين
+
               Positioned(
                 right: 16,
                 top: 0,
@@ -181,7 +181,7 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
                     width: 52,
                     height: 52,
                     decoration: BoxDecoration(
-                      color: AppColors.accentBeige.withOpacity(0.15),
+                      color: AppColors.accentBeige.withValues(alpha: 0.15),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
@@ -207,10 +207,10 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.borderGray.withOpacity(0.5)),
+          border: Border.all(color: AppColors.borderGray.withValues(alpha: 0.5)),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.03),
+              color: Colors.black.withValues(alpha: 0.03),
               blurRadius: 10,
               offset: const Offset(0, 2),
             ),
@@ -366,10 +366,10 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.borderGray.withOpacity(0.5)),
+          border: Border.all(color: AppColors.borderGray.withValues(alpha: 0.5)),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.02),
+              color: Colors.black.withValues(alpha: 0.02),
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
@@ -378,7 +378,7 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // صورة المنتج
+
             GestureDetector(
               onTap: product.imageUrl.isNotEmpty
                   ? () =>
@@ -416,7 +416,7 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
               ),
             ),
 
-            // معلومات المنتج
+
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
@@ -573,7 +573,7 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
                           loadingBuilder: (_, child, progress) {
                             if (progress == null) return child;
                             return Container(
-                              color: AppColors.borderGray.withOpacity(0.3),
+                              color: AppColors.borderGray.withValues(alpha: 0.3),
                               child: const Center(
                                 child: CircularProgressIndicator(
                                   color: AppColors.primaryBlue,
@@ -644,10 +644,10 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.6),
+                    color: Colors.white.withValues(alpha: 0.6),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: AppColors.borderGray.withOpacity(0.5),
+                      color: AppColors.borderGray.withValues(alpha: 0.5),
                     ),
                   ),
                   child: Text(
@@ -708,9 +708,9 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.6),
+        color: Colors.white.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.borderGray.withOpacity(0.5)),
+        border: Border.all(color: AppColors.borderGray.withValues(alpha: 0.5)),
       ),
       child: Row(
         children: [
@@ -762,7 +762,7 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(
-              color: AppColors.primaryBlue.withOpacity(0.1),
+              color: AppColors.primaryBlue.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
@@ -783,9 +783,9 @@ class _FactoryProductsScreenState extends State<FactoryProductsScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.7),
+        color: Colors.white.withValues(alpha: 0.7),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.borderGray.withOpacity(0.6)),
+        border: Border.all(color: AppColors.borderGray.withValues(alpha: 0.6)),
       ),
       child: Text(
         label,
@@ -1194,13 +1194,13 @@ class _ImageViewerPage extends StatelessWidget {
       backgroundColor: Colors.transparent,
       body: Stack(
         children: [
-          // خلفية سوداء شفافة — دوس عليها للرجوع
+
           GestureDetector(
             onTap: () => Navigator.pop(context),
             child: Container(color: Colors.black87),
           ),
 
-          // الصورة في المنتصف
+
           Center(
             child: Hero(
               tag: heroTag,
@@ -1229,7 +1229,7 @@ class _ImageViewerPage extends StatelessWidget {
             ),
           ),
 
-          // اسم المنتج فوق + زرار X
+
           Positioned(
             top: 0,
             left: 0,
@@ -1248,7 +1248,7 @@ class _ImageViewerPage extends StatelessWidget {
                         width: 36,
                         height: 36,
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.15),
+                          color: Colors.white.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: const Icon(

@@ -75,7 +75,6 @@ class _DealsScreenState extends State<DealsScreen>
       final res = await http.get(url);
       if (res.statusCode == 200) {
         final body = jsonDecode(res.body);
-        print('DEALS DATA: ${body}');
 
         safeSetState(() {
           _factories = List<Map<String, dynamic>>.from(body['data'] ?? []);
@@ -210,28 +209,24 @@ class _DealsScreenState extends State<DealsScreen>
               const SizedBox(height: 8),
             ],
             if (offer['promoCode'] != null &&
-    offer['promoCode'].toString().isNotEmpty) ...[
-  Row(
-    children: [
-      const Icon(
-        Icons.discount,
-        size: 16,
-        color: Colors.black45,
-      ),
-      const SizedBox(width: 6),
-      Text(
-        'Promo Code: ${offer['promoCode']}',
-        style: const TextStyle(
-          fontFamily: 'Crimson',
-          fontSize: 15,
-          fontWeight: FontWeight.bold,
-          color: AppColors.primaryBlue,
-        ),
-      ),
-    ],
-  ),
-  const SizedBox(height: 8),
-],
+                offer['promoCode'].toString().isNotEmpty) ...[
+              Row(
+                children: [
+                  const Icon(Icons.discount, size: 16, color: Colors.black45),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Promo Code: ${offer['promoCode']}',
+                    style: const TextStyle(
+                      fontFamily: 'Crimson',
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.primaryBlue,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+            ],
             if (expiry != null)
               Row(
                 children: [
@@ -583,7 +578,7 @@ class _DealsScreenState extends State<DealsScreen>
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.red.withOpacity(0.12),
+                  color: Colors.red.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Text(

@@ -838,7 +838,7 @@ Widget _buildActionRow() {
               decoration: BoxDecoration(
                 color: const Color(0xFFFFF0F0),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.red.withOpacity(0.25)),
+                border: Border.all(color: Colors.red.withValues(alpha: 0.25)),
               ),
               child: IconButton(
                 tooltip: 'Report',
@@ -1405,8 +1405,8 @@ Widget _buildActionRow() {
 
   bool _canEditReview(ReviewModel review) {
     final myId = UserProfileStore.instance.userId;
-    print('myId: $myId');
-    print('review.userId: ${review.userId}');
+
+
     return myId != null &&
         myId.isNotEmpty &&
         review.userId.isNotEmpty &&

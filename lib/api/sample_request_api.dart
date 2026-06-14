@@ -35,7 +35,7 @@ class SampleRequestModel {
       brandName: json['brandName'] as String?,
     );
   }
-} // ✅ إقفال class SampleRequestModel
+}
 
 
 class SampleRequestApi {
@@ -85,4 +85,4 @@ class SampleRequestApi {
         .map((item) => SampleRequestModel.fromJson(item as Map<String, dynamic>))
         .toList();
   }
-} // ✅ إقفال class SampleRequestApi
+}

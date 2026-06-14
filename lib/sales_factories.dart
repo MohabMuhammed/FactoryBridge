@@ -183,7 +183,7 @@ class _FactoriesPageState extends State<FactoriesPage> {
               width: 180,
               height: 180,
               decoration: BoxDecoration(
-                color: kBeige.withOpacity(0.15),
+                color: kBeige.withValues(alpha: 0.15),
                 shape: BoxShape.circle,
               ),
             ),
@@ -204,7 +204,7 @@ class _FactoriesPageState extends State<FactoriesPage> {
               Text(
                 'Trusted manufacturing partners — bulk orders of 200+ units',
                 style: TextStyle(
-                  color: kBeige.withOpacity(0.8),
+                  color: kBeige.withValues(alpha: 0.8),
                   fontSize: 14,
                 ),
               ),
@@ -255,7 +255,7 @@ class _FactoriesPageState extends State<FactoriesPage> {
                     border: Border.all(
                       color: isActive
                           ? kNavy
-                          : kNavy.withOpacity(0.2),
+                          : kNavy.withValues(alpha: 0.2),
                     ),
                   ),
                   child: Text(
@@ -289,7 +289,7 @@ class FactoryCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: kNavy.withOpacity(0.1)),
+        border: Border.all(color: kNavy.withValues(alpha: 0.1)),
       ),
       clipBehavior: Clip.hardEdge,
       child: Column(
@@ -320,7 +320,7 @@ class FactoryCard extends StatelessWidget {
               width: 80,
               height: 80,
               decoration: BoxDecoration(
-                color: kBeige.withOpacity(0.12),
+                color: kBeige.withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
             ),
@@ -345,7 +345,7 @@ class FactoryCard extends StatelessWidget {
                   Text(
                     factory.location,
                     style: TextStyle(
-                      color: kBeige.withOpacity(0.75),
+                      color: kBeige.withValues(alpha: 0.75),
                       fontSize: 12,
                     ),
                   ),
@@ -356,9 +356,9 @@ class FactoryCard extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: kGold.withOpacity(0.25),
+                  color: kGold.withValues(alpha: 0.25),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: kGold.withOpacity(0.4)),
+                  border: Border.all(color: kGold.withValues(alpha: 0.4)),
                 ),
                 child: Text(
                   factory.category,
@@ -395,7 +395,7 @@ class FactoryCard extends StatelessWidget {
             ),
 
             const SizedBox(height: 10),
-            Divider(color: kNavy.withOpacity(0.08), thickness: 0.5),
+            Divider(color: kNavy.withValues(alpha: 0.08), thickness: 0.5),
             const SizedBox(height: 8),
 
             // Footer

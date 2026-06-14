@@ -9,7 +9,7 @@ class FactoryProductOption {
   String details;
   List<String> availableColors;
   List<String> availableSizes;
-  String imageUrl; // ← ضيفي دي
+  String imageUrl;
 
   FactoryProductOption({
     required this.productName,
@@ -57,7 +57,7 @@ class FactoryProductOption {
       'details': details,
       'availableColors': availableColors,
       'availableSizes': availableSizes,
-     'imageUrl': imageUrl, // ← ضيفي دي
+     'imageUrl': imageUrl,
 
     };
   }

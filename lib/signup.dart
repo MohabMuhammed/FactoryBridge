@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
-import 'profile_data_store.dart';
 import 'api/api_config.dart';
-import 'user_profile_form.dart';
 import 'selectusr.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
@@ -33,55 +31,57 @@ class _SignupScreenState extends State<SignupScreen> with SafeStateMixin {
 
   bool _isValidEmail(String email) =>
       RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email);
-Future<void> signupUser() async {
-  final url = apiUri('auth/signup');
-  try {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => const Center(child: CircularProgressIndicator()),
-    );
+  Future<void> signupUser() async {
+    final url = apiUri('auth/signup');
+    try {
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => const Center(child: CircularProgressIndicator()),
+      );
 
-    final response = await http.post(
-      url,
-      headers: {"Content-Type": "application/json"},
-      body: jsonEncode({
-        "UserName": _usernameController.text.trim(),
-        "Email": _emailController.text.trim(),
-        "Password": _passwordController.text.trim(),
-        "ConfirmPassword": _confirmPasswordController.text.trim(),
-        "Role": widget.selectedUserType,
-      }),
-    );
+      final response = await http.post(
+        url,
+        headers: {"Content-Type": "application/json"},
+        body: jsonEncode({
+          "UserName": _usernameController.text.trim(),
+          "Email": _emailController.text.trim(),
+          "Password": _passwordController.text.trim(),
+          "ConfirmPassword": _confirmPasswordController.text.trim(),
+          "Role": widget.selectedUserType,
+        }),
+      );
 
-    if (!mounted) return;
-    Navigator.pop(context);
+      if (!mounted) return;
+      Navigator.pop(context);
 
-    final data = jsonDecode(response.body);
+      final data = jsonDecode(response.body);
 
-    if (response.statusCode == 200 || response.statusCode == 201) {
-      Navigator.pushNamed(
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        Navigator.pushNamed(
+          context,
+          '/verify-email',
+          arguments: {
+            'email': _emailController.text.trim(),
+            'password': _passwordController.text.trim(),
+            'role': widget.selectedUserType,
+          },
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(data["message"] ?? "Signup failed")),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      try {
+        Navigator.pop(context);
+      } catch (_) {}
+      ScaffoldMessenger.of(
         context,
-        '/verify-email',
-        arguments: {
-          'email': _emailController.text.trim(),
-          'password': _passwordController.text.trim(),
-          'role': widget.selectedUserType,
-        },
-      );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(data["message"] ?? "Signup failed")),
-      );
+      ).showSnackBar(SnackBar(content: Text("Error: ${e.toString()}")));
     }
-  } catch (e) {
-    if (!mounted) return;
-    try { Navigator.pop(context); } catch (_) {}
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text("Error: ${e.toString()}")),
-    );
   }
-}
 
   @override
   void initState() {
@@ -315,16 +315,32 @@ Future<void> signupUser() async {
                               onToggle: () => safeSetState(
                                 () => _showPassword = !_showPassword,
                               ),
-               validator: (v) {
-  if (v == null || v.isEmpty) return 'Password is required';
-  if (v.length < 8) return 'At least 8 characters';
-  if (!RegExp(r'[A-Z]').hasMatch(v)) return 'Add at least one uppercase letter';
-  if (!RegExp(r'[0-9]').hasMatch(v)) return 'Add at least one number';
-  if (!RegExp(r'[!@#\$%^&*(),.?":{}|<>]').hasMatch(v)) return 'Add at least one special character';
-  const commonPasswords = ['12345678', 'password', 'password1', '123456789', 'qwerty123', 'iloveyou', 'admin123'];
-  if (commonPasswords.contains(v.toLowerCase())) return 'Password is too common. Please choose another.';
-  return null;
-},
+                              validator: (v) {
+                                if (v == null || v.isEmpty)
+                                  return 'Password is required';
+                                if (v.length < 8)
+                                  return 'At least 8 characters';
+                                if (!RegExp(r'[A-Z]').hasMatch(v))
+                                  return 'Add at least one uppercase letter';
+                                if (!RegExp(r'[0-9]').hasMatch(v))
+                                  return 'Add at least one number';
+                                if (!RegExp(
+                                  r'[!@#\$%^&*(),.?":{}|<>]',
+                                ).hasMatch(v))
+                                  return 'Add at least one special character';
+                                const commonPasswords = [
+                                  '12345678',
+                                  'password',
+                                  'password1',
+                                  '123456789',
+                                  'qwerty123',
+                                  'iloveyou',
+                                  'admin123',
+                                ];
+                                if (commonPasswords.contains(v.toLowerCase()))
+                                  return 'Password is too common. Please choose another.';
+                                return null;
+                              },
                             ),
                             const SizedBox(height: 14),
                             _buildField(
